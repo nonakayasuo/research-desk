@@ -1,2 +1,5 @@
 /* 図の分類の色（dataviz 既定パレットの先頭 7 色。地 #fffefb で検証済み）。8 つ目以降は --cx（灰色）にまとめる */
 .net, .sns { --c0: #257de0; --c1: #f47230; --c2: #00b894; --c3: #f2a600; --c4: #ee7fac; --c5: #008a17; --c6: #6a4ce2; --cx: #9a9488; }
+/* 夜は同じ7色相を暗い地（#1c1a17）用に段を替えたもの（dataviz の既定パレットの dark 列）。
+   validate_palette.js --mode dark --surface #1c1a17 相当で全項目 PASS。撮影用の表示（.theme-light）は昼のまま */
+html.dark .net, html.dark .sns:not(.theme-light) { --c0: #338ced; --c1: #e76624; --c2: #00a888; --c3: #d28e05; --c4: #e24d8b; --c5: #0aac23; --c6: #9887ef; --cx: #8a8276; }

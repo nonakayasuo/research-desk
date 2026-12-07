@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* 夜の配色は <html class="dark">（layout.tsx の小さなスクリプトと ui/theme-toggle.tsx が付け外しする） */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* 配色トークンを Tailwind のユーティリティとして使えるように公開する。
    `inline` なので値は var(--name) 経由の参照になり、.theme-papers による
    カスケード上書きがそのまま bg-accent 等のユーティリティにも反映される。 */
@@ -24,6 +27,16 @@
   --color-blue-bg: var(--blue-bg);
   --color-red: var(--red);
   --color-red-bg: var(--red-bg);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-overlay: var(--overlay);
+  --color-status-new-bg: var(--status-new-bg);
+  --color-status-new-ink: var(--status-new-ink);
+  --color-status-reviewed-bg: var(--status-reviewed-bg);
+  --color-status-reviewed-ink: var(--status-reviewed-ink);
+  --color-status-rejected-bg: var(--status-rejected-bg);
+  --color-status-rejected-ink: var(--status-rejected-ink);
+  --color-status-rejected-border: var(--status-rejected-border);
 
   --font-sans: var(--font-family-sans);
   --font-serif: var(--font-family-serif);
@@ -34,6 +47,7 @@
 
   --shadow-card: var(--shadow);
   --shadow-card-lg: var(--shadow-lg);
+  --shadow-modal: var(--shadow-modal);
 }
 
 :root {
@@ -72,24 +86,80 @@
   --font-family-serif: var(--font-source-serif), "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
 }
 
-/* Ledger（家計簿） */
-.theme-papers {
+/* Ledger（家計簿）。画面はすべてこの配色で、昼（ここ）と夜（html.dark）の2つを持つ。
+   .theme-light は夜でも昼の配色に固定する所（SNS の撮影用の表示）に付ける。
+   文字の濃さは WCAG AA（4.5:1）を地・surface2・accent-soft のどれの上でも満たす値にしている */
+.theme-papers,
+.theme-light {
+  color-scheme: light;
   --bg: #f4f1ec;
   --surface: #fffefb;
   --surface2: #f4f1ec;
   --ink: #1a1814;
   --ink2: #5c574f;
-  --ink3: #9a9488;
+  /* 補足の文字（年・掲載誌など）。以前の #9a9488 は地の上で 2.7:1 しかなかった */
+  --ink3: #6e675d;
   --accent: #1d4f6f;
   --accent-hover: #163f59;
   --accent-soft: #e8f0f5;
+  --on-accent: #ffffff;
   --border: #e2ddd4;
+  --danger: #8c3b3b;
+  --overlay: rgba(26, 24, 20, 0.42);
+  --warn-bg: #faf0d8;
+  --warn-border: #e6d3a0;
+  --warn-ink: #7a5c17;
+  --success-bg: #e8f0e9;
+  --success-border: #c5d9c8;
+  --success-ink: #2f6b46;
+  --status-new-bg: #fef3e2;
+  --status-new-ink: #9a5b00;
+  --status-reviewed-bg: #eef0f2;
+  --status-reviewed-ink: #4a5568;
+  --status-rejected-bg: #f6e9e5;
+  --status-rejected-ink: #8c3b3b;
+  --status-rejected-border: #e7cfc8;
   --shadow: 0 2px 16px rgba(26, 24, 20, 0.06);
   --shadow-lg: 0 8px 28px rgba(26, 24, 20, 0.1);
+  --shadow-modal: 0 16px 48px rgba(26, 24, 20, 0.24);
   --radius: 14px;
   --radius-sm: 10px;
   --font-family-sans: var(--font-dm-sans), "Hiragino Sans", "Yu Gothic UI", system-ui, sans-serif;
   --font-family-serif: var(--font-source-serif), "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+
+/* 夜。紙の温かさを残した暗い地に、明るめの藍を差し色にする。値は WCAG AA で検証済み */
+html.dark .theme-papers {
+  color-scheme: dark;
+  --bg: #141311;
+  --surface: #1c1a17;
+  --surface2: #24211d;
+  --ink: #ece6dc;
+  --ink2: #c0b8ab;
+  --ink3: #9b9286;
+  --accent: #86b6d9;
+  --accent-hover: #a9cbe5;
+  --accent-soft: #1d2d38;
+  --on-accent: #0f1d27;
+  --border: #3a352e;
+  --danger: #ec958a;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --warn-bg: #322812;
+  --warn-border: #5a4820;
+  --warn-ink: #e8c879;
+  --success-bg: #17291d;
+  --success-border: #2b4a34;
+  --success-ink: #8fd0a3;
+  --status-new-bg: #3a2b12;
+  --status-new-ink: #f1bd6b;
+  --status-reviewed-bg: #2a2d31;
+  --status-reviewed-ink: #bcc4cf;
+  --status-rejected-bg: #3b221f;
+  --status-rejected-ink: #ec958a;
+  --status-rejected-border: #5c3530;
+  --shadow: 0 2px 16px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.5);
+  --shadow-modal: 0 16px 48px rgba(0, 0, 0, 0.6);
 }
 
 @layer base {

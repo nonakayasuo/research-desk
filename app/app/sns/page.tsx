@@ -1,6 +1,7 @@
 import { listDatasetsForView } from "@research-desk/sns/view";
 import Link from "next/link";
 import { Button } from "../ui/button";
+import { EmptyState } from "../ui/empty-state";
 import { PageHeader } from "../ui/page-header";
 import { fmtDate, KIND_LABEL, PLATFORM_LABEL } from "./format";
 
@@ -22,9 +23,9 @@ export default function SnsPage() {
         }
       />
       {list.length === 0 ? (
-        <p className="mt-8 text-ink2">
-          まだデータセットがありません。<code>bun run sns:keyword &lt;語&gt;</code> などで集めると、ここに並びます。
-        </p>
+        <EmptyState title="まだデータセットがありません" command="bun run sns:keyword <語>" className="mt-6">
+          キーワード・ニュース記事・アカウントを起点に投稿を集めると、ここに並びます。
+        </EmptyState>
       ) : (
         <table className="mt-6 w-full border-t border-ink text-[0.88rem]">
           <thead>

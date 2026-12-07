@@ -13,13 +13,13 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         /** 主な操作（採用・読了にする・保存） */
-        primary: "border-accent bg-accent font-bold text-white hover:bg-accent-hover hover:text-white",
+        primary: "border-accent bg-accent font-bold text-on-accent hover:bg-accent-hover hover:text-on-accent",
         /** 道具（再読込・設定・画像にする） */
         outline: "border-border bg-surface text-ink2 hover:border-accent hover:text-accent",
         /** 押したままの道具（開いている設定など） */
-        active: "border-accent bg-accent text-white hover:bg-accent-hover hover:text-white",
+        active: "border-accent bg-accent text-on-accent hover:bg-accent-hover hover:text-on-accent",
         /** 取り消しの重い操作（却下） */
-        danger: "border-ink3 bg-transparent text-ink2 hover:border-[#8c3b3b] hover:text-[#8c3b3b]",
+        danger: "border-ink3 bg-transparent text-ink2 hover:border-danger hover:text-danger",
         /** 戻す操作（採用に戻す） */
         secondary: "border-ink3 bg-transparent text-ink2 hover:border-accent hover:text-accent",
         /** 文字だけ（保留して次へ・条件をクリア） */

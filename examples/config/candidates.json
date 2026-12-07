@@ -1,0 +1,9 @@
+{
+  "_comment": "毎週月曜の朝、論文とニュースの候補を Discord に送る。max_* は 1 回に送る上限（優先度の高い順）。adopt_emoji を付けた候補は adopt_window_days 日以内なら次の実行で研究アプリの「採用」に入る。",
+  "summary_model": "anthropic/claude-haiku-4.5",
+  "max_papers": 10,
+  "max_news": 10,
+  "adopt_emoji": "👍",
+  "adopt_window_days": 28,
+  "min_days_between_runs": 6
+}

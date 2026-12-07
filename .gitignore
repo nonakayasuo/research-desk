@@ -1,0 +1,10 @@
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+.env
+.env.local
+.DS_Store
+# 既定のデータ置き場（自分のデータは RESEARCH_DESK_DATA で別の場所を指してもよい）
+data/
+*.log

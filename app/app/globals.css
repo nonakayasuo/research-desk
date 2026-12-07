@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+/* 配色トークンを Tailwind のユーティリティとして使えるように公開する。
+   `inline` なので値は var(--name) 経由の参照になり、.theme-papers による
+   カスケード上書きがそのまま bg-accent 等のユーティリティにも反映される。 */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface2);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink2);
+  --color-ink3: var(--ink3);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-border: var(--warn-border);
+  --color-warn-ink: var(--warn-ink);
+  --color-success-bg: var(--success-bg);
+  --color-success-border: var(--success-border);
+  --color-success-ink: var(--success-ink);
+  --color-border: var(--border);
+  --color-blue: var(--blue);
+  --color-blue-bg: var(--blue-bg);
+  --color-red: var(--red);
+  --color-red-bg: var(--red-bg);
+
+  --font-sans: var(--font-family-sans);
+  --font-serif: var(--font-family-serif);
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, Menlo, monospace;
+
+  --radius-card: var(--radius);
+  --radius-card-sm: var(--radius-sm);
+
+  --shadow-card: var(--shadow);
+  --shadow-card-lg: var(--shadow-lg);
+}
+
+:root {
+  /* Scholar（既定）— 編集紙面。温かい紙の地に濃い墨、差し色は朱。
+     淡いグレーグリーンで全体が同じ明度に沈んでいたため、地と文字のコントラストを上げ、
+     影ではなく罫線で構造を出す方針に変えた（2026-09-27 刷新）。 */
+  --bg: #f4f1ea;
+  --surface: #fffdf8;
+  --surface2: #efeade;
+  --ink: #191714;
+  --ink2: #57514a;
+  --ink3: #8d857a;
+  --accent: #b8412c;
+  --accent-hover: #93301f;
+  --accent-soft: #f8ebe5;
+  --warn-bg: #faf0d8;
+  --warn-border: #e6d3a0;
+  --warn-ink: #7a5c17;
+  --success-bg: #e8f0e9;
+  --success-border: #c5d9c8;
+  --success-ink: #2f6b46;
+  --border: #ddd5c7;
+  --blue: #3b82f6;
+  --blue-bg: #eff6ff;
+  --red: #ef4444;
+  --red-bg: #fef2f2;
+  /* 影は輪郭の補助にとどめ、構造は罫線で出す */
+  --shadow: 0 1px 2px rgba(25, 23, 20, 0.05);
+  --shadow-lg: 0 12px 32px rgba(25, 23, 20, 0.1);
+  --radius: 10px;
+  --radius-sm: 6px;
+  --toc-w: 240px;
+
+  --font-family-sans: var(--font-dm-sans), "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI",
+    "Noto Sans JP", Meiryo, sans-serif;
+  --font-family-serif: var(--font-source-serif), "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+}
+
+/* Ledger（家計簿） */
+.theme-papers {
+  --bg: #f4f1ec;
+  --surface: #fffefb;
+  --surface2: #f4f1ec;
+  --ink: #1a1814;
+  --ink2: #5c574f;
+  --ink3: #9a9488;
+  --accent: #1d4f6f;
+  --accent-hover: #163f59;
+  --accent-soft: #e8f0f5;
+  --border: #e2ddd4;
+  --shadow: 0 2px 16px rgba(26, 24, 20, 0.06);
+  --shadow-lg: 0 8px 28px rgba(26, 24, 20, 0.1);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --font-family-sans: var(--font-dm-sans), "Hiragino Sans", "Yu Gothic UI", system-ui, sans-serif;
+  --font-family-serif: var(--font-source-serif), "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+  a {
+    color: var(--color-accent);
+  }
+  a:hover {
+    color: var(--color-accent-hover);
+  }
+}

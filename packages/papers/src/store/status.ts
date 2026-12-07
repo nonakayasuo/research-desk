@@ -1,0 +1,72 @@
+import fs from "node:fs";
+import { generateBibliography } from "../export/bibliography.js";
+import { BIBLIOGRAPHY_MD, PAPERS_JSON, PAPERS_MANUAL_JSON } from "../paths.js";
+import { loadPapersFile, savePapersFile } from "./merge.js";
+import type { Paper, PaperStatus } from "../types.js";
+import { normalizePaper } from "../types.js";
+
+function saveManualFile(papers: Paper[]): void {
+  fs.writeFileSync(
+    PAPERS_MANUAL_JSON,
+    JSON.stringify({ updatedAt: new Date().toISOString(), papers }, null, 2) + "\n",
+    "utf8",
+  );
+}
+
+function syncManualIfPresent(paper: Paper): void {
+  if (!fs.existsSync(PAPERS_MANUAL_JSON)) return;
+  const manual = loadPapersFile(PAPERS_MANUAL_JSON);
+  const idx = manual.papers.findIndex((p) => p.id === paper.id);
+  if (idx === -1) return;
+  manual.papers[idx] = { ...manual.papers[idx], status: paper.status, readAt: paper.readAt };
+  saveManualFile(manual.papers.map((p) => normalizePaper(p)));
+}
+
+/**
+ * 状態の変更とメモの追記を papers.json に書き戻し、bibliography.md を作り直す。
+ * status を省くと状態は変えずにメモだけ足す（トリアージの「保留」で書いたメモなど）。
+ */
+export function updatePaper(id: string, change: { status?: PaperStatus; memo?: string }): Paper {
+  const file = loadPapersFile(PAPERS_JSON);
+  const idx = file.papers.findIndex((p) => p.id === id);
+  if (idx === -1) throw new Error(`paper not found: ${id}`);
+
+  const current = normalizePaper(file.papers[idx]);
+  const status = change.status ?? current.status;
+  const note = change.memo?.trim() ?? "";
+  // 読了日は読了にした時点で付ける。読了のまま触ったときは元の日付を残し、読了から外したら消す
+  const readAt =
+    status !== "reviewed"
+      ? null
+      : current.status === "reviewed"
+        ? (current.readAt ?? new Date().toISOString())
+        : new Date().toISOString();
+
+  const updated = normalizePaper({
+    ...current,
+    status,
+    readAt,
+    memo: note ? (current.memo ? `${current.memo}\n${note}` : note) : current.memo,
+  });
+
+  file.papers[idx] = updated;
+  savePapersFile(PAPERS_JSON, file.papers);
+  syncManualIfPresent(updated);
+
+  const md = generateBibliography(file.papers.map((p) => normalizePaper(p)));
+  fs.writeFileSync(BIBLIOGRAPHY_MD, md, "utf8");
+
+  return updated;
+}
+
+export function setPaperStatus(id: string, status: PaperStatus): Paper {
+  return updatePaper(id, { status });
+}
+
+export function togglePaperStatus(id: string): Paper {
+  const file = loadPapersFile(PAPERS_JSON);
+  const paper = file.papers.find((p) => p.id === id);
+  if (!paper) throw new Error(`paper not found: ${id}`);
+  const next: PaperStatus = paper.status === "reviewed" ? "new" : "reviewed";
+  return setPaperStatus(id, next);
+}

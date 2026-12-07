@@ -1,0 +1,29 @@
+{
+  "name": "@research-desk/papers",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "collect": "bun src/cli.ts collect",
+    "enrich": "bun src/cli.ts enrich",
+    "validate": "bun src/cli.ts validate",
+    "export": "bun src/cli.ts export",
+    "test": "bun test src",
+    "mark-read": "bun src/cli.ts mark-read",
+    "jev-compare": "bun src/cli.ts jev-compare",
+    "jev-screen": "bun src/cli.ts jev-screen",
+    "translate": "bun src/cli.ts translate"
+  },
+  "dependencies": {
+    "commander": "^13.1.0",
+    "js-yaml": "^4.1.0",
+    "@research-desk/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^22.13.10",
+    "typescript": "^5.8.2"
+  },
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}

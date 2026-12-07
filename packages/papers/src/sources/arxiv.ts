@@ -1,0 +1,89 @@
+import { doiKey, slugify } from "../filter/relevance.js";
+import { normalizePaper, type Paper } from "../types.js";
+
+function decodeXmlEntities(s: string): string {
+  return s
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractTag(block: string, tag: string): string | null {
+  const re = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i");
+  const m = block.match(re);
+  return m ? decodeXmlEntities(m[1]) : null;
+}
+
+function extractAllTags(block: string, tag: string): string[] {
+  const re = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "gi");
+  const out: string[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(block)) !== null) out.push(decodeXmlEntities(m[1]));
+  return out;
+}
+
+function parseArxivEntries(xml: string): string[] {
+  const entries = xml.split("<entry>").slice(1);
+  return entries.map((e) => "<entry>" + e);
+}
+
+export async function fetchArxiv(
+  keyword: string,
+  category: string,
+  opts: { maxResults: number },
+): Promise<Paper[]> {
+  const searchQuery = `(cat:cs.SI OR cat:cs.CY OR cat:physics.soc-ph) AND all:${keyword.split(" ").join("+")}`;
+  const params = new URLSearchParams({
+    search_query: searchQuery,
+    sortBy: "submittedDate",
+    sortOrder: "descending",
+    max_results: String(opts.maxResults),
+  });
+
+  const url = `http://export.arxiv.org/api/query?${params}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`arXiv error ${res.status}: ${keyword}`);
+
+  const xml = await res.text();
+  const now = new Date().toISOString();
+  const papers: Paper[] = [];
+
+  for (const block of parseArxivEntries(xml)) {
+    const title = extractTag(block, "title");
+    if (!title) continue;
+
+    const idUrl = extractTag(block, "id");
+    const url = idUrl ?? "";
+    const arxivId = url.split("/abs/")[1]?.replace(/v\d+$/, "") ?? slugify(title);
+    const abstract = extractTag(block, "summary");
+    const published = extractTag(block, "published");
+    const year = published ? Number(published.slice(0, 4)) : null;
+    const authors = extractAllTags(block, "name").join(", ") || null;
+
+    papers.push(
+      normalizePaper({
+        id: `arxiv-${arxivId}`,
+        category,
+        year: Number.isFinite(year) ? year : null,
+        title,
+        authors,
+        url,
+        doi: doiKey(extractTag(block, "arxiv:doi") ?? extractTag(block, "doi")),
+        abstract,
+        source: "arxiv",
+        status: "new",
+        collectedAt: now,
+        memo: null,
+        extra: [],
+        venue: "arXiv",
+      }),
+    );
+  }
+
+  return papers;
+}

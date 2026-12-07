@@ -11,6 +11,8 @@ import type { MetricInfo } from "@research-desk/sns/view";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import "../graph/palette.css";
+import { Button } from "../ui/button";
+import { PageHeader } from "../ui/page-header";
 import { DailyChart } from "./DailyChart";
 import { fmtDate, fmtDateTime, fmtMetric, fmtWindow, hue, KIND_LABEL, PLATFORM_LABEL, RELATION_LABEL, TRUNCATE_LABEL } from "./format";
 import { SnsGraph } from "./SnsGraph";
@@ -27,27 +29,33 @@ export function SnsDataset({ analysis, version, saved, metrics, captureHref, art
       <p className="pt-5 text-[0.84rem]">
         <Link href="/sns" className="text-ink2 hover:text-accent">← SNS のデータセット</Link>
       </p>
-      <header className="mt-2 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="flex flex-wrap items-center gap-2 text-[0.8rem] font-semibold text-ink2">
-            <span>{KIND_LABEL[analysis.kind]}</span>
-            {version === 1 ? <Badge tone="warn">v1（古い形式・読むだけ）</Badge> : null}
-            {!saved ? <Badge>その場で計算</Badge> : null}
-          </p>
-          <h1 className="mt-1 font-serif text-[1.9rem] font-bold leading-tight">{analysis.label}</h1>
-          <p className="mt-1 text-[0.84rem] text-ink2">
-            分析 {fmtDateTime(analysis.analyzedAt)}・データの版 {analysis.dataRevision}
-            {articleHref ? (
-              <>
-                ・<Link href={articleHref} className="text-accent">元のニュース記事</Link>
-              </>
-            ) : null}
-          </p>
-        </div>
-        <Link href={captureHref} className="inline-flex min-h-10 items-center rounded-md border border-border bg-surface px-3.5 text-[0.86rem] font-semibold no-underline hover:border-accent hover:text-accent">
-          撮影用の表示（外に出せる集計だけ）
-        </Link>
-      </header>
+      <PageHeader
+        section="sns"
+        title={analysis.label}
+        className="pt-2"
+        lead={
+          <>
+            <span className="flex flex-wrap items-center gap-2 text-[0.8rem] font-semibold">
+              <span>{KIND_LABEL[analysis.kind]}</span>
+              {version === 1 ? <Badge tone="warn">v1（古い形式・読むだけ）</Badge> : null}
+              {!saved ? <Badge>その場で計算</Badge> : null}
+            </span>
+            <span className="mt-1 block text-[0.84rem]">
+              分析 {fmtDateTime(analysis.analyzedAt)}・データの版 {analysis.dataRevision}
+              {articleHref ? (
+                <>
+                  ・<Link href={articleHref} className="text-accent">元のニュース記事</Link>
+                </>
+              ) : null}
+            </span>
+          </>
+        }
+        actions={
+          <Button asChild size="md">
+            <Link href={captureHref}>撮影用の表示（外に出せる集計だけ）</Link>
+          </Button>
+        }
+      />
 
       {platforms.length > 1 ? (
         <div role="tablist" aria-label="サービス" className="mt-5 flex gap-1 border-b border-border">
@@ -309,9 +317,9 @@ function Network({ a }: { a: PA }) {
       <aside className="max-h-[640px] overflow-y-auto border-t border-border px-4 py-3 md:border-t-0 md:border-l">
         {node ? (
           <>
-            <button type="button" onClick={() => setSel(null)} className="float-right min-h-9 rounded-md border border-border bg-surface px-2.5 text-[0.8rem]">
+            <Button className="float-right ml-2" onClick={() => setSel(null)}>
               閉じる
-            </button>
+            </Button>
             <p className="text-[0.8rem] font-semibold text-ink2">
               <i className="mr-1.5 inline-block size-2.5 rounded-full" style={{ background: hue(rank.get(node.community) ?? 99) }} />
               コミュニティ {(rank.get(node.community) ?? 0) + 1}

@@ -7,6 +7,7 @@ import {
   loadArticlesFile,
   mergeArticles,
   saveArticlesFile,
+  restoreArticle,
   updateArticle,
 } from "./store.js";
 import type { NewsArticle } from "./types.js";
@@ -185,5 +186,38 @@ describe("articleId", () => {
       articleId({ url: "https://example.com/a" }),
     );
     expect(articleId({ url: "https://example.com/a" }).startsWith("news-")).toBe(true);
+  });
+});
+
+describe("restoreArticle", () => {
+  const jsonPath = tmpJsonPath();
+  afterEach(() => {
+    if (fs.existsSync(jsonPath)) fs.rmSync(jsonPath);
+  });
+
+  test("変更の前の状態・読了日・メモに戻す", () => {
+    const a = makeArticle({ memo: "前" });
+    saveArticlesFile(jsonPath, [a]);
+    const done = updateArticle(a.id, { status: "reviewed", memo: "後" }, jsonPath);
+    const back = restoreArticle(
+      a.id,
+      { status: "new", readAt: null, memo: "前" },
+      { status: done.status, readAt: done.readAt, memo: done.memo },
+      jsonPath,
+    );
+    expect(back.status).toBe("new");
+    expect(back.readAt).toBeNull();
+    expect(loadArticlesFile(jsonPath).articles[0].memo).toBe("前");
+  });
+
+  test("ほかで書き換わっていたら戻さない", () => {
+    const a = makeArticle({ memo: null });
+    saveArticlesFile(jsonPath, [a]);
+    updateArticle(a.id, { status: "queued" }, jsonPath);
+    updateArticle(a.id, { status: "rejected" }, jsonPath);
+    expect(() =>
+      restoreArticle(a.id, { status: "new", readAt: null, memo: null }, { status: "queued", readAt: null, memo: null }, jsonPath),
+    ).toThrow();
+    expect(loadArticlesFile(jsonPath).articles[0].status).toBe("rejected");
   });
 });

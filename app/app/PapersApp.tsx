@@ -1,16 +1,26 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Popover } from "radix-ui";
+import { MessageSquareText, RotateCw, SlidersHorizontal } from "lucide-react";
+import { toast } from "sonner";
 import type {
   CollectorSettings,
   PaperView,
   PapersState,
 } from "@research-desk/papers/store/inbox";
-import { getPapersStateAction, updatePaperAction } from "./actions";
+import { getPapersStateAction, restorePaperAction, updatePaperAction } from "./actions";
 import { PaperDetail, actionsFor, type PaperAction } from "./PaperDetail";
 import { SettingsPanel, SheetModal, type Sheet } from "./PapersOverlays";
 import { useCategoryLabel } from "./CategoryLabels";
 import { BADGE, STATUS_LABEL, TABS, TIER_CLS, inTab, type Tab } from "./paper-view";
+import { Button } from "./ui/button";
+import { isOwnedByControl } from "./ui/keys";
+import { detailMotion, rowVariants } from "./ui/motion";
+import { PageHeader } from "./ui/page-header";
+import { SearchInput } from "./ui/search-input";
+import { FilterSelect } from "./ui/select";
 
 type TierFilter = "all" | "reviewed" | "notable";
 type SortKey = "priority" | "year" | "citations";
@@ -24,11 +34,8 @@ const SORTERS: Record<SortKey, (a: PaperView, b: PaperView) => number> = {
   citations: (a, b) => (b.citedByCount ?? 0) - (a.citedByCount ?? 0),
 };
 
-const SELECT =
-  "min-h-10 cursor-pointer rounded-full border border-border bg-surface px-3 text-[0.82rem] font-semibold text-ink2 outline-none focus:border-accent";
-const TOOL = "min-h-9 cursor-pointer rounded-full border px-3.5 text-[0.82rem] font-semibold transition-colors";
-const TOOL_OFF = `${TOOL} border-border bg-surface text-ink2 hover:border-accent hover:text-accent`;
-const TOOL_ON = `${TOOL} border-accent bg-accent text-white`;
+type Snapshot = Pick<PaperView, "status" | "readAt" | "memo">;
+const snap = (p: Snapshot): Snapshot => ({ status: p.status, readAt: p.readAt, memo: p.memo });
 
 function emptyMessage(tab: Tab, filtered: boolean): string {
   if (filtered) return "条件に合う論文がありません。";
@@ -79,6 +86,15 @@ export function PapersApp({
   useEffect(() => {
     busy.current = false;
   }, [settled]);
+  // 一覧の行を動かすのは、採用・却下・元に戻すで出入りしたときだけ（rowVariants）。
+  // 出入りの動きが終わるまで立てておき、そのあとの絞り込み・検索では動かさない
+  const animateRows = useRef(false);
+  const animateNext = (on: boolean) => {
+    animateRows.current = on;
+    if (on) setTimeout(() => (animateRows.current = false), 400);
+  };
+  /** 直前の状態の変更を取り消す（トーストのボタンと z キー）。取り消せるのは最後の1回だけ */
+  const lastUndo = useRef<(() => void) | null>(null);
 
   const counts = useMemo(() => {
     const c = {} as Record<Tab, number>;
@@ -167,21 +183,48 @@ export function PapersApp({
     const i = visible.findIndex((x) => x.id === p.id);
     const leaves = a.to !== null && !inTab(tab, { ...p, status: a.to });
     try {
+      const counted = p.status === "new" && (a.to !== null || a.advance === true);
       if (a.to !== null || memo) {
+        const before = snap(p);
         const updated = await updatePaperAction(p.id, { status: a.to ?? undefined, memo });
-        setPapers((prev) =>
-          prev.map((x) =>
-            x.id === p.id ? { ...x, status: updated.status, memo: updated.memo, readAt: updated.readAt } : x,
-          ),
-        );
+        animateNext(leaves);
+        setPapers((prev) => prev.map((x) => (x.id === p.id ? { ...x, ...snap(updated) } : x)));
+        if (a.to !== null) {
+          const undo = () => void undoChange(p, before, snap(updated), counted);
+          lastUndo.current = undo;
+          toast(`「${STATUS_LABEL[a.to].label}」にしました`, {
+            id: "paper-status",
+            description: p.title,
+            action: { label: "元に戻す（z）", onClick: undo },
+          });
+        }
       }
       setDraft("");
-      if (p.status === "new" && (a.to !== null || a.advance)) setSession((n) => n + 1);
+      if (counted) setSession((n) => n + 1);
       // 今のタブから外れたら次（末尾なら前）の論文へ。保留は次へ進むだけ
       if (leaves) setSelectedId((visible[i + 1] ?? visible[i - 1])?.id ?? null);
       else if (a.advance && visible[i + 1]) setSelectedId(visible[i + 1].id);
     } catch (e) {
       setError(`保存できませんでした（${(e as Error).message}）`);
+    } finally {
+      setSettled((n) => n + 1);
+    }
+  }
+
+  async function undoChange(p: PaperView, before: Snapshot, after: Snapshot, counted: boolean) {
+    if (busy.current) return;
+    busy.current = true;
+    lastUndo.current = null;
+    toast.dismiss("paper-status");
+    try {
+      const restored = await restorePaperAction(p.id, before, after);
+      animateNext(true);
+      setPapers((prev) => prev.map((x) => (x.id === p.id ? { ...x, ...snap(restored) } : x)));
+      if (counted) setSession((n) => Math.max(0, n - 1));
+      setSelectedId(p.id);
+      toast("元に戻しました", { id: "paper-undone", description: p.title, duration: 2500 });
+    } catch (e) {
+      toast.error(`戻せませんでした（${(e as Error).message}）`, { id: "paper-undone" });
     } finally {
       setSettled((n) => n + 1);
     }
@@ -217,16 +260,17 @@ export function PapersApp({
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
-      const typing = t !== null && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT");
+      // 窓・選択肢の Esc は Radix が閉じる。ここでは入力欄から抜けるだけ
       if (e.key === "Escape") {
-        if (sheet) setSheet(null);
-        else if (panelOpen) setPanelOpen(false);
-        else if (typing) t.blur();
+        if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) t.blur();
         return;
       }
-      // 入力中の数字や j / k は文字として打たせる
-      if (typing || sheet) return;
-      if (e.key === "/") {
+      // 入力中の数字や j / k は文字として打たせる。開いている選択肢・窓の中のキーもその部品に任せる
+      if (isOwnedByControl(t) || sheet) return;
+      if (e.key === "z" && !e.repeat && lastUndo.current) {
+        e.preventDefault();
+        lastUndo.current();
+      } else if (e.key === "/") {
         e.preventDefault();
         searchRef.current?.focus();
       } else if (e.key === "j" || e.key === "ArrowDown") {
@@ -248,30 +292,41 @@ export function PapersApp({
   });
 
   return (
-    <div className="mx-auto max-w-[1280px] px-5 pt-5 pb-10">
-      <header className="relative flex flex-wrap items-end gap-x-4 gap-y-3">
-        <div className="mr-auto">
-          <p className="text-[0.72rem] font-bold tracking-[0.12em] text-accent uppercase">research / papers</p>
-          <h1 className="font-serif text-[1.5rem] leading-tight font-bold tracking-[-0.01em]">論文</h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={TOOL_OFF} onClick={openHandoff}>
-            壁打ちに出す
-          </button>
-          <button type="button" className={TOOL_OFF} onClick={() => void refresh()}>
-            再読込
-          </button>
-          <button
-            type="button"
-            className={panelOpen ? TOOL_ON : TOOL_OFF}
-            aria-expanded={panelOpen}
-            onClick={() => setPanelOpen((v) => !v)}
-          >
-            設定
-          </button>
-        </div>
-        {panelOpen && <SettingsPanel initial={settings} onSaved={setSettings} />}
-      </header>
+    <div className="mx-auto max-w-[1280px] px-5 pb-10">
+      <PageHeader
+        section="papers"
+        title="論文"
+        actions={
+          <>
+            <Button onClick={openHandoff}>
+              <MessageSquareText aria-hidden />
+              壁打ちに出す
+            </Button>
+            <Button onClick={() => void refresh()}>
+              <RotateCw aria-hidden />
+              再読込
+            </Button>
+            <Popover.Root open={panelOpen} onOpenChange={setPanelOpen}>
+              <Popover.Trigger asChild>
+                <Button variant={panelOpen ? "active" : "outline"}>
+                  <SlidersHorizontal aria-hidden />
+                  設定
+                </Button>
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Content
+                  align="end"
+                  sideOffset={8}
+                  aria-label="収集設定"
+                  className="z-50 w-80 max-w-[calc(100vw-2rem)] rounded-card border border-border bg-surface p-[18px] shadow-card-lg outline-none data-[state=open]:animate-[rd-pop_140ms_ease-out]"
+                >
+                  <SettingsPanel initial={settings} onSaved={setSettings} />
+                </Popover.Content>
+              </Popover.Portal>
+            </Popover.Root>
+          </>
+        }
+      />
 
       <nav role="tablist" aria-label="状態" className="mt-4 flex gap-1 overflow-x-auto border-b border-border">
         {TABS.filter((t) => t.key !== "check" || counts.check > 0 || tab === "check").map((t) => (
@@ -292,54 +347,51 @@ export function PapersApp({
       </nav>
 
       <div className="flex flex-wrap items-center gap-2 py-3">
-        <label className="relative w-full sm:w-auto sm:min-w-[220px] sm:flex-1">
-          <span className="sr-only">検索</span>
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink3"
-          >
-            <circle cx={11} cy={11} r={7} />
-            <path d="M20 20l-3-3" />
-          </svg>
-          <input
-            ref={searchRef}
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="タイトル・著者・要約・メモで検索"
-            autoComplete="off"
-            className="min-h-10 w-full rounded-full border border-border bg-surface py-2 pr-10 pl-10 text-[0.9rem] outline-none focus:border-accent"
-          />
-          <kbd className="pointer-events-none absolute top-1/2 right-3.5 hidden -translate-y-1/2 rounded border border-border px-1.5 font-sans text-[0.7rem] text-ink3 sm:block">
-            /
-          </kbd>
-        </label>
-        <select aria-label="査読で絞り込む" className={SELECT} value={tier} onChange={(e) => setTier(e.target.value as TierFilter)}>
-          <option value="all">査読: すべて</option>
-          <option value="reviewed">査読ありのみ</option>
-          <option value="notable">上位誌のみ</option>
-        </select>
-        <select aria-label="分野で絞り込む" className={SELECT} value={category} onChange={(e) => setCategory(e.target.value)}>
-          <option value="all">分野: すべて</option>
-          {categories.map(([key, n]) => (
-            <option key={key} value={key}>
-              {catLabel(key)}（{n}）
-            </option>
-          ))}
-        </select>
-        <select aria-label="並び替え" className={SELECT} value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-          <option value="priority">並び: 優先度</option>
-          <option value="year">並び: 発行年</option>
-          <option value="citations">並び: 被引用数</option>
-        </select>
+        <SearchInput
+          inputRef={searchRef}
+          label="検索"
+          shortcut="/"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="タイトル・著者・要約・メモで検索"
+          className="w-full sm:w-auto sm:min-w-[220px] sm:flex-1"
+        />
+        <FilterSelect
+          label="査読で絞り込む"
+          prefix="査読"
+          value={tier}
+          onValueChange={(v) => setTier(v as TierFilter)}
+          options={[
+            { value: "all", label: "すべて" },
+            { value: "reviewed", label: "査読ありのみ" },
+            { value: "notable", label: "上位誌のみ" },
+          ]}
+        />
+        <FilterSelect
+          label="分野で絞り込む"
+          prefix="分野"
+          value={category}
+          onValueChange={setCategory}
+          options={[
+            { value: "all", label: "すべて" },
+            ...categories.map(([key, n]) => ({ value: key, label: `${catLabel(key)}（${n}）` })),
+          ]}
+        />
+        <FilterSelect
+          label="並び替え"
+          prefix="並び"
+          value={sort}
+          onValueChange={(v) => setSort(v as SortKey)}
+          options={[
+            { value: "priority", label: "優先度" },
+            { value: "year", label: "発行年" },
+            { value: "citations", label: "被引用数" },
+          ]}
+        />
         {filtered && (
-          <button
-            type="button"
-            className="min-h-10 cursor-pointer px-2 text-[0.8rem] text-ink3 hover:text-accent hover:underline"
+          <Button
+            variant="text"
+            size="md"
             onClick={() => {
               setQuery("");
               setTier("all");
@@ -347,7 +399,7 @@ export function PapersApp({
             }}
           >
             条件をクリア
-          </button>
+          </Button>
         )}
         {tab === "new" && (
           <span className="ml-auto text-[0.84rem] font-semibold whitespace-nowrap text-ink2">
@@ -371,20 +423,24 @@ export function PapersApp({
           {visible.length === 0 ? (
             <p className="px-5 py-12 text-center text-[0.88rem] text-ink3">{emptyMessage(tab, filtered)}</p>
           ) : (
-            <ul>
-              {visible.map((p) => (
-                <PaperRow
-                  key={p.id}
-                  p={p}
-                  selected={p.id === selectedId}
-                  showStatus={tab === "all"}
-                  onOpen={() => open(p.id)}
-                  rowRef={(el) => {
-                    if (el) rowRefs.current.set(p.id, el);
-                    else rowRefs.current.delete(p.id);
-                  }}
-                />
-              ))}
+            // タブを替えたら一覧ごと作り直す（行の出入りの動きを出さない）
+            <ul key={tab}>
+              <AnimatePresence initial={false} custom={animateRows.current}>
+                {visible.map((p) => (
+                  <PaperRow
+                    key={p.id}
+                    p={p}
+                    selected={p.id === selectedId}
+                    showStatus={tab === "all"}
+                    animate={animateRows.current}
+                    onOpen={() => open(p.id)}
+                    rowRef={(el) => {
+                      if (el) rowRefs.current.set(p.id, el);
+                      else rowRefs.current.delete(p.id);
+                    }}
+                  />
+                ))}
+              </AnimatePresence>
             </ul>
           )}
         </section>
@@ -394,24 +450,21 @@ export function PapersApp({
           aria-label="論文の詳細"
           className={`${showDetail ? "" : "hidden lg:block"} lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto`}
         >
-          <button
-            type="button"
-            className="mb-2 min-h-11 cursor-pointer text-[0.88rem] font-semibold text-accent lg:hidden"
-            onClick={() => setShowDetail(false)}
-          >
+          <Button variant="text" size="lg" className="mb-2 px-0 font-semibold text-accent lg:hidden" onClick={() => setShowDetail(false)}>
             ← 一覧に戻る
-          </button>
+          </Button>
           {setDone ? (
             <SetDone start={startNew} remaining={counts.new} onAgain={() => setAckedAt(session)} />
           ) : selected ? (
-            <PaperDetail
-              key={selected.id}
-              p={selected}
-              draft={draft}
-              onDraft={setDraft}
-              error={error}
-              onAction={(a) => void runAction(selected, a)}
-            />
+            <motion.div key={selected.id} {...detailMotion}>
+              <PaperDetail
+                p={selected}
+                draft={draft}
+                onDraft={setDraft}
+                error={error}
+                onAction={(a) => void runAction(selected, a)}
+              />
+            </motion.div>
           ) : (
             <p className="rounded-card border border-dashed border-border px-5 py-12 text-center text-[0.88rem] text-ink3">
               {visible.length ? "一覧から論文を選んでください。" : emptyMessage(tab, filtered)}
@@ -421,13 +474,13 @@ export function PapersApp({
       </div>
 
       <footer className="mt-8 flex flex-wrap gap-x-5 gap-y-1.5 border-t border-border pt-4 text-[0.78rem] text-ink3">
-        <span className="hidden sm:inline">キーボード: j / k で移動 · 1 / 2 / 3 で操作 · / で検索</span>
+        <span className="hidden sm:inline">キーボード: j / k で移動 · 1 / 2 / 3 で操作 · z で元に戻す · / で検索</span>
         <span>
           収集: <code>bun run papers:collect</code> ・ 候補を Discord へ: <code>bun run candidates</code>
         </span>
       </footer>
 
-      {sheet && <SheetModal sheet={sheet} onClose={() => setSheet(null)} />}
+      <SheetModal sheet={sheet} onClose={() => setSheet(null)} />
     </div>
   );
 }
@@ -436,18 +489,28 @@ function PaperRow({
   p,
   selected,
   showStatus,
+  animate,
   onOpen,
   rowRef,
 }: {
   p: PaperView;
   selected: boolean;
   showStatus: boolean;
+  animate: boolean;
   onOpen: () => void;
   rowRef: (el: HTMLLIElement | null) => void;
 }) {
   const status = STATUS_LABEL[p.status];
   return (
-    <li ref={rowRef} className="border-b border-border last:border-b-0">
+    <motion.li
+      ref={rowRef}
+      custom={animate}
+      variants={rowVariants}
+      initial="hidden"
+      animate="shown"
+      exit="gone"
+      className="overflow-hidden border-b border-border last:border-b-0"
+    >
       <button
         type="button"
         aria-current={selected ? "true" : undefined}
@@ -466,7 +529,7 @@ function PaperRow({
           {p.memo && <span className="font-semibold text-accent">メモあり</span>}
         </span>
       </button>
-    </li>
+    </motion.li>
   );
 }
 
@@ -479,13 +542,9 @@ function SetDone({ start, remaining, onAgain }: { start: number; remaining: numb
         <span className="text-[2rem] font-bold text-accent">{remaining}</span> 件
       </p>
       <p className="mt-1.5 text-[0.84rem] text-ink2">この調子なら残り {Math.ceil(remaining / SET_SIZE)} セット。</p>
-      <button
-        type="button"
-        onClick={onAgain}
-        className="mt-6 min-h-11 cursor-pointer rounded-full bg-accent px-7 font-bold text-white hover:bg-accent-hover"
-      >
+      <Button variant="primary" size="lg" className="mt-6 px-7" onClick={onAgain}>
         もう5件やる
-      </button>
+      </Button>
     </div>
   );
 }

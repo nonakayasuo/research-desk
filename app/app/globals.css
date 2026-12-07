@@ -111,3 +111,25 @@
     color: var(--color-accent-hover);
   }
 }
+
+/* 選択肢・窓の出かた（ui/select.tsx・ui/dialog.tsx）。動きを減らす設定では出さない。
+   Tailwind v4 の中央寄せは translate プロパティなので、ここで transform を動かしても位置はずれない */
+@keyframes rd-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+@keyframes rd-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

@@ -1,0 +1,31 @@
+# SNS の投稿の収集（bun run sns:*）の設定。設計は docs/sns-design.md。
+# 集めた投稿は $RESEARCH_DESK_DATA/sns/ に置く（第三者の投稿を含むので、git に入れない・外に出さない）。
+platforms:
+  bluesky:
+    enabled: true
+    # 投稿の検索はログインすると深く取れる（BLUESKY_HANDLE・BLUESKY_APP_PASSWORD）。
+    # ログインしないときは search_api に投げ、1 回 100 件まで。展開と ID の確かめは公開 API でログイン不要
+    service: https://bsky.social
+    public_api: https://public.api.bsky.app
+    search_api: https://api.bsky.app
+    retention_days: 365            # 保存してよい日数。そのレコード自体を取り直せたときだけ延びる。過ぎたら消す
+  x:
+    enabled: false                 # この版ではまだ使えない（有料。有効にする手順は後の版で足す）
+    api: https://api.x.com/2
+    retention_days: 30
+  youtube:
+    enabled: false                 # この版ではまだ使えない（規約上の条件の確認が済むまで無効）
+    api: https://www.googleapis.com/youtube/v3
+    retention_days: 30
+
+defaults:
+  lang: ja
+  days: 7            # キーワード検索で遡る日数
+  limit: 300         # 1 サービスあたりの投稿の上限
+  expand_top: 20     # リポスト・引用・返信を広げる起点の数（反応の多い順）
+  expand_limit: 100  # 起点 1 件あたりに取る反応の上限
+
+# bun run sns:keyword を検索語なしで実行したときに回すキーワード
+keywords:
+  - 気候変動
+  - 脱炭素

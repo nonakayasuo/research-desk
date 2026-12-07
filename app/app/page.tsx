@@ -8,8 +8,17 @@ export const dynamic = "force-dynamic";
 export default async function PapersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; id?: string }>;
+  searchParams: Promise<{ tab?: string; id?: string; cat?: string }>;
 }) {
-  const { tab, id } = await searchParams;
-  return <PapersApp initialState={buildPapersState()} initialTab={parseTab(tab)} initialId={id || null} />;
+  const { tab, id, cat } = await searchParams;
+  // ⌘K から別の論文・分野を開いたら（URL が変わったら）作り直し、選択と絞り込みを URL に合わせる
+  return (
+    <PapersApp
+      key={`${tab ?? ""}|${id ?? ""}|${cat ?? ""}`}
+      initialState={buildPapersState()}
+      initialTab={parseTab(tab)}
+      initialId={id || null}
+      initialCategory={cat || "all"}
+    />
+  );
 }

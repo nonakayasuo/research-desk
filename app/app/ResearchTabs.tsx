@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { CommandButton } from "./command/CommandButton";
 import { ThemeToggle } from "./ui/theme-toggle";
 
 // 論文とニュースの受信箱、採用した論文どうしのつながりの図、SNS の投稿の分析
@@ -32,7 +33,10 @@ export function ResearchTabs() {
             </Link>
           );
         })}
-        <ThemeToggle className="ml-auto self-center" />
+        <span className="ml-auto flex items-center gap-1.5 self-center">
+          <CommandButton />
+          <ThemeToggle />
+        </span>
       </div>
     </nav>
   );

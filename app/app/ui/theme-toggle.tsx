@@ -4,10 +4,14 @@ import { Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "./cn";
 
-type Mode = "system" | "light" | "dark";
+export type ThemeMode = "system" | "light" | "dark";
+type Mode = ThemeMode;
 const KEY = "rd-theme";
+/** 配色を変えたことをほかの部品（ThemeToggle）に知らせるイベント */
+const EVENT = "rd-theme-change";
 const NEXT: Record<Mode, Mode> = { system: "light", light: "dark", dark: "system" };
-const LABEL: Record<Mode, string> = { system: "OS に合わせる", light: "昼の配色", dark: "夜の配色" };
+export const THEME_LABEL: Record<Mode, string> = { system: "OS に合わせる", light: "昼の配色", dark: "夜の配色" };
+const LABEL = THEME_LABEL;
 
 /**
  * <head> で最初の描画の前に流す。保存した配色（無ければ OS の設定）で html に dark を付け、白く光るのを防ぐ。
@@ -20,6 +24,13 @@ function apply(mode: Mode) {
   document.documentElement.classList.toggle("dark", dark);
 }
 
+/** 配色を決めて覚える（ThemeToggle のボタンと ⌘K の両方から呼ぶ） */
+export function setThemeMode(mode: Mode) {
+  if (mode === "system") localStorage.removeItem(KEY);
+  else localStorage.setItem(KEY, mode);
+  window.dispatchEvent(new CustomEvent<Mode>(EVENT, { detail: mode }));
+}
+
 /** 配色の切り替え。押すたびに OS に合わせる → 昼 → 夜 と回る */
 export function ThemeToggle({ className }: { className?: string }) {
   // 保存した値は描画のあとで読む（サーバの描画とずれないように、最初は「OS に合わせる」で出す）
@@ -27,6 +38,9 @@ export function ThemeToggle({ className }: { className?: string }) {
   useEffect(() => {
     const saved = localStorage.getItem(KEY);
     if (saved === "light" || saved === "dark") setMode(saved);
+    const onChange = (e: Event) => setMode((e as CustomEvent<Mode>).detail);
+    window.addEventListener(EVENT, onChange);
+    return () => window.removeEventListener(EVENT, onChange);
   }, []);
 
   // OS に合わせているあいだは、OS の切り替えにも付いていく
@@ -40,10 +54,7 @@ export function ThemeToggle({ className }: { className?: string }) {
   }, [mode]);
 
   function cycle() {
-    const next = NEXT[mode];
-    if (next === "system") localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, next);
-    setMode(next);
+    setThemeMode(NEXT[mode]);
   }
 
   const Icon = mode === "dark" ? Moon : mode === "light" ? Sun : Monitor;

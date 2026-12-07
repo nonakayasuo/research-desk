@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { NetworkFile, NetworkLink } from "@research-desk/papers/network/graph";
 import { useCategoryLabel, useCategoryOrder } from "../CategoryLabels";
 import { countryNames } from "../paper-view";
+import { createStage } from "../graph/stage";
 import "./network.css";
 
 type Kind = "p" | "i" | "r";
@@ -80,22 +81,13 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
 
   // 図を組む（表示・絞り込みが変わったら組み直す）
   useEffect(() => {
-    const fig = figRef.current!;
-    const svg = d3.select(svgRef.current!);
-    svg.selectAll("*").remove();
-    svg.append("defs").html('<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="var(--ink)"/></marker>');
-    const root = svg.append("g");
-    const gL = root.append("g");
-    const gN = root.append("g");
-    const zoom = d3.zoom<SVGSVGElement, unknown>().scaleExtent([0.4, 4]).on("zoom", (e) => root.attr("transform", e.transform));
-    svg.call(zoom).on("dblclick.zoom", null);
-    svg.on("click", (e) => { if (e.target === svg.node()) setSel(null); });
-
-    let W = fig.clientWidth;
-    let H = fig.clientHeight;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const stage = createStage(svgRef.current!, figRef.current!, { onBackgroundClick: () => setSel(null) });
+    stage.svg.insert("defs", ":first-child").html('<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="var(--ink)"/></marker>');
+    const gL = stage.links;
+    const gN = stage.nodes;
     // 分類ごとに円周上へ島の中心を置く
     const center = (c?: string): [number, number] => {
+      const { W, H } = stage.size();
       const i = c ? cats.indexOf(c) : -1;
       if (i < 0 || cats.length < 2) return [W / 2, H / 2];
       const a = (i / cats.length) * 2 * Math.PI - Math.PI / 2;
@@ -103,6 +95,7 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
     };
 
     const cfg = VIEWS.find((x) => x.v === view)!;
+    const { W: W0, H: H0 } = stage.size();
     let ns = nodes.filter((n) => cfg.types.includes(n.t) && !(n.t === "p" && hidden.has(n.cat!)));
     const ids = new Set(ns.map((n) => n.id));
     const ls: Link[] = data.links.filter((l) => cfg.kinds.includes(l.k) && ids.has(l.s) && ids.has(l.t)).map((l) => ({ ...l, source: l.s, target: l.t }));
@@ -110,7 +103,7 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
     ns = ns.filter((n) => n.t === "p" || deg.has(n.id));
     for (const n of ns) {
       if (n.x == null) {
-        const [cx, cy] = n.t === "p" ? center(n.cat) : [W / 2, H / 2];
+        const [cx, cy] = n.t === "p" ? center(n.cat) : [W0 / 2, H0 / 2];
         n.x = cx + (Math.random() - 0.5) * 60;
         n.y = cy + (Math.random() - 0.5) * 60;
       }
@@ -151,16 +144,13 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
         .distance((l) => (l.k === "share" ? 70 - Math.min(l.w ?? 1, 8) * 3 : l.k === "cite" ? 55 : l.k === "author" ? 45 : 60))
         .strength((l) => (l.k === "share" ? Math.min(0.04 * (l.w ?? 1), 0.35) : l.k === "inst" || l.k === "root" ? 0.07 : 0.3)))
       .force("charge", d3.forceManyBody<Node>().strength((n) => (n.t === "p" ? -150 : -50)))
-      .force("x", d3.forceX<Node>((n) => (n.t === "p" ? center(n.cat)[0] : W / 2)).strength((n) => (n.t === "p" ? 0.08 : 0.01)))
-      .force("y", d3.forceY<Node>((n) => (n.t === "p" ? center(n.cat)[1] : H / 2)).strength((n) => (n.t === "p" ? 0.08 : 0.01)))
+      .force("x", d3.forceX<Node>((n) => (n.t === "p" ? center(n.cat)[0] : stage.size().W / 2)).strength((n) => (n.t === "p" ? 0.08 : 0.01)))
+      .force("y", d3.forceY<Node>((n) => (n.t === "p" ? center(n.cat)[1] : stage.size().H / 2)).strength((n) => (n.t === "p" ? 0.08 : 0.01)))
       .force("collide", d3.forceCollide<Node>((n) => R(n) + 4));
 
     const tick = () => {
-      for (const n of ns) {
-        const r = R(n) + 2;
-        n.x = Math.max(r, Math.min(W - r, n.x!));
-        n.y = Math.max(r, Math.min(H - r, n.y!));
-      }
+      const { W } = stage.size();
+      stage.clamp(ns, (n) => R(n as Node));
       linkSel.each(function (l) {
         const s = l.source as Node, t = l.target as Node;
         let x2 = t.x!, y2 = t.y!;
@@ -179,19 +169,11 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
         .attr("text-anchor", (d) => (d.x! > W * 0.82 ? "end" : "start"))
         .attr("x", (d) => (d.x! > W * 0.82 ? -(R(d) + 4) : R(d) + 4));
     };
-    sim.on("tick", tick);
-    if (reduced) {
-      sim.stop();
-      for (let i = 0; i < 300; i++) sim.tick();
-      tick();
-    }
+    stage.run(sim, tick);
 
     nodeSel
       .on("click", (e, d) => { e.stopPropagation(); setSel(d.id); })
-      .call(d3.drag<SVGGElement, Node>()
-        .on("start", (e, d) => { if (!e.active) sim.alphaTarget(0.2).restart(); d.fx = d.x; d.fy = d.y; })
-        .on("drag", (e, d) => { d.fx = e.x; d.fy = e.y; })
-        .on("end", (e, d) => { if (!e.active) sim.alphaTarget(0); d.fx = null; d.fy = null; }));
+      .call(stage.drag(sim));
 
     api.current = {
       focus: (s, q) => {
@@ -214,20 +196,12 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
       },
       panTo: (id) => {
         const n = byId.get(id);
-        if (n?.x != null) svg.transition().duration(reduced ? 0 : 500).call(zoom.translateTo, n.x, n.y!);
+        if (n?.x != null) stage.panTo(n.x, n.y!);
       },
     };
     api.current.focus(selRef.current, queryRef.current);
 
-    const ro = new ResizeObserver(() => {
-      const w = fig.clientWidth, h = fig.clientHeight;
-      if (Math.abs(w - W) < 4 && Math.abs(h - H) < 4) return;
-      W = w;
-      H = h;
-      sim.alpha(0.5).restart();
-    });
-    ro.observe(fig);
-    return () => { sim.stop(); ro.disconnect(); };
+    return () => stage.destroy();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, hidden, nodes, data, cats]);
 

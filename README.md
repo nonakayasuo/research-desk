@@ -112,7 +112,7 @@ $RESEARCH_DESK_DATA/
 | `packages/sns` | SNS の投稿の収集（いまは Bluesky）、削除の確かめ・削除の依頼・保持の期限、旧形式からの移行 |
 | `packages/jev` | 判断専用のモデル Jev の呼び出しと、人のラベルとの一致の指標（papers と sns が使う） |
 | `packages/shared` | データと設定の置き場所、`.env` の読み込み |
-| `app` | 画面（Next.js）。論文とニュースの一覧・詳細、状態の切り替え、メモ、カード画像、論文どうしのつながりの図（d3） |
+| `app` | 画面（Next.js）。論文とニュースの一覧・詳細、状態の切り替え、メモ、カード画像、論文どうしのつながりの図（d3）、SNS の分析（`/sns`。外に出す画面は集計だけの「撮影用の表示」） |
 
 収集の方針と設定の詳細は [docs/papers.md](./docs/papers.md)（関連度判定・査読論文の比率・Jev との比較・和訳）と [docs/news.md](./docs/news.md)（取得元・並び順の点数）。SNS は [docs/sns-design.md](./docs/sns-design.md)（設計と進め方。分析・画面・分類・ニュースの追跡は順に足していく）。
 

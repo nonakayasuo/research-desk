@@ -1,5 +1,7 @@
 # research desk
 
+[![CI](https://github.com/nonakayasuo/research-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/nonakayasuo/research-desk/actions/workflows/ci.yml)
+
 研究テーマに合う論文とニュースを集め、候補を Discord に送り、👍 を付けたものだけを読む一覧に入れる道具。
 A small research inbox: collect papers (OpenAlex / arXiv) and news (Google News / RSS), push candidates to Discord, and pull back only what you 👍.
 

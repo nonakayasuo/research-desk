@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { writeFileAtomic } from "@research-desk/shared";
 import { generateBibliography } from "../export/bibliography.js";
 import { BIBLIOGRAPHY_MD, PAPERS_JSON, PAPERS_MANUAL_JSON } from "../paths.js";
 import { loadPapersFile, savePapersFile } from "./merge.js";
@@ -6,11 +7,7 @@ import type { Paper, PaperStatus } from "../types.js";
 import { normalizePaper } from "../types.js";
 
 function saveManualFile(papers: Paper[]): void {
-  fs.writeFileSync(
-    PAPERS_MANUAL_JSON,
-    JSON.stringify({ updatedAt: new Date().toISOString(), papers }, null, 2) + "\n",
-    "utf8",
-  );
+  writeFileAtomic(PAPERS_MANUAL_JSON, JSON.stringify({ updatedAt: new Date().toISOString(), papers }, null, 2) + "\n");
 }
 
 function syncManualIfPresent(paper: Paper): void {
@@ -18,7 +15,8 @@ function syncManualIfPresent(paper: Paper): void {
   const manual = loadPapersFile(PAPERS_MANUAL_JSON);
   const idx = manual.papers.findIndex((p) => p.id === paper.id);
   if (idx === -1) return;
-  manual.papers[idx] = { ...manual.papers[idx], status: paper.status, readAt: paper.readAt };
+  // メモも写す。写さないと、次の収集で papers.manual.json の古いメモが被さって追記が消える
+  manual.papers[idx] = { ...manual.papers[idx], status: paper.status, readAt: paper.readAt, memo: paper.memo };
   saveManualFile(manual.papers.map((p) => normalizePaper(p)));
 }
 

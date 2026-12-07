@@ -3,7 +3,7 @@
 
 import { createHash } from "node:crypto";
 import fs from "node:fs";
-import { dirname } from "node:path";
+import { writeFileAtomic } from "@research-desk/shared";
 import type { ArticlesFile, NewsArticle, NewsStatus } from "./types.js";
 import { ARTICLES_JSON, DISMISSED_JSON } from "./paths.js";
 import { normalizeUrl } from "./rss.js";
@@ -14,13 +14,35 @@ export function loadArticlesFile(path = ARTICLES_JSON): ArticlesFile {
 }
 
 export function saveArticlesFile(path: string, articles: NewsArticle[]): void {
-  fs.mkdirSync(dirname(path), { recursive: true });
-  fs.writeFileSync(
-    path,
-    JSON.stringify({ updatedAt: new Date().toISOString(), articles } satisfies ArticlesFile, null, 2) +
-      "\n",
-    "utf8",
-  );
+  writeFileAtomic(path, JSON.stringify({ updatedAt: new Date().toISOString(), articles } satisfies ArticlesFile, null, 2) + "\n");
+}
+
+const USER_FIELDS = ["status", "memo"] as const;
+
+/**
+ * 収集・並べ直しの結果を保存する。処理のあいだに画面で変えた状態・メモは、保存の直前に読み直して引き継ぐ。
+ * 処理中に足された記事は残し、処理中に外された記事は外す（論文の savePapersKeepingEdits と同じ考え方）
+ */
+export function saveArticlesKeepingEdits(path: string, articles: NewsArticle[], snapshot: NewsArticle[]): NewsArticle[] {
+  const latest = loadArticlesFile(path).articles;
+  const before = new Map(snapshot.map((a) => [a.id, a]));
+  const now = new Map(latest.map((a) => [a.id, a]));
+  const result: NewsArticle[] = [];
+  const seen = new Set<string>();
+  for (const a of articles) {
+    seen.add(a.id);
+    const b = before.get(a.id);
+    const n = now.get(a.id);
+    if (b && !n) continue;
+    if (b && n && USER_FIELDS.some((f) => (b[f] ?? null) !== (n[f] ?? null))) {
+      result.push({ ...a, status: n.status, memo: n.memo });
+      continue;
+    }
+    result.push(a);
+  }
+  for (const [id, n] of now) if (!seen.has(id) && !before.has(id)) result.push(n);
+  saveArticlesFile(path, result);
+  return result;
 }
 
 /** 見出しの正規化。空白と記号を除いて小文字化する */
@@ -198,11 +220,6 @@ export function addDismissed(articles: NewsArticle[], path = DISMISSED_JSON): nu
   const keys = loadDismissed(path);
   const before = keys.size;
   for (const a of articles) for (const k of dismissKeys(a)) keys.add(k);
-  fs.mkdirSync(dirname(path), { recursive: true });
-  fs.writeFileSync(
-    path,
-    JSON.stringify({ updatedAt: new Date().toISOString(), keys: [...keys].sort() } satisfies DismissedFile, null, 2) + "\n",
-    "utf8",
-  );
+  writeFileAtomic(path, JSON.stringify({ updatedAt: new Date().toISOString(), keys: [...keys].sort() } satisfies DismissedFile, null, 2) + "\n");
   return keys.size - before;
 }

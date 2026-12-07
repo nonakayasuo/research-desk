@@ -2,7 +2,7 @@
 
 import { loadConfig } from "../config.js";
 import { PAPERS_JSON } from "../paths.js";
-import { loadPapersFile, savePapersFile } from "../store/merge.js";
+import { loadPapersFile, savePapersKeepingEdits } from "../store/merge.js";
 import type { Paper } from "../types.js";
 import { normalizePaper } from "../types.js";
 import { loadRootEnv } from "../jev/client.js";
@@ -95,7 +95,8 @@ export async function runTranslate(opts: TranslateOptions = {}): Promise<void> {
     throw new Error(`翻訳が全件失敗しました（${failures.length} 件）。最初の失敗: ${failures[0]}`);
   }
 
-  savePapersFile(PAPERS_JSON, papers);
+  // 和訳は状態・メモに触れないので、開始時の papers をそのまま比べる元にできる
+  savePapersKeepingEdits(PAPERS_JSON, papers, papers);
   for (const f of failures.slice(0, 5)) console.warn(`[translate] 失敗 ${f}`);
   if (failures.length > 5) console.warn(`[translate] 失敗 ほか ${failures.length - 5} 件`);
   console.log(`[translate] ${translated} 件を保存 · 費用 $${cost.toFixed(4)}`);

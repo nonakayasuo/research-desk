@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import path from "node:path";
+import { writeFileAtomic } from "@research-desk/shared";
 import type { Paper, PapersFile } from "../types.js";
 import { doiKey, normalizeTitle } from "../filter/relevance.js";
 
@@ -9,8 +9,7 @@ export function readJsonFile<T>(filePath: string, fallback: T): T {
 }
 
 export function writeJsonFile(filePath: string, data: unknown): void {
-  fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2) + "\n", "utf8");
+  writeFileAtomic(filePath, JSON.stringify(data, null, 2) + "\n");
 }
 
 export function paperKey(p: Paper): string {
@@ -90,6 +89,39 @@ export function savePapersFile(filePath: string, papers: Paper[]): void {
     updatedAt: new Date().toISOString(),
     papers,
   } satisfies PapersFile);
+}
+
+/** 画面から変えられる項目 */
+const USER_FIELDS = ["status", "memo", "readAt"] as const;
+const sameUserFields = (a: Paper, b: Paper) => USER_FIELDS.every((f) => (a[f] ?? null) === (b[f] ?? null));
+
+/**
+ * 長い処理（収集・enrich・和訳）の結果を保存する。処理のあいだに画面や別の処理で
+ * papers.json が変わっていたら、保存の直前に読み直してその変更を引き継ぐ。
+ * - 状態・メモ・読了日：処理の開始時（snapshot）から変わっていれば、新しいほうを採る
+ * - 処理中に足された論文は残し、処理中に外された論文は外す
+ */
+export function savePapersKeepingEdits(filePath: string, papers: Paper[], snapshot: Paper[]): Paper[] {
+  const latest = loadPapersFile(filePath).papers;
+  const before = new Map(snapshot.map((p) => [paperKey(p), p]));
+  const now = new Map(latest.map((p) => [paperKey(p), p]));
+  const result: Paper[] = [];
+  const seen = new Set<string>();
+  for (const p of papers) {
+    const key = paperKey(p);
+    seen.add(key);
+    const b = before.get(key);
+    const n = now.get(key);
+    if (b && !n) continue; // 処理中に外された
+    if (b && n && !sameUserFields(b, n)) {
+      result.push({ ...p, status: n.status, memo: n.memo, readAt: n.readAt });
+      continue;
+    }
+    result.push(p);
+  }
+  for (const [key, n] of now) if (!seen.has(key) && !before.has(key)) result.push(n); // 処理中に足された
+  savePapersFile(filePath, result);
+  return result;
 }
 
 export function countNew(existing: Paper[], incoming: Paper[]): number {

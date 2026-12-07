@@ -10,7 +10,7 @@ import { stripSourceSuffix, type ParsedFeedItem } from "./rss.js";
 import { fetchGoogleNews } from "./sources/google-news.js";
 import { fetchOutletFeed } from "./sources/outlets.js";
 import { rankArticles } from "./rank.js";
-import { articleId, isDismissed, loadArticlesFile, loadDismissed, mergeArticles, saveArticlesFile } from "./store.js";
+import { articleId, isDismissed, loadArticlesFile, loadDismissed, mergeArticles, saveArticlesKeepingEdits } from "./store.js";
 import type { NewsArticle } from "./types.js";
 
 function sleep(ms: number): Promise<void> {
@@ -73,10 +73,14 @@ async function runCollect(): Promise<void> {
   const collectedAt = new Date().toISOString();
   const incoming: NewsArticle[] = [];
   const failures: string[] = [];
+  let attempts = 0;
+  // Google ニュースの RSS は個人のフィードリーダー用途に限られる。使わないなら news.yaml の google_news.enabled を false に
+  const useGoogleNews = config.google_news?.enabled !== false;
 
-  for (const [, group] of Object.entries(config.queries)) {
+  for (const [, group] of useGoogleNews ? Object.entries(config.queries) : []) {
     for (const lang of ["ja", "en"] as const) {
       for (const query of group[lang] ?? []) {
+        attempts++;
         console.log(`[collect] Google News (${lang}): ${query}`);
         let items: ParsedFeedItem[] = [];
         try {
@@ -112,6 +116,7 @@ async function runCollect(): Promise<void> {
   }
 
   for (const outlet of config.outlets) {
+    attempts++;
     console.log(`[collect] outlet: ${outlet.name}`);
     let items: ParsedFeedItem[] = [];
     try {
@@ -157,8 +162,7 @@ async function runCollect(): Promise<void> {
     return Number.isNaN(t) || t >= cutoff;
   });
 
-  const merged = rankArticles(mergeArticles(existing, recent), config.ranking);
-  saveArticlesFile(ARTICLES_JSON, merged);
+  const merged = saveArticlesKeepingEdits(ARTICLES_JSON, rankArticles(mergeArticles(existing, recent), config.ranking), existing);
 
   console.log(
     `[collect] done: ${recent.length} fetched, ${merged.length - existing.length} new, ${merged.length} total in ${ARTICLES_JSON}`,
@@ -168,6 +172,11 @@ async function runCollect(): Promise<void> {
     for (const f of failures) console.warn(`  - ${f}`);
   }
   printTop(merged);
+  // 全部の取得元が失敗したときは「0 件だった」と区別できるよう失敗で終える（候補送信が再試行できるように）
+  if (attempts > 0 && failures.length === attempts) {
+    console.error("[collect] すべての取得元で失敗しました");
+    process.exit(1);
+  }
 }
 
 /** 点数の高い未処理の記事を、内訳付きで数件表示する（重みの調整の手がかり） */
@@ -185,7 +194,7 @@ function printTop(articles: NewsArticle[], n = 8): void {
 }
 
 const program = new Command();
-program.name("news-collector").description("気候変動報道 × SNS 拡散・偽情報に関係するニュースの収集");
+program.name("news").description("設定した検索語と媒体の RSS からニュースを集める");
 
 program.command("collect").action(async () => {
   await runCollect();
@@ -195,8 +204,8 @@ program
   .command("rank")
   .description("取り直さずに点数だけ付け直す（採用した記事から学び直す・重みを変えた後に）")
   .action(() => {
-    const ranked = rankArticles(loadArticlesFile().articles, loadConfig().ranking);
-    saveArticlesFile(ARTICLES_JSON, ranked);
+    const before = loadArticlesFile().articles;
+    const ranked = saveArticlesKeepingEdits(ARTICLES_JSON, rankArticles(before, loadConfig().ranking), before);
     printTop(ranked);
   });
 

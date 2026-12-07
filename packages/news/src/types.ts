@@ -63,6 +63,8 @@ export type NewsConfig = {
     per_outlet: number;
     snippet_max: number;
   };
+  /** Google ニュースの RSS 検索。false で使わない（媒体の RSS だけで集める） */
+  google_news?: { enabled?: boolean };
   queries: Record<string, QueryGroupConfig>;
   outlets: OutletConfig[];
   outlet_keywords: Record<NewsLang, string[]>;

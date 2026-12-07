@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Popover } from "radix-ui";
-import { MessageSquareText, RotateCw, SlidersHorizontal } from "lucide-react";
+import { RotateCw, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import type {
   CollectorSettings,
@@ -12,7 +12,7 @@ import type {
 } from "@research-desk/papers/store/inbox";
 import { getPapersStateAction, restorePaperAction, updatePaperAction } from "./actions";
 import { PaperDetail, actionsFor, type PaperAction } from "./PaperDetail";
-import { SettingsPanel, SheetModal, type Sheet } from "./PapersOverlays";
+import { SettingsPanel } from "./PapersOverlays";
 import { useCategoryLabel } from "./CategoryLabels";
 import { BADGE, STATUS_LABEL, TABS, TIER_CLS, inTab, type Tab } from "./paper-view";
 import { Button } from "./ui/button";
@@ -72,7 +72,6 @@ export function PapersApp({
   const [showDetail, setShowDetail] = useState(initialId !== null);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<Sheet | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [session, setSession] = useState(0);
   const [ackedAt, setAckedAt] = useState(0);
@@ -233,25 +232,6 @@ export function PapersApp({
     }
   }
 
-  /** 採用済み（queued）の論文と自分のメモを、壁打ち用に書き出す。 */
-  function openHandoff() {
-    const rows = papers.filter((p) => p.status === "queued").sort(SORTERS.priority);
-    setSheet({
-      title: "壁打ちに出す",
-      lead: "採用した論文と、そこに書いたあなたのメモをまとめました。コピーして Claude Code に貼ってください。",
-      text: rows.length
-        ? [
-            "これらの論文について壁打ちしたいです。私のメモに赤を入れてください。",
-            "",
-            ...rows.map((p) => {
-              const memo = (p.memo || "").trim();
-              return `## ${p.title}\n- ${p.id} / ${p.url}\n- 私のメモ: ${memo || "（未記入）"}`;
-            }),
-          ].join("\n\n")
-        : "採用（queued）にした論文がまだありません。「未処理」タブで「採用」を押すとここに溜まります。",
-    });
-  }
-
   /** 画面を保ったまま取り直す（CLI で収集した後・Discord から取り込んだ後の反映用） */
   async function refresh() {
     if (refreshing) return;
@@ -279,7 +259,7 @@ export function PapersApp({
         return;
       }
       // 入力中の数字や j / k は文字として打たせる。開いている選択肢・窓の中のキーもその部品に任せる
-      if (isOwnedByControl(t) || sheet) return;
+      if (isOwnedByControl(t)) return;
       if (e.key === "z" && !e.repeat && lastUndo.current) {
         e.preventDefault();
         lastUndo.current();
@@ -311,10 +291,6 @@ export function PapersApp({
         title="論文"
         actions={
           <>
-            <Button onClick={openHandoff}>
-              <MessageSquareText aria-hidden />
-              壁打ちに出す
-            </Button>
             <Button onClick={() => void refresh()} disabled={refreshing} aria-busy={refreshing}>
               <RotateCw aria-hidden className={refreshing ? "animate-spin" : undefined} />
               {refreshing ? "読み込み中" : "再読込"}
@@ -499,8 +475,6 @@ export function PapersApp({
           収集: <code>bun run papers:collect</code> ・ 候補を Discord へ: <code>bun run candidates</code>
         </span>
       </footer>
-
-      <SheetModal sheet={sheet} onClose={() => setSheet(null)} />
     </div>
   );
 }

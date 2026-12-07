@@ -59,6 +59,34 @@ export function updatePaper(id: string, change: { status?: PaperStatus; memo?: s
   return updated;
 }
 
+/** 状態・読了日・メモの組。画面の「元に戻す」で、変更の前と後を受け渡す */
+export type PaperSnapshot = { status: PaperStatus; readAt: string | null; memo: string | null };
+
+/**
+ * updatePaper で変えた論文を、変更の前（prev）にそのまま戻す（画面の「元に戻す」）。
+ * 変更の後（after）から動いていたら（別のタブや Discord からの取り込みで書き換わったら）、上書きせずに断る。
+ */
+export function restorePaper(id: string, prev: PaperSnapshot, after: PaperSnapshot): Paper {
+  const file = loadPapersFile(PAPERS_JSON);
+  const idx = file.papers.findIndex((p) => p.id === id);
+  if (idx === -1) throw new Error(`paper not found: ${id}`);
+
+  const current = normalizePaper(file.papers[idx]);
+  if (current.status !== after.status || (current.memo ?? null) !== (after.memo ?? null)) {
+    throw new Error("ほかで書き換わったため戻せません");
+  }
+  const restored = normalizePaper({ ...current, status: prev.status, readAt: prev.readAt, memo: prev.memo });
+
+  file.papers[idx] = restored;
+  savePapersFile(PAPERS_JSON, file.papers);
+  syncManualIfPresent(restored);
+
+  const md = generateBibliography(file.papers.map((p) => normalizePaper(p)));
+  fs.writeFileSync(BIBLIOGRAPHY_MD, md, "utf8");
+
+  return restored;
+}
+
 export function setPaperStatus(id: string, status: PaperStatus): Paper {
   return updatePaper(id, { status });
 }

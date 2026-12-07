@@ -1,6 +1,6 @@
 "use server";
 
-import { updatePaper } from "@research-desk/papers/store/status";
+import { restorePaper, updatePaper, type PaperSnapshot } from "@research-desk/papers/store/status";
 import {
   buildPapersState,
   previewPriority,
@@ -17,6 +17,14 @@ export async function updatePaperAction(id: string, change: { status?: PaperStat
     throw new Error(`invalid status: ${change.status}`);
   }
   return updatePaper(id, change);
+}
+
+/** 「元に戻す」。変更の後（after）から動いていたら断る */
+export async function restorePaperAction(id: string, prev: PaperSnapshot, after: PaperSnapshot) {
+  for (const s of [prev.status, after.status]) {
+    if (!STATUSES.includes(s)) throw new Error(`invalid status: ${s}`);
+  }
+  return restorePaper(id, prev, after);
 }
 
 /** 画面を保ったまま取り直す（CLI で収集した後・Discord から取り込んだ後の反映用） */

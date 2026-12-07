@@ -1,6 +1,6 @@
 "use server";
 
-import { updateArticle } from "@research-desk/news/store";
+import { restoreArticle, updateArticle, type ArticleSnapshot } from "@research-desk/news/store";
 import type { NewsStatus } from "@research-desk/news/types";
 import { buildNewsState } from "./state";
 
@@ -13,6 +13,15 @@ export async function updateArticleAction(id: string, change: { status?: NewsSta
   }
   updateArticle(id, change);
   // 採用・却下で「採用した記事に近い」の学習が変わるので、点数ごと取り直して返す
+  return buildNewsState();
+}
+
+/** 「元に戻す」。変更の後（after）から動いていたら断る */
+export async function restoreArticleAction(id: string, prev: ArticleSnapshot, after: ArticleSnapshot) {
+  for (const s of [prev.status, after.status]) {
+    if (!STATUSES.includes(s)) throw new Error(`invalid status: ${s}`);
+  }
+  restoreArticle(id, prev, after);
   return buildNewsState();
 }
 

@@ -3,11 +3,21 @@
 import { useEffect, useRef, useState } from "react";
 import type { CollectorSettings } from "@research-desk/papers/store/inbox";
 import { previewPriorityAction, saveSettingsAction } from "./actions";
+import { Button } from "./ui/button";
+import { Modal } from "./ui/dialog";
 
 export type Sheet = { title: string; lead: string; text: string };
 
 /** 壁打ちの受け渡しを出して、Claude Code に貼るためにコピーさせる */
-export function SheetModal({ sheet, onClose }: { sheet: Sheet; onClose: () => void }) {
+export function SheetModal({ sheet, onClose }: { sheet: Sheet | null; onClose: () => void }) {
+  return (
+    <Modal open={sheet !== null} onOpenChange={(o) => !o && onClose()} title={sheet?.title} description={sheet?.lead}>
+      {sheet && <SheetBody sheet={sheet} onClose={onClose} />}
+    </Modal>
+  );
+}
+
+function SheetBody({ sheet, onClose }: { sheet: Sheet; onClose: () => void }) {
   const [copyLabel, setCopyLabel] = useState("コピー");
   const preRef = useRef<HTMLPreElement>(null);
 
@@ -31,44 +41,22 @@ export function SheetModal({ sheet, onClose }: { sheet: Sheet; onClose: () => vo
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="sheet-title"
-      className="fixed inset-0 z-30 grid place-items-center bg-[rgba(26,24,20,0.42)] p-4 sm:p-6"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="flex max-h-[84vh] w-[min(760px,100%)] flex-col rounded-card bg-surface p-5 shadow-[0_16px_48px_rgba(26,24,20,0.24)] sm:p-[22px]">
-        <h3 id="sheet-title" className="mb-1.5 text-[1.05rem] font-bold">
-          {sheet.title}
-        </h3>
-        <p className="mb-3.5 text-[0.84rem] text-ink2">{sheet.lead}</p>
-        <pre
-          ref={preRef}
-          className="flex-1 overflow-auto rounded-[10px] border border-border bg-bg p-3.5 font-mono text-[0.78rem] leading-[1.65] break-words whitespace-pre-wrap"
-        >
-          {sheet.text}
-        </pre>
-        <div className="mt-3.5 flex gap-2.5">
-          <button
-            type="button"
-            onClick={() => void copy()}
-            className="min-h-11 flex-1 cursor-pointer rounded-full border border-accent bg-accent font-bold text-white hover:bg-accent-hover"
-          >
-            {copyLabel}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-11 flex-1 cursor-pointer rounded-full border border-border bg-surface font-bold text-ink2 hover:border-accent hover:text-accent"
-          >
-            閉じる
-          </button>
-        </div>
+    <>
+      <pre
+        ref={preRef}
+        className="mt-3.5 min-h-0 flex-1 overflow-auto rounded-card-sm border border-border bg-bg p-3.5 font-mono text-[0.78rem] leading-[1.65] break-words whitespace-pre-wrap"
+      >
+        {sheet.text}
+      </pre>
+      <div className="mt-3.5 flex gap-2.5">
+        <Button variant="primary" size="lg" className="flex-1" onClick={() => void copy()}>
+          {copyLabel}
+        </Button>
+        <Button size="lg" className="flex-1 font-bold" onClick={onClose}>
+          閉じる
+        </Button>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -105,7 +93,7 @@ export function SettingsPanel({
   }
 
   return (
-    <aside className="absolute top-full right-0 z-20 mt-2 w-80 max-w-full rounded-card border border-border bg-surface p-[18px] shadow-card-lg">
+    <div>
       <h3 className="mb-3.5 text-[0.92rem] font-bold">収集設定</h3>
       <Slider label="関連性スコア下限" value={rel} onChange={setRel} min={0} max={10} step={1} />
       <Slider label="1クエリあたり取得上限" value={per} onChange={setPer} min={5} max={100} step={5} />
@@ -113,14 +101,10 @@ export function SettingsPanel({
       <div className="-mt-1.5 rounded-lg bg-accent-soft px-2.5 py-1.5 text-[0.78rem] text-accent">
         {preview ? `この設定なら ${preview.kept} / ${preview.total} 件が残ります` : "—"}
       </div>
-      <button
-        type="button"
-        onClick={() => void save()}
-        className="mt-3 min-h-10 w-full cursor-pointer rounded-full bg-accent font-bold text-white hover:bg-accent-hover"
-      >
+      <Button variant="primary" size="md" className="mt-3 w-full" onClick={() => void save()}>
         {saveLabel}
-      </button>
-    </aside>
+      </Button>
+    </div>
   );
 }
 

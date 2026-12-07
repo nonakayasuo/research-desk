@@ -6,6 +6,10 @@ import type { NetworkFile, NetworkLink } from "@research-desk/papers/network/gra
 import { useCategoryLabel, useCategoryOrder } from "../CategoryLabels";
 import { countryNames } from "../paper-view";
 import { createStage } from "../graph/stage";
+import { Button } from "../ui/button";
+import { PageHeader } from "../ui/page-header";
+import { SearchInput } from "../ui/search-input";
+import { Segmented } from "../ui/segmented";
 import "./network.css";
 
 type Kind = "p" | "i" | "r";
@@ -269,9 +273,9 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
   const panel = () => {
     const rel = sel ? adj.get(sel) ?? [] : [];
     const close = (
-      <button type="button" onClick={() => setSel(null)} className="float-right min-h-9 rounded-md border border-border bg-surface px-2.5 text-[0.8rem]">
+      <Button className="float-right ml-2" onClick={() => setSel(null)}>
         閉じる
-      </button>
+      </Button>
     );
     const p = sel ? paperById.get(sel) : undefined;
     if (p) {
@@ -376,35 +380,22 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
 
   return (
     <main className="net mx-auto max-w-[1280px] px-5 pb-12">
-      <header className="grid items-end gap-x-10 gap-y-5 pt-7 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <div>
-          <h1 className="font-serif text-[1.9rem] font-bold leading-tight">論文どうしのつながり</h1>
-          <p className="mt-2 max-w-[62ch] text-ink2">
-            「採用」「読了」の論文を、OpenAlex の参考文献・著者・所属で結んだ図です。2026 年前後の新しい論文はまだほとんど引用されていないので、主に「同じ文献を参考にしているか」で近さを見ています。
-          </p>
-        </div>
-        <div className="grid grid-cols-4 border-t border-ink">
-          {stat(data.papers.length, "論文")}
-          {stat(counts.cite, "直接の引用")}
-          {stat(counts.share, "参考文献の重なり")}
-          {stat(data.institutions.length, "大学・研究機関")}
-        </div>
-      </header>
+      <PageHeader
+        section="network"
+        title="論文どうしのつながり"
+        lead="「採用」「読了」の論文を、OpenAlex の参考文献・著者・所属で結んだ図です。2026 年前後の新しい論文はまだほとんど引用されていないので、主に「同じ文献を参考にしているか」で近さを見ています。"
+        aside={
+          <div className="grid w-full grid-cols-4 border-t border-ink md:w-auto md:min-w-[440px]">
+            {stat(data.papers.length, "論文")}
+            {stat(counts.cite, "直接の引用")}
+            {stat(counts.share, "参考文献の重なり")}
+            {stat(data.institutions.length, "大学・研究機関")}
+          </div>
+        }
+      />
 
       <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-border pt-3.5">
-        <div role="group" aria-label="表示" className="inline-flex overflow-hidden rounded-lg border border-ink">
-          {VIEWS.map((x) => (
-            <button
-              key={x.v}
-              type="button"
-              aria-pressed={view === x.v}
-              onClick={() => setView(x.v)}
-              className={`min-h-11 border-r border-ink px-3.5 text-[0.88rem] font-semibold last:border-r-0 ${view === x.v ? "bg-ink text-surface" : ""}`}
-            >
-              {x.label}
-            </button>
-          ))}
-        </div>
+        <Segmented label="表示" value={view} onValueChange={setView} options={VIEWS.map((x) => ({ value: x.v, label: x.label }))} />
         <div className="flex flex-wrap gap-1.5" aria-label="分類で絞り込む">
           {cats.map((c) => {
             const on = !hidden.has(c);
@@ -414,7 +405,7 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
                 type="button"
                 aria-pressed={on}
                 onClick={() => setHidden((h) => { const x = new Set(h); if (on) x.add(c); else x.delete(c); return x; })}
-                className={`inline-flex min-h-10 items-center gap-2 rounded-full border border-border px-3 text-[0.86rem] ${on ? "" : "text-ink3 line-through"}`}
+                className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border px-3 text-[0.84rem] font-semibold transition-colors ${on ? "border-border bg-surface text-ink2 hover:border-accent" : "border-dashed border-border text-ink3 line-through hover:text-ink2"}`}
               >
                 <i className="inline-block size-2.5 rounded-full" style={on ? { background: colorOf(c) } : { border: `2px solid ${colorOf(c)}` }} />
                 {catLabel(c)}
@@ -422,18 +413,17 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
             );
           })}
         </div>
-        <input
-          type="search"
+        <SearchInput
+          label="著者・大学・題名で探す"
           value={query}
           placeholder="著者・大学・題名で探す"
-          aria-label="著者・大学・題名で探す"
           onChange={(e) => { setQuery(e.target.value.trim().toLowerCase()); setSel(null); }}
           onKeyDown={(e) => {
             if (e.key !== "Enter" || !query) return;
             const m = nodes.find((n) => n.search.includes(query));
             if (m) goTo(m.id);
           }}
-          className="min-h-11 w-[min(260px,100%)] rounded-lg border border-ink3 bg-surface px-3"
+          className="w-[min(280px,100%)] md:ml-auto"
         />
       </div>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.8rem] text-ink2">

@@ -196,6 +196,28 @@ export function updateArticle(
   return updated;
 }
 
+/** 状態・読了日・メモの組。画面の「元に戻す」で、変更の前と後を受け渡す */
+export type ArticleSnapshot = { status: NewsStatus; readAt: string | null; memo: string | null };
+
+/**
+ * updateArticle で変えた記事を、変更の前（prev）にそのまま戻す（画面の「元に戻す」）。
+ * 変更の後（after）から動いていたら、上書きせずに断る。
+ */
+export function restoreArticle(id: string, prev: ArticleSnapshot, after: ArticleSnapshot, path = ARTICLES_JSON): NewsArticle {
+  const file = loadArticlesFile(path);
+  const idx = file.articles.findIndex((a) => a.id === id);
+  if (idx === -1) throw new Error(`article not found: ${id}`);
+
+  const current = file.articles[idx];
+  if (current.status !== after.status || (current.memo ?? null) !== (after.memo ?? null)) {
+    throw new Error("ほかで書き換わったため戻せません");
+  }
+  const restored: NewsArticle = { ...current, status: prev.status, readAt: prev.readAt, memo: prev.memo };
+  file.articles[idx] = restored;
+  saveArticlesFile(path, file.articles);
+  return restored;
+}
+
 // ---- 手元から外した記事（research/news/dismissed.json） ----
 // 候補は Discord に回し、手元には溜めない。ここに載った記事は収集し直しても取り込まない。
 // 中継 URL と元 URL で分かれても拾えるよう、URL と「媒体＋見出し」の両方で覚える。

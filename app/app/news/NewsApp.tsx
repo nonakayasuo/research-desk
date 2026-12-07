@@ -1,11 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { RotateCw } from "lucide-react";
+import { toast } from "sonner";
 import type { NewsArticle } from "@research-desk/news/types";
-import { actionsFor, type PaperAction } from "../PaperDetail";
+import { ActionButton, actionsFor, type PaperAction } from "../PaperDetail";
 import { useCategoryLabel } from "../CategoryLabels";
 import { BADGE, STATUS_LABEL } from "../paper-view";
-import { getNewsStateAction, updateArticleAction } from "./actions";
+import { Button } from "../ui/button";
+import { isOwnedByControl } from "../ui/keys";
+import { detailMotion, rowVariants } from "../ui/motion";
+import { PageHeader } from "../ui/page-header";
+import { SearchInput } from "../ui/search-input";
+import { FilterSelect } from "../ui/select";
+import { getNewsStateAction, restoreArticleAction, updateArticleAction } from "./actions";
 import { NEWS_TABS, type NewsTab } from "./news-view";
 import type { NewsState } from "./state";
 
@@ -13,15 +22,8 @@ type SortKey = "score" | "date";
 
 const MEMO_ONLY: PaperAction = { label: "メモだけ保存", to: null, tone: "text", advance: false };
 
-const TONE: Record<PaperAction["tone"], string> = {
-  primary: "rounded-full border border-accent bg-accent px-6 font-bold text-white hover:bg-accent-hover",
-  danger: "rounded-full border border-ink3 px-6 font-semibold text-ink2 hover:border-[#8c3b3b] hover:text-[#8c3b3b]",
-  secondary: "rounded-full border border-ink3 px-6 font-semibold text-ink2 hover:border-accent hover:text-accent",
-  text: "px-2 text-[0.84rem] text-ink3 hover:text-accent hover:underline",
-};
-
-const SELECT =
-  "min-h-10 cursor-pointer rounded-full border border-border bg-surface px-3 text-[0.82rem] font-semibold text-ink2 outline-none focus:border-accent";
+type Snapshot = Pick<NewsArticle, "status" | "readAt" | "memo">;
+const snap = (a: Snapshot): Snapshot => ({ status: a.status, readAt: a.readAt, memo: a.memo });
 
 const dateFmt = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 const fmtDate = (iso: string | null) => (iso && !Number.isNaN(Date.parse(iso)) ? dateFmt.format(new Date(iso)) : "日付不明");
@@ -66,6 +68,14 @@ export function NewsApp({
   useEffect(() => {
     busy.current = false;
   }, [settled]);
+  // 一覧の行を動かすのは、採用・却下・元に戻すで出入りしたときだけ（論文と同じ）
+  const animateRows = useRef(false);
+  const animateNext = (on: boolean) => {
+    animateRows.current = on;
+    if (on) setTimeout(() => (animateRows.current = false), 400);
+  };
+  /** 直前の状態の変更を取り消す（トーストのボタンと z キー） */
+  const lastUndo = useRef<(() => void) | null>(null);
 
   const counts = useMemo(() => {
     const c = {} as Record<NewsTab, number>;
@@ -140,14 +150,44 @@ export function NewsApp({
     const leaves = action.to !== null && !inTab(tab, { ...a, status: action.to });
     try {
       if (action.to !== null || memo) {
+        const before = snap(a);
         const st = await updateArticleAction(a.id, { status: action.to ?? undefined, memo });
+        animateNext(leaves);
         setArticles(st.articles);
+        const updated = st.articles.find((x) => x.id === a.id);
+        if (action.to !== null && updated) {
+          const undo = () => void undoChange(a, before, snap(updated));
+          lastUndo.current = undo;
+          toast(`「${STATUS_LABEL[action.to].label}」にしました`, {
+            id: "news-status",
+            description: a.title,
+            action: { label: "元に戻す（z）", onClick: undo },
+          });
+        }
       }
       setDraft("");
       if (leaves) setSelectedId((visible[i + 1] ?? visible[i - 1])?.id ?? null);
       else if (action.advance && visible[i + 1]) setSelectedId(visible[i + 1].id);
     } catch (e) {
       setError(`保存できませんでした（${(e as Error).message}）`);
+    } finally {
+      setSettled((n) => n + 1);
+    }
+  }
+
+  async function undoChange(a: NewsArticle, before: Snapshot, after: Snapshot) {
+    if (busy.current) return;
+    busy.current = true;
+    lastUndo.current = null;
+    toast.dismiss("news-status");
+    try {
+      const st = await restoreArticleAction(a.id, before, after);
+      animateNext(true);
+      setArticles(st.articles);
+      setSelectedId(a.id);
+      toast("元に戻しました", { id: "news-undone", description: a.title, duration: 2500 });
+    } catch (e) {
+      toast.error(`戻せませんでした（${(e as Error).message}）`, { id: "news-undone" });
     } finally {
       setSettled((n) => n + 1);
     }
@@ -162,13 +202,15 @@ export function NewsApp({
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
-      const typing = t !== null && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT");
       if (e.key === "Escape") {
-        if (typing) t.blur();
+        if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) t.blur();
         return;
       }
-      if (typing) return;
-      if (e.key === "/") {
+      if (isOwnedByControl(t)) return;
+      if (e.key === "z" && !e.repeat && lastUndo.current) {
+        e.preventDefault();
+        lastUndo.current();
+      } else if (e.key === "/") {
         e.preventDefault();
         searchRef.current?.focus();
       } else if (e.key === "j" || e.key === "ArrowDown") {
@@ -190,23 +232,22 @@ export function NewsApp({
   });
 
   return (
-    <div className="mx-auto max-w-[1280px] px-5 pt-5 pb-10">
-      <header className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <div className="mr-auto">
-          <p className="text-[0.72rem] font-bold tracking-[0.12em] text-accent uppercase">research / news</p>
-          <h1 className="font-serif text-[1.5rem] leading-tight font-bold tracking-[-0.01em]">ニュース</h1>
-          <p className="mt-1 text-[0.8rem] text-ink3">
+    <div className="mx-auto max-w-[1280px] px-5 pb-10">
+      <PageHeader
+        section="news"
+        title="ニュース"
+        lead={
+          <span className="text-[0.8rem] text-ink3">
             {initialState.updatedAt ? `最終収集 ${fmtDate(initialState.updatedAt)}` : "まだ収集していません"} ・ 収集: <code>bun run news:collect</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void refresh()}
-          className="min-h-9 cursor-pointer rounded-full border border-border bg-surface px-3.5 text-[0.82rem] font-semibold text-ink2 transition-colors hover:border-accent hover:text-accent"
-        >
-          再読込
-        </button>
-      </header>
+          </span>
+        }
+        actions={
+          <Button onClick={() => void refresh()}>
+            <RotateCw aria-hidden />
+            再読込
+          </Button>
+        }
+      />
 
       <nav role="tablist" aria-label="状態" className="mt-4 flex gap-1 overflow-x-auto border-b border-border">
         {NEWS_TABS.map((t) => (
@@ -230,39 +271,47 @@ export function NewsApp({
       </nav>
 
       <div className="flex flex-wrap items-center gap-2 py-3">
-        <label className="relative w-full sm:w-auto sm:min-w-[220px] sm:flex-1">
-          <span className="sr-only">検索</span>
-          <input
-            ref={searchRef}
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="見出し・媒体・メモ・検索語で探す（/）"
-            autoComplete="off"
-            className="min-h-10 w-full rounded-full border border-border bg-surface px-4 py-2 text-[0.9rem] outline-none focus:border-accent"
-          />
-        </label>
-        <select aria-label="言語" className={SELECT} value={lang} onChange={(e) => setLang(e.target.value as "all" | "ja" | "en")}>
-          <option value="all">言語: すべて</option>
-          <option value="ja">日本語</option>
-          <option value="en">英語</option>
-        </select>
-        <select aria-label="媒体" className={SELECT} value={source} onChange={(e) => setSource(e.target.value)}>
-          <option value="all">媒体: すべて</option>
-          {sources.map(([name, n]) => (
-            <option key={name} value={name}>
-              {name}（{n}）
-            </option>
-          ))}
-        </select>
-        <select aria-label="並び替え" className={SELECT} value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-          <option value="score">並び: 関心に近い順</option>
-          <option value="date">並び: 新しい順</option>
-        </select>
+        <SearchInput
+          inputRef={searchRef}
+          label="検索"
+          shortcut="/"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="見出し・媒体・メモ・検索語で探す"
+          className="w-full sm:w-auto sm:min-w-[220px] sm:flex-1"
+        />
+        <FilterSelect
+          label="言語"
+          prefix="言語"
+          value={lang}
+          onValueChange={(v) => setLang(v as "all" | "ja" | "en")}
+          options={[
+            { value: "all", label: "すべて" },
+            { value: "ja", label: "日本語" },
+            { value: "en", label: "英語" },
+          ]}
+        />
+        <FilterSelect
+          label="媒体"
+          prefix="媒体"
+          value={source}
+          onValueChange={setSource}
+          options={[{ value: "all", label: "すべて" }, ...sources.map(([name, n]) => ({ value: name, label: `${name}（${n}）` }))]}
+        />
+        <FilterSelect
+          label="並び替え"
+          prefix="並び"
+          value={sort}
+          onValueChange={(v) => setSort(v as SortKey)}
+          options={[
+            { value: "score", label: "関心に近い順" },
+            { value: "date", label: "新しい順" },
+          ]}
+        />
         {filtered && (
-          <button
-            type="button"
-            className="min-h-10 cursor-pointer px-2 text-[0.8rem] text-ink3 hover:text-accent hover:underline"
+          <Button
+            variant="text"
+            size="md"
             onClick={() => {
               setQuery("");
               setLang("all");
@@ -270,7 +319,7 @@ export function NewsApp({
             }}
           >
             条件をクリア
-          </button>
+          </Button>
         )}
       </div>
 
@@ -288,18 +337,24 @@ export function NewsApp({
                   : "該当する記事がありません。"}
             </p>
           ) : (
-            <ul>
+            <ul key={tab}>
+              <AnimatePresence initial={false} custom={animateRows.current}>
               {visible.map((a) => {
                 const isSelected = a.id === selectedId;
                 const status = STATUS_LABEL[a.status];
                 return (
-                  <li
+                  <motion.li
                     key={a.id}
                     ref={(el) => {
                       if (el) rowRefs.current.set(a.id, el);
                       else rowRefs.current.delete(a.id);
                     }}
-                    className="border-b border-border last:border-b-0"
+                    custom={animateRows.current}
+                    variants={rowVariants}
+                    initial="hidden"
+                    animate="shown"
+                    exit="gone"
+                    className="overflow-hidden border-b border-border last:border-b-0"
                   >
                     <button
                       type="button"
@@ -320,9 +375,10 @@ export function NewsApp({
                         {a.lang === "en" && <span>英語</span>}
                       </span>
                     </button>
-                  </li>
+                  </motion.li>
                 );
               })}
+              </AnimatePresence>
             </ul>
           )}
         </section>
@@ -332,19 +388,20 @@ export function NewsApp({
           aria-label="記事の詳細"
           className={`${showDetail ? "" : "hidden lg:block"} lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto`}
         >
-          <button type="button" className="mb-2 min-h-11 cursor-pointer text-[0.88rem] font-semibold text-accent lg:hidden" onClick={() => setShowDetail(false)}>
+          <Button variant="text" size="lg" className="mb-2 px-0 font-semibold text-accent lg:hidden" onClick={() => setShowDetail(false)}>
             ← 一覧に戻る
-          </button>
+          </Button>
           {selected ? (
-            <ArticleDetail
-              key={selected.id}
-              a={selected}
-              draft={draft}
-              onDraft={setDraft}
-              error={error}
-              onAction={(action) => void runAction(selected, action)}
-              snsDatasetId={snsDatasets[selected.id] ?? null}
-            />
+            <motion.div key={selected.id} {...detailMotion}>
+              <ArticleDetail
+                a={selected}
+                draft={draft}
+                onDraft={setDraft}
+                error={error}
+                onAction={(action) => void runAction(selected, action)}
+                snsDatasetId={snsDatasets[selected.id] ?? null}
+              />
+            </motion.div>
           ) : (
             <p className="rounded-card border border-dashed border-border px-5 py-12 text-center text-[0.88rem] text-ink3">
               {visible.length ? "一覧から記事を選んでください。" : "表示する記事がありません。"}
@@ -424,16 +481,9 @@ function ArticleDetail({
         />
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           {actionsFor(a.status).map((action) => (
-            <button key={action.label} type="button" onClick={() => onAction(action)} className={`min-h-11 cursor-pointer transition-colors ${TONE[action.tone]}`}>
-              {action.label}
-              {action.key && <span className="ml-1.5 text-[0.74rem] opacity-55">{action.key}</span>}
-            </button>
+            <ActionButton key={action.label} a={action} onClick={() => onAction(action)} />
           ))}
-          {a.status !== "new" && draft.trim() !== "" && (
-            <button type="button" onClick={() => onAction(MEMO_ONLY)} className={`min-h-11 cursor-pointer transition-colors ${TONE.text}`}>
-              {MEMO_ONLY.label}
-            </button>
-          )}
+          {a.status !== "new" && draft.trim() !== "" && <ActionButton a={MEMO_ONLY} onClick={() => onAction(MEMO_ONLY)} />}
         </div>
         {error && (
           <p role="alert" className="mt-2 text-[0.82rem] text-[#8c3b3b]">

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ThemeToggle } from "./ui/theme-toggle";
 
 // 論文とニュースの受信箱、採用した論文どうしのつながりの図、SNS の投稿の分析
 const TABS = [
@@ -31,6 +32,7 @@ export function ResearchTabs() {
             </Link>
           );
         })}
+        <ThemeToggle className="ml-auto self-center" />
       </div>
     </nav>
   );

@@ -9,9 +9,11 @@ import { ActionButton, actionsFor, type PaperAction } from "../PaperDetail";
 import { useCategoryLabel } from "../CategoryLabels";
 import { BADGE, STATUS_LABEL } from "../paper-view";
 import { Button } from "../ui/button";
+import { EmptyState } from "../ui/empty-state";
 import { isOwnedByControl } from "../ui/keys";
 import { detailMotion, rowVariants } from "../ui/motion";
 import { PageHeader } from "../ui/page-header";
+import { refreshMessage } from "../ui/refresh";
 import { SearchInput } from "../ui/search-input";
 import { FilterSelect } from "../ui/select";
 import { getNewsStateAction, restoreArticleAction, updateArticleAction } from "./actions";
@@ -58,6 +60,7 @@ export function NewsApp({
   const [showDetail, setShowDetail] = useState(initialId !== null);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   const searchRef = useRef<HTMLInputElement>(null);
   const detailRef = useRef<HTMLElement>(null);
@@ -194,8 +197,18 @@ export function NewsApp({
   }
 
   async function refresh() {
-    const st = await getNewsStateAction();
-    setArticles(st.articles);
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      const before = new Map(articles.map((a) => [a.id, a.status]));
+      const st = await getNewsStateAction();
+      setArticles(st.articles);
+      toast(refreshMessage(st.articles, before), { id: "refresh", duration: 2500 });
+    } catch (e) {
+      toast.error(`読み込めませんでした（${(e as Error).message}）`, { id: "refresh" });
+    } finally {
+      setRefreshing(false);
+    }
   }
 
   useEffect(() => {
@@ -242,9 +255,9 @@ export function NewsApp({
           </span>
         }
         actions={
-          <Button onClick={() => void refresh()}>
-            <RotateCw aria-hidden />
-            再読込
+          <Button onClick={() => void refresh()} disabled={refreshing} aria-busy={refreshing}>
+            <RotateCw aria-hidden className={refreshing ? "animate-spin" : undefined} />
+            {refreshing ? "読み込み中" : "再読込"}
           </Button>
         }
       />
@@ -323,6 +336,11 @@ export function NewsApp({
         )}
       </div>
 
+      {articles.length === 0 ? (
+        <EmptyState title="まだ記事がありません" command="bun run news:collect">
+          Google ニュースと媒体の RSS から、検索語（news.yaml）に合う記事を集めます。集めると、研究の関心に近い順にここへ並びます。
+        </EmptyState>
+      ) : (
       <div className="grid gap-5 lg:grid-cols-[minmax(300px,400px)_minmax(0,1fr)] lg:items-start">
         <section
           aria-label="記事一覧"
@@ -409,6 +427,7 @@ export function NewsApp({
           )}
         </section>
       </div>
+      )}
     </div>
   );
 }
@@ -486,7 +505,7 @@ function ArticleDetail({
           {a.status !== "new" && draft.trim() !== "" && <ActionButton a={MEMO_ONLY} onClick={() => onAction(MEMO_ONLY)} />}
         </div>
         {error && (
-          <p role="alert" className="mt-2 text-[0.82rem] text-[#8c3b3b]">
+          <p role="alert" className="mt-2 text-[0.82rem] text-danger">
             {error}
           </p>
         )}

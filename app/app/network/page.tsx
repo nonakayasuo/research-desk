@@ -1,4 +1,5 @@
 import { loadNetwork } from "@research-desk/papers/network/fetch";
+import { EmptyState } from "../ui/empty-state";
 import { PageHeader } from "../ui/page-header";
 import { NetworkApp } from "./NetworkApp";
 
@@ -10,15 +11,10 @@ export default function NetworkPage() {
   if (!data) {
     return (
       <main className="mx-auto max-w-[1280px] px-5 pb-10">
-        <PageHeader
-          section="network"
-          title="論文どうしのつながり"
-          lead={
-            <>
-              まだ図のデータがありません。<code>bun run papers:network</code> を実行すると、「採用」「読了」の論文の引用・共著・所属を OpenAlex から引いて図にします。
-            </>
-          }
-        />
+        <PageHeader section="network" title="論文どうしのつながり" />
+        <EmptyState title="まだ図のデータがありません" command="bun run papers:network" className="mt-6">
+          「採用」「読了」の論文の引用・共著・所属を OpenAlex から引いて図にします。
+        </EmptyState>
       </main>
     );
   }

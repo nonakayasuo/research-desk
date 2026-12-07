@@ -76,7 +76,7 @@ export function PaperDetail({
       <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
         <span className={`${BADGE} ${status.cls}`}>{status.label}</span>
         <span className={`${BADGE} bg-bg text-ink2`}>{catLabel(p.category)}</span>
-        {p.recommended && <span className={`${BADGE} bg-[#e8f5e9] text-[#2e6b3e]`}>おすすめ</span>}
+        {p.recommended && <span className={`${BADGE} bg-success-bg text-success-ink`}>おすすめ</span>}
         <span className="ml-auto">
           <PaperCardButton paperId={p.id} />
         </span>
@@ -140,7 +140,7 @@ export function PaperDetail({
           )}
         </div>
         {error && (
-          <p role="alert" className="mt-2 text-[0.82rem] text-[#8c3b3b]">
+          <p role="alert" className="mt-2 text-[0.82rem] text-danger">
             {error}
           </p>
         )}
@@ -223,7 +223,7 @@ function Flags({ flags }: { flags: string[] }) {
               key={f}
               title={info.why}
               className={`${BADGE} cursor-help border-b border-dotted ${
-                info.warn ? "bg-[#f6e9e5] text-[#8c3b3b]" : "bg-accent-soft text-accent"
+                info.warn ? "bg-status-rejected-bg text-status-rejected-ink" : "bg-accent-soft text-accent"
               }`}
             >
               {info.label}

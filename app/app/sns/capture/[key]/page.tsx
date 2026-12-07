@@ -22,7 +22,7 @@ export default async function CapturePage({ params }: { params: Promise<{ key: s
 
   return (
     // タブなどの画面の部品を隠し、集計だけを全面に出す
-    <div className="sns fixed inset-0 z-50 overflow-auto bg-bg">
+    <div className="sns theme-light fixed inset-0 z-50 overflow-auto bg-bg text-ink">
       <main className="mx-auto max-w-[1100px] px-8 py-10">
         <p className="text-[0.9rem] font-semibold text-ink2">SNS の反応・{KIND_LABEL[s.kind]}を起点に集計</p>
         <h1 className="mt-1 font-serif text-[2.2rem] font-bold leading-tight">{s.label ?? "アカウントを起点にしたデータセット"}</h1>

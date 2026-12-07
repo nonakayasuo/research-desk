@@ -27,6 +27,7 @@
     "sns:article": "bun packages/sns/src/cli.ts article",
     "sns:account": "bun packages/sns/src/cli.ts account",
     "sns:datasets": "bun packages/sns/src/cli.ts datasets",
+    "sns:analyze": "bun packages/sns/src/cli.ts analyze",
     "sns:verify": "bun packages/sns/src/cli.ts verify",
     "sns:forget": "bun packages/sns/src/cli.ts forget",
     "sns:expire": "bun packages/sns/src/cli.ts expire",

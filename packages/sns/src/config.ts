@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import yaml from "js-yaml";
 import { configPath } from "@research-desk/shared";
+import { METRIC_NAMES } from "./analysis/metrics.js";
 import { PLATFORMS, type Platform } from "./types.js";
 
 export type SnsConfig = {
@@ -62,6 +63,9 @@ export function parseConfig(raw: unknown): SnsConfig {
   for (const p of cfg.classify.external_send) {
     if (!PLATFORMS.includes(p)) throw new Error(`sns.yaml: classify.external_send に知らないサービスがあります（${p}）`);
     if (NEVER_SEND.includes(p)) throw new Error(`sns.yaml: ${p} の本文は外部に送れません（classify.external_send から外してください）`);
+  }
+  for (const f of cfg.frameworks) {
+    if (!METRIC_NAMES.has(f.metric)) throw new Error(`sns.yaml: frameworks の ${f.id} の metric「${f.metric}」は指標の登録表にありません（analysis/metrics.ts）`);
   }
   return cfg;
 }

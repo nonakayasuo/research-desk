@@ -94,6 +94,7 @@ $RESEARCH_DESK_DATA/
 | `bun run news:collect` / `news:rank` | ニュースを集める／点数だけ付け直す |
 | `bun run candidates` | 👍 の取り込み → 収集 → Discord に送信 → 手元の未処理を外す（週 1 回。`--dry-run`・`--force`・`--no-collect`・`--clear`） |
 | `bun run sns:keyword` / `sns:article <記事 ID>` / `sns:account <handle>` | SNS（いまは Bluesky）の投稿を、キーワード・ニュース記事・アカウントを起点に集める |
+| `bun run sns:analyze [ID]` | 分析して、内部用の `analysis.json` と外に出せる集計 `public-summary.json` を作る（`--all` ですべて。収集のあとにも自動で走る） |
 | `bun run sns:datasets` / `sns:check` | 集めたデータセットの一覧／鍵とデータの置き場所の確かめ |
 | `bun run sns:verify` / `sns:expire` / `sns:maintain` | 保存している投稿を ID で確かめて消えたものを消す／保持の期限を過ぎたものを消す／その両方（毎日） |
 | `bun run sns:forget <サービス>:<投稿 ID>` | 削除の依頼。`<サービス>:account:<アカウント ID>` でアカウントごと。すべての写しから消し、二度と取り込まない |

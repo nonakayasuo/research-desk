@@ -82,6 +82,17 @@ export function toBlueskyPost(v: BskyPostView): FetchedPost {
 
 const nowIso = () => new Date().toISOString();
 
+/**
+ * 実際に取れた期間。新しい順に取って途中で打ち切ったときは、いちばん古い投稿より前は見ていない
+ * （その日より前の「0 件」は観測していないだけ。§9）
+ */
+export function effectiveWindow(q: { since: string; until?: string }, posts: FetchedPost[], truncated: TruncateReason | null) {
+  const until = q.until ?? nowIso();
+  if (!truncated || !posts.length) return { since: q.since, until };
+  const oldest = posts.map((p) => new Date(p.createdAt).getTime()).filter(Number.isFinite).sort((a, b) => a - b)[0];
+  return { since: oldest === undefined ? until : new Date(Math.max(oldest, new Date(q.since).getTime())).toISOString(), until };
+}
+
 /** 公開 API で、あるアカウントの最近の投稿を取る（ログイン不要）。検索の代わりに広がりの起点にする */
 export async function fetchAuthorFeed(
   publicApi: string,
@@ -131,7 +142,7 @@ export function blueskyAccountAdapter(cfg: SnsConfig["platforms"]["bluesky"], ha
     describe: (q) => `getAuthorFeed?actor=${handle}&since=${q.since}`,
     async search(q) {
       const { posts, truncated } = await fetchAuthorFeed(cfg.public_api, handle, q.since, q.limit);
-      return { posts, truncated, effective: { since: q.since, until: q.until ?? nowIso() } };
+      return { posts, truncated, effective: effectiveWindow(q, posts, truncated) };
     },
   };
 }
@@ -206,8 +217,8 @@ export function blueskyAdapter(cfg: SnsConfig["platforms"]["bluesky"], env: Reco
         }
         cursor = res.cursor;
       }
-      // Bluesky の検索は期間の制限が無いので、求めた期間をそのまま取れた期間とする
-      return { posts, truncated, effective: { since: q.since, until: q.until ?? nowIso() } };
+      // Bluesky の検索に期間の制限は無い。打ち切ったときだけ、取れた期間を縮める
+      return { posts, truncated, effective: effectiveWindow(q, posts, truncated) };
     },
 
     // 展開は公開 API（public.api.bsky.app）で行う。ログイン無しで取れる

@@ -6,6 +6,7 @@ import type { PaperView } from "@research-desk/papers/store/inbox";
 import { PaperCardButton } from "./PaperCardButton";
 import { useCategoryLabel } from "./CategoryLabels";
 import { BADGE, FLAG_INFO, STATUS_LABEL, TIER_CLS, countryNames } from "./paper-view";
+import { Button } from "./ui/button";
 
 export type PaperAction = {
   /** キーボードショートカット。無いものはボタンだけ */
@@ -47,13 +48,6 @@ export function actionsFor(status: PaperStatus): PaperAction[] {
 }
 
 const MEMO_ONLY: PaperAction = { label: "メモだけ保存", to: null, tone: "text", advance: false };
-
-const TONE: Record<PaperAction["tone"], string> = {
-  primary: "rounded-full border border-accent bg-accent px-6 font-bold text-white hover:bg-accent-hover",
-  danger: "rounded-full border border-ink3 px-6 font-semibold text-ink2 hover:border-[#8c3b3b] hover:text-[#8c3b3b]",
-  secondary: "rounded-full border border-ink3 px-6 font-semibold text-ink2 hover:border-accent hover:text-accent",
-  text: "px-2 text-[0.84rem] text-ink3 hover:text-accent hover:underline",
-};
 
 export function PaperDetail({
   p,
@@ -190,12 +184,13 @@ export function PaperDetail({
   );
 }
 
-function ActionButton({ a, onClick }: { a: PaperAction; onClick: () => void }) {
+/** 論文とニュースの詳細で使う操作のボタン。キーボードの数字を右に添える */
+export function ActionButton({ a, onClick }: { a: PaperAction; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className={`min-h-11 cursor-pointer transition-colors ${TONE[a.tone]}`}>
+    <Button variant={a.tone} size="lg" className={a.tone === "text" ? "text-[0.84rem]" : undefined} onClick={onClick}>
       {a.label}
-      {a.key && <span className="ml-1.5 text-[0.74rem] opacity-55">{a.key}</span>}
-    </button>
+      {a.key && <span className="text-[0.74rem] font-normal opacity-55">{a.key}</span>}
+    </Button>
   );
 }
 

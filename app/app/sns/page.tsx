@@ -1,5 +1,6 @@
 import { listDatasetsForView } from "@research-desk/sns/view";
 import Link from "next/link";
+import { PageHeader } from "../ui/page-header";
 import { fmtDate, KIND_LABEL, PLATFORM_LABEL } from "./format";
 
 // 収集・移行・保守の結果を再ビルドなしで反映するため毎リクエスト読み直す
@@ -9,12 +10,11 @@ export default function SnsPage() {
   const list = listDatasetsForView();
   return (
     <main className="mx-auto max-w-[1280px] px-5 pb-16">
-      <header className="pt-7">
-        <h1 className="font-serif text-[1.9rem] font-bold leading-tight">SNS のデータセット</h1>
-        <p className="mt-2 max-w-[68ch] text-ink2">
-          キーワード・ニュース記事・アカウントを起点に集めた投稿の分析です。本文やハンドルが出るのはこの PC の中だけで、外に出すときは各データセットの「撮影用の表示」（集計だけ）を使います。
-        </p>
-      </header>
+      <PageHeader
+        section="sns"
+        title="SNS のデータセット"
+        lead="キーワード・ニュース記事・アカウントを起点に集めた投稿の分析です。本文やハンドルが出るのはこの PC の中だけで、外に出すときは各データセットの「撮影用の表示」（集計だけ）を使います。"
+      />
       {list.length === 0 ? (
         <p className="mt-8 text-ink2">
           まだデータセットがありません。<code>bun run sns:keyword &lt;語&gt;</code> などで集めると、ここに並びます。

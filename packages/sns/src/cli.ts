@@ -4,6 +4,7 @@ import { dataDir, dataPath, loadEnv } from "@research-desk/shared";
 import { loadArticlesFile } from "@research-desk/news/store";
 import { blueskyAccountAdapter } from "./adapters/bluesky.js";
 import { createAdapters, NOT_PORTED_YET } from "./adapters/index.js";
+import { analyzeAndSave } from "./analysis/store.js";
 import { collect, runFailed } from "./collect.js";
 import { loadConfig, type SnsConfig } from "./config.js";
 import { expire } from "./lifecycle/expire.js";
@@ -44,7 +45,28 @@ async function runPlan(plan: CollectPlan, platforms: Platform[], expand: boolean
   const { dataset, run } = await collect(plan, c, { platforms, expandTop: expand ? c.defaults.expand_top : 0, expandLimit: c.defaults.expand_limit }, adapters);
   printRun(dataset.meta.id, run);
   console.log(`[${dataset.meta.id}] 保存: 投稿 ${dataset.posts.length} 件・反応 ${dataset.engagements.length} 件（版 ${dataset.meta.dataRevision}）`);
+  // 分析は収集と別の処理。失敗しても収集の結果は残す
+  try {
+    await runAnalyze(dataset.meta.id);
+  } catch (e) {
+    console.warn(`[${dataset.meta.id}] 分析に失敗（収集は保存済み。bun run sns:analyze で作り直せる）: ${(e as Error).message}`);
+  }
   return !runFailed(run);
+}
+
+async function runAnalyze(id: string): Promise<void> {
+  const { analysis } = await analyzeAndSave(id);
+  for (const [p, a] of Object.entries(analysis.platforms)) {
+    const m = a!.metrics;
+    const o = a!.observation;
+    const limits = [o.truncatedRuns ? `打ち切り ${o.truncatedRuns} 回` : "", o.coverageGaps.length ? `取れなかった期間 ${o.coverageGaps.length}` : "", o.legacy ? "v1 の記録" : ""].filter(Boolean).join("・");
+    console.log(
+      `[analyze] ${id} ${p}: 投稿 ${a!.posts}・反応 ${a!.engagements}・アカウント ${m["network.nodes"]}・モジュラリティ ${m["network.modularity"] ?? "—"}・構造的バイラリティ ${m["diffusion.largestCascade.structuralVirality"] ?? "—"}${limits ? `（${limits}）` : ""}`,
+    );
+  }
+  const x = analysis.excluded;
+  if (x.quarantinedPosts || x.quarantinedEngagements) console.log(`[analyze] ${id}: 隔離中で使わなかった 投稿 ${x.quarantinedPosts}・反応 ${x.quarantinedEngagements}`);
+  if (x.platformsOnHold.length) console.log(`[analyze] ${id}: 分析を保留したサービス ${x.platformsOnHold.join(", ")}`);
 }
 
 const program = new Command();
@@ -129,6 +151,16 @@ program
     const c = cfg();
     const plan = accountPlan(h, c, { days: opts.days ? Number(opts.days) : undefined, limit: Number(opts.limit) });
     if (!(await runPlan(plan, ["bluesky"], true, [blueskyAccountAdapter(c.platforms.bluesky, h)]))) process.exitCode = 1;
+  });
+
+program
+  .command("analyze [datasetId]")
+  .description("データセットを分析し、内部用の analysis.json と外に出せる public-summary.json を作る（--all ですべて）")
+  .option("--all", "すべてのデータセット（v1 は飛ばす）")
+  .action(async (id: string | undefined, opts: { all?: boolean }) => {
+    const ids = opts.all ? listDatasetIds().filter((i) => datasetVersion(i) === 2) : id ? [id] : [];
+    if (!ids.length) throw new Error("datasetId か --all を指定してください");
+    for (const i of ids) await runAnalyze(i);
   });
 
 program

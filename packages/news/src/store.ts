@@ -17,7 +17,8 @@ export function saveArticlesFile(path: string, articles: NewsArticle[]): void {
   writeFileAtomic(path, JSON.stringify({ updatedAt: new Date().toISOString(), articles } satisfies ArticlesFile, null, 2) + "\n");
 }
 
-const USER_FIELDS = ["status", "memo"] as const;
+// 状態と読んだ日時は組で動くので、どちらかが変わっていれば 3 つとも最新の値を使う
+const USER_FIELDS = ["status", "memo", "readAt"] as const;
 
 /**
  * 収集・並べ直しの結果を保存する。処理のあいだに画面で変えた状態・メモは、保存の直前に読み直して引き継ぐ。
@@ -35,7 +36,7 @@ export function saveArticlesKeepingEdits(path: string, articles: NewsArticle[], 
     const n = now.get(a.id);
     if (b && !n) continue;
     if (b && n && USER_FIELDS.some((f) => (b[f] ?? null) !== (n[f] ?? null))) {
-      result.push({ ...a, status: n.status, memo: n.memo });
+      result.push({ ...a, status: n.status, memo: n.memo, readAt: n.readAt });
       continue;
     }
     result.push(a);

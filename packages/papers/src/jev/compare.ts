@@ -53,9 +53,14 @@ export function jevQuestions(config: CollectorConfig = loadConfig()): Record<str
   if (!relevant || !relevance) {
     throw new Error("Jev に送る問いがありません。papers.yaml に topic（研究テーマを英語で 1〜2 文）か jev.relevant・jev.relevance を書いてください");
   }
+  const levels = config.jev?.levels ?? DEFAULT_LEVELS;
+  // 報告は 0〜3 の 4 段階で 2 以上を「関連あり」とみなす。段階の数を変えると判定がずれるので 4 つに限る
+  if (levels.length !== DEFAULT_LEVELS.length) {
+    throw new Error(`papers.yaml の jev.levels は ${DEFAULT_LEVELS.length} 段階（関係なし → 中心）で書いてください（いま ${levels.length} 段階）`);
+  }
   return {
     relevant: { type: "noul", instructions: relevant },
-    relevance: { type: "score", instructions: relevance, criteria: config.jev?.levels ?? DEFAULT_LEVELS },
+    relevance: { type: "score", instructions: relevance, criteria: levels },
   };
 }
 

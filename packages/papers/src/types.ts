@@ -105,6 +105,7 @@ export type CollectorConfig = {
   /** 分類。書いた順に画面と文献一覧に並ぶ */
   categories?: Record<string, CategoryConfig>;
   /** Jev（関連度判定の検証）に送る問い。省略時は topic から作る */
+  /** levels は 4 段階（関係なし・かすっている・関係あり・中心）。3 段目以上を関連ありとみなす */
   jev?: { relevant?: string; relevance?: string; levels?: string[] };
   contact_email: string;
   from_publication_date: string;

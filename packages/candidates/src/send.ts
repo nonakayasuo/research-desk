@@ -105,22 +105,35 @@ async function pickUpReactions(posted: Posted, cfg: Config): Promise<{ papers: n
   const since = Date.now() - cfg.adopt_window_days * 86400_000;
   const open = posted.entries.filter((e) => !e.adoptedAt && Date.parse(e.postedAt) >= since);
   const adopted: Entry[] = [];
+  // 共有チャンネルで使うなら adopt_user_ids に自分の ID を書く。書かなければ Bot 以外の誰の 👍 でも採用する
+  const allowed = cfg.adopt_user_ids ?? [];
+  let forbidden = false;
   for (const e of open) {
-    const url = `https://discord.com/api/v10/channels/${e.channelId}/messages/${e.messageId}/reactions/${encodeURIComponent(cfg.adopt_emoji)}?limit=10`;
-    const res = await fetchRetry(url, { headers: { authorization: `Bot ${token}` } });
-    if (res.status === 404) continue; // メッセージが消された、またはまだ誰も押していない
-    if (res.status === 401 || res.status === 403) {
-      console.error(`Bot がチャンネルを読めない (${res.status})。Bot をチャンネルに入れ、「メッセージ履歴を読む」を許可する`);
-      break;
+    // 押した人は 100 人ずつ返る。数える人が見つかるか、最後のページまで読む
+    let after = "";
+    for (;;) {
+      const url = `https://discord.com/api/v10/channels/${e.channelId}/messages/${e.messageId}/reactions/${encodeURIComponent(cfg.adopt_emoji)}?limit=100${after ? `&after=${after}` : ""}`;
+      const res = await fetchRetry(url, { headers: { authorization: `Bot ${token}` } });
+      if (res.status === 404) break; // メッセージが消された、またはまだ誰も押していない
+      if (res.status === 401 || res.status === 403) {
+        console.error(`Bot がチャンネルを読めない (${res.status})。Bot をチャンネルに入れ、「メッセージ履歴を読む」を許可する`);
+        forbidden = true;
+        break;
+      }
+      if (!res.ok) {
+        console.error(`リアクションの取得に失敗 (${res.status}): ${await res.text()}`);
+        break;
+      }
+      const users = (await res.json()) as { id: string; bot?: boolean }[];
+      if (users.some((u) => !u.bot && (allowed.length === 0 || allowed.includes(u.id)))) {
+        adopted.push(e);
+        break;
+      }
+      if (users.length < 100) break;
+      after = users[users.length - 1].id;
+      await sleep(300);
     }
-    if (!res.ok) {
-      console.error(`リアクションの取得に失敗 (${res.status}): ${await res.text()}`);
-      continue;
-    }
-    const users = (await res.json()) as { id: string; bot?: boolean }[];
-    const allowed = cfg.adopt_user_ids ?? [];
-    // 共有チャンネルで使うなら adopt_user_ids に自分の ID を書く。書かなければ Bot 以外の誰の 👍 でも採用する
-    if (users.some((u) => !u.bot && (allowed.length === 0 || allowed.includes(u.id)))) adopted.push(e);
+    if (forbidden) break;
     await sleep(300);
   }
   if (!adopted.length) return done;

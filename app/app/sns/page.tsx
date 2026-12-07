@@ -1,5 +1,6 @@
 import { listDatasetsForView } from "@research-desk/sns/view";
 import Link from "next/link";
+import { Button } from "../ui/button";
 import { EmptyState } from "../ui/empty-state";
 import { PageHeader } from "../ui/page-header";
 import { fmtDate, KIND_LABEL, PLATFORM_LABEL } from "./format";
@@ -15,6 +16,11 @@ export default function SnsPage() {
         section="sns"
         title="SNS のデータセット"
         lead="キーワード・ニュース記事・アカウントを起点に集めた投稿の分析です。本文やハンドルが出るのはこの PC の中だけで、外に出すときは各データセットの「撮影用の表示」（集計だけ）を使います。"
+        actions={
+          <Button asChild size="md">
+            <Link href="/sns/label">分類のラベル付け</Link>
+          </Button>
+        }
       />
       {list.length === 0 ? (
         <EmptyState title="まだデータセットがありません" command="bun run sns:keyword <語>" className="mt-6">

@@ -5,6 +5,7 @@ import { loadArticlesFile } from "@research-desk/news/store";
 import { blueskyAccountAdapter } from "./adapters/bluesky.js";
 import { createAdapters, NOT_PORTED_YET } from "./adapters/index.js";
 import { analyzeAndSave } from "./analysis/store.js";
+import { registerClassify } from "./classify/commands.js";
 import { collect, runFailed } from "./collect.js";
 import { loadConfig, type SnsConfig } from "./config.js";
 import { expire } from "./lifecycle/expire.js";
@@ -239,6 +240,8 @@ program
     console.log(`[migrate] 分類: コードブック ${r.codebooks}・ラベル ${r.labels}（来歴不明）・下書き ${r.drafts}・Jev の答え ${r.jev}（本文が分からず除外 ${r.jevDropped}）`);
     if (opts.apply && r.datasets) console.log("[migrate] 次は bun run sns:verify で取り直す（取り直せた投稿から隔離が解ける。30 日で解けなければ消える）");
   });
+
+registerClassify(program, cfg);
 
 program.parseAsync().catch((e: Error) => {
   console.error(`[sns] ${e.message}`);

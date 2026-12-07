@@ -6,6 +6,7 @@
     "test": "bun test src"
   },
   "dependencies": {
+    "@research-desk/jev": "workspace:*",
     "@research-desk/news": "workspace:*",
     "@research-desk/shared": "workspace:*",
     "commander": "^13.1.0",

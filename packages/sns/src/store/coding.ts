@@ -7,6 +7,7 @@
 //   drafts.json  下書き
 //   jev.json     Jev の答えの取り置き
 //   subsets/     付け直す投稿の一覧
+//   sends.jsonl  Jev（外部）に本文を送った記録（日時・送り先・件数。投稿の ID は残さない）
 //   report.md    採点結果（作り直せるので、中身が変わったら消す）
 
 import fs from "node:fs";
@@ -33,14 +34,26 @@ export type CodingSampleItem = {
 
 export type CodingSample = { schemaVersion?: 2; codebook: string; createdAt: string; draws: unknown[]; items: CodingSampleItem[] };
 
+/** 下書きを実際に見せて付けたときだけ残す（見せていない回には付けない） */
+/** 見せた下書き（作り手・取り込んだ日時・見せた答え）と、承認したか直したか */
+export type DraftUse = { by: string; createdAt: string; answers?: Record<string, string>; outcome: "accepted" | "edited" };
+
 export type CodingLabel = {
   answers: Record<string, string>;
   memo?: string;
+  /** v1 から移したラベルの記録（画面の申告で、見せたかは分からない）。v2 は draftUse を使う */
   draft?: "accepted" | "edited";
   labeledAt: string;
   /** そのとき見た本文のハッシュ */
   textHash?: string | null;
   provenance?: Provenance;
+  /** v2：見せた本文の前処理、コードブックの版、問いごとの定義のハッシュ */
+  preprocess?: string;
+  codebookVersion?: number;
+  questionHashes?: Record<string, string>;
+  draftUse?: DraftUse;
+  /** v2：付けたときの画面（サブセット・下書きを出したか） */
+  view?: { subset: string | null; drafts: boolean };
 };
 export type CodingLabels = { schemaVersion?: 2; codebook: string; coders: Record<string, Record<string, CodingLabel>> };
 
@@ -55,19 +68,38 @@ export type CodingDrafts = {
   drafts: Record<string, unknown>;
 };
 
+/** 下書き 1 件（v2）。そのとき見た本文と、問いごとの定義のハッシュを持つ */
+export type CodingDraft = { answers: Record<string, string>; textHash: string | null; questionHashes?: Record<string, string>; preprocess?: string };
+
+/**
+ * Jev の答え 1 件。取り置きのキーは「モデル・問いのハッシュ・本文のハッシュ・前処理」。
+ * v1 から移した答えは model・questionsHash をファイルの側に持つ
+ */
+export type CodingJevEntry = {
+  answers: unknown;
+  ms: number;
+  cost: number | null;
+  textHash?: string | null;
+  model?: string;
+  questionsHash?: string;
+  preprocess?: string;
+  at?: string;
+};
+
 export type CodingJev = {
   schemaVersion?: 2;
   codebook: string;
-  model: string;
-  questionsHash: string;
+  model?: string;
+  questionsHash?: string;
   updatedAt: string;
   provenance?: "v2" | "v1";
-  results: Record<string, { answers: unknown; ms: number; cost: number | null; textHash?: string | null }>;
+  inputNote?: string;
+  results: Record<string, CodingJevEntry>;
 };
 
 export type CodingSubset = { name: string; createdAt: string; seed: number; from: string; keys: string[] };
 
-export const CODING_FILES = { sample: "sample.json", labels: "labels.json", drafts: "drafts.json", jev: "jev.json", report: "report.md" } as const;
+export const CODING_FILES = { sample: "sample.json", labels: "labels.json", drafts: "drafts.json", jev: "jev.json", sends: "sends.jsonl", report: "report.md" } as const;
 
 export function listCodebookDirs(): string[] {
   const root = safeSnsPath(codingRoot());

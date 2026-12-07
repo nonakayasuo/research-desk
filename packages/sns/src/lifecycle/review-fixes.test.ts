@@ -211,3 +211,17 @@ describe("3 回目のレビュー", () => {
     expect(fs.readFileSync(path.join(datasetDir("kw-v1-20261101"), "posts.jsonl"), "utf8")).not.toContain(gone.id);
   });
 });
+
+describe("4 回目のレビュー", () => {
+  test("アカウントの墓標だけでも、相手の分からない参照・反応を外す（Bluesky は投稿 ID から投稿者が分かる）", async () => {
+    const theirs = post("t", { authorId: "did:plc:gone" });
+    const quote = post("q", { refs: [{ type: "quote", targetId: theirs.id, targetAuthorId: null }] });
+    writeV1Dataset("kw-v1-20261101", [quote], [{ ...repost(theirs, "did:plc:x"), targetAuthorId: null }]);
+    addTombstones([{ platform: "bluesky", kind: "account", id: "did:plc:gone", reason: "request", at: T0.toISOString() }]);
+    await migrate({ apply: true, now: T0 });
+    // 読み込みで外れるだけでなく、保存したファイルにも残らない
+    const dir = datasetDir("kw-v1-20261101");
+    expect(fs.readFileSync(path.join(dir, "posts.jsonl"), "utf8")).not.toContain(theirs.id);
+    expect(fs.readFileSync(path.join(dir, "engagements.jsonl"), "utf8")).not.toContain(theirs.id);
+  });
+});

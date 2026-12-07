@@ -237,7 +237,8 @@ export function blueskyAdapter(cfg: SnsConfig["platforms"]["bluesky"], env: Reco
         }
         cursor = res.repostedBy.length ? res.cursor : undefined;
       } while (cursor && engagements.length < limit);
-      if (cursor) truncated = true;
+      if (cursor || engagements.length > limit) truncated = true;
+      engagements.splice(limit);
 
       const quoteLimit = Math.min(100, limit);
       const quotes = await getJson<{ posts: BskyPostView[]; cursor?: string }>(`${api}/app.bsky.feed.getQuotes?uri=${uri}&limit=${quoteLimit}`);

@@ -52,7 +52,7 @@ export function isPostBuried(t: Tombstones, p: { platform: Platform; id: string;
 /** 消した投稿・アカウントを指す参照（返信先・引用先）を外す。取り直した投稿が古い参照を持ち帰っても戻さない */
 export function withoutBuriedRefs<T extends { platform: Platform; refs: PostRef[] }>(p: T, t: Tombstones): T {
   const refs = p.refs.filter(
-    (r) => !t.posts.has(postKey({ platform: p.platform, id: r.targetId })) && !(r.targetAuthorId !== null && t.accounts.has(accountKey(p.platform, r.targetAuthorId))),
+    (r) => !isPostIdBuried(t, p.platform, r.targetId) && !(r.targetAuthorId !== null && t.accounts.has(accountKey(p.platform, r.targetAuthorId))),
   );
   return refs.length === p.refs.length ? p : { ...p, refs };
 }
@@ -70,7 +70,7 @@ export function isEngagementBuried(
 ): boolean {
   return (
     t.accounts.has(accountKey(e.platform, e.actorId)) ||
-    t.posts.has(postKey({ platform: e.platform, id: e.targetId })) ||
+    isPostIdBuried(t, e.platform, e.targetId) ||
     (e.targetAuthorId !== null && t.accounts.has(accountKey(e.platform, e.targetAuthorId)))
   );
 }

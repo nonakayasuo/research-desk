@@ -30,6 +30,7 @@ import { normalizePaper } from "./types.js";
 import { setPaperStatus } from "./store/status.js";
 import { validateAllPapers, writeValidateReport } from "./validate/run.js";
 import { keyStatusLine } from "./sources/openalex-auth.js";
+import { buildNetwork } from "./network/fetch.js";
 
 async function runCollect(): Promise<void> {
   const config = loadConfig();
@@ -194,6 +195,14 @@ program.name("research-desk papers").description("論文の収集・検証・書
 program.command("collect").action(async () => {
   await runCollect();
 });
+
+program
+  .command("network")
+  .description("採用・読了の論文の引用・共著・所属のつながりを OpenAlex から引き、network.json に書く")
+  .option("--refresh", "取り置き（network-cache.json）を使わず全部引き直す")
+  .action(async (o: { refresh?: boolean }) => {
+    await buildNetwork({ refresh: o.refresh });
+  });
 
 program.command("enrich").action(async () => {
   await runEnrich();

@@ -337,6 +337,8 @@ async function main() {
   const cleared = clearLocal();
   if (!dryRun) {
     run("papers:export");
+    // 👍 で採用が増えたら「つながり」の図も更新する（新しく入った論文の分だけ OpenAlex に問い合わせる）
+    run("papers:network");
     posted.lastRun = date;
     savePosted(posted);
   }

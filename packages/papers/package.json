@@ -11,7 +11,8 @@
     "mark-read": "bun src/cli.ts mark-read",
     "jev-compare": "bun src/cli.ts jev-compare",
     "jev-screen": "bun src/cli.ts jev-screen",
-    "translate": "bun src/cli.ts translate"
+    "translate": "bun src/cli.ts translate",
+    "network": "bun src/cli.ts network"
   },
   "dependencies": {
     "commander": "^13.1.0",

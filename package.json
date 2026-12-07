@@ -16,6 +16,7 @@
     "papers:validate": "bun run --cwd packages/papers validate && bun run --cwd packages/papers export",
     "papers:export": "bun run --cwd packages/papers export",
     "papers:translate": "bun run --cwd packages/papers translate",
+    "papers:network": "bun run --cwd packages/papers network",
     "papers:mark-read": "bun run --cwd packages/papers mark-read",
     "news:collect": "bun run --cwd packages/news collect",
     "news:rank": "bun run --cwd packages/news rank",

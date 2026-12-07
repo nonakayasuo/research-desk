@@ -14,3 +14,5 @@ export const VALIDATE_REPORT_MD = path.join(PAPERS_DIR, "validate-report.md");
 export const CONFIG_YAML = configPath("papers.yaml");
 export const GUARDRAILS_YAML = configPath("guardrails.yaml");
 export const JEV_LABELS_YAML = configPath("jev-labels.yaml");
+export const NETWORK_JSON = path.join(PAPERS_DIR, "network.json");
+export const NETWORK_CACHE_JSON = path.join(PAPERS_DIR, "network-cache.json");

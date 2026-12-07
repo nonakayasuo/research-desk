@@ -1,0 +1,14 @@
+/* 引用ネットワーク図（SVG）の見た目。分類の色は dataviz 既定パレットの先頭 7 色（地 #fffefb で検証済み） */
+.net { --c0: #257de0; --c1: #f47230; --c2: #00b894; --c3: #f2a600; --c4: #ee7fac; --c5: #008a17; --c6: #6a4ce2; --cx: #9a9488; }
+.net svg text { font: 12.5px var(--font-family-sans); fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.net .n { cursor: pointer; }
+.net .n.i text, .net .n.r text { fill: var(--ink2); }
+.net .n .hid { display: none; }
+.net .n.show .hid, .net .n.on .hid { display: inline; }
+.net .n.on text { font-weight: 700; }
+.net .dim { opacity: 0.1; }
+.net .l { stroke: var(--border); fill: none; }
+.net .l.cite { stroke: var(--ink); stroke-width: 1.6; }
+.net .l.author { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; }
+.net .l.share { stroke-opacity: 0.55; }
+.net .l.inst, .net .l.root { stroke: var(--ink3); stroke-opacity: 0.45; }

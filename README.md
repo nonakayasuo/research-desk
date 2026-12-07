@@ -8,7 +8,7 @@ A small research inbox: collect papers (OpenAlex / arXiv) and news (Google News 
    ↓ 週 1 回
 Discord に候補を 1 件 1 通で送る（日本語の紹介つき）
    ↓ 読みたいものに 👍
-画面（論文／ニュース）の「採用」に入る → 読了・メモ・カード画像
+画面（論文／ニュース）の「採用」に入る → 読了・メモ・カード画像・つながりの図
 ```
 
 手元に「未処理」を溜めないのが方針です。送った候補も送らなかった候補も手元から外し、`dismissed.json` に記録して二度と取り込みません。
@@ -44,7 +44,7 @@ RESEARCH_DESK_ENV_FILE=~/my-notes/.env   # 鍵を別の .env にまとめてい�
 
 ```
 $RESEARCH_DESK_DATA/
-  papers/      papers.json（本体）・papers.manual.json（手で足す論文）・dismissed.json・bibliography.md など
+  papers/      papers.json（本体）・papers.manual.json（手で足す論文）・dismissed.json・bibliography.md・network.json（つながりの図）など
   news/        articles.json・dismissed.json
   candidates/  posted.json（Discord に送った候補の記録）
   config/      上の設定ファイル
@@ -68,6 +68,7 @@ $RESEARCH_DESK_DATA/
 | `bun run papers:enrich` | 被引用数・掲載誌などを取り直す |
 | `bun run papers:translate` | 要旨を和訳する（訳済みは飛ばす） |
 | `bun run papers:validate` | 照合の検査とレポート |
+| `bun run papers:network` | 「採用」「読了」の論文の引用・共著・所属を OpenAlex から引き、「つながり」の図（`/network`）のデータを作る（`candidates` の最後にも自動で走る。`--refresh` で取り置きを捨てて引き直す） |
 | `bun run news:collect` / `news:rank` | ニュースを集める／点数だけ付け直す |
 | `bun run candidates` | 👍 の取り込み → 収集 → Discord に送信 → 手元の未処理を外す（週 1 回。`--dry-run`・`--force`・`--no-collect`・`--clear`） |
 | `bun run schedule:install` | `candidates` を毎週月曜 7:30 に動かす（macOS の launchd。`schedule:uninstall` で外す） |
@@ -81,7 +82,7 @@ $RESEARCH_DESK_DATA/
 | `packages/news` | ニュースの収集（Google ニュースの RSS 検索・媒体の RSS）、重複のまとめ、並び順の点数 |
 | `packages/candidates` | Discord への送信と 👍 の取り込み |
 | `packages/shared` | データと設定の置き場所、`.env` の読み込み |
-| `app` | 画面（Next.js）。論文とニュースの一覧・詳細、状態の切り替え、メモ、カード画像 |
+| `app` | 画面（Next.js）。論文とニュースの一覧・詳細、状態の切り替え、メモ、カード画像、論文どうしのつながりの図（d3） |
 
 収集の方針と設定の詳細は [docs/papers.md](./docs/papers.md)（関連度判定・査読論文の比率・Jev との比較・和訳）と [docs/news.md](./docs/news.md)（取得元・並び順の点数）。
 

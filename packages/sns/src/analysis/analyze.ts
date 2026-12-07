@@ -36,9 +36,15 @@ export type AnalysisResult = {
   platforms: Partial<Record<Platform, PlatformAnalysis & { metrics: Record<string, number | null> }>>;
 };
 
-function dedupe<T>(xs: T[], key: (x: T) => string): T[] {
+/** 同じキーが重なっていたら、最後に取り直したもの（同じなら中身の順）を残す。入力の順に依らない */
+function dedupe<T extends { lastFetchedAt: string | null }>(xs: T[], key: (x: T) => string): T[] {
   const m = new Map<string, T>();
-  for (const x of xs) if (!m.has(key(x))) m.set(key(x), x);
+  const rank = (x: T) => `${x.lastFetchedAt ?? ""}\u0000${JSON.stringify(x)}`;
+  for (const x of xs) {
+    const k = key(x);
+    const have = m.get(k);
+    if (!have || rank(x) > rank(have)) m.set(k, x);
+  }
   return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([, v]) => v);
 }
 

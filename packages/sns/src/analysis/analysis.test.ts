@@ -54,6 +54,15 @@ describe("analyzeDataset", () => {
     expect(b).toEqual(a);
   });
 
+  test("同じ投稿が重なっていても、入力の順に依らず新しく取り直した方を使う", () => {
+    const ds = dataset([post("1", { text: "古い本文" })]);
+    const newer = { ...ds.posts[0], text: "新しい本文", lastFetchedAt: "2026-12-06T00:00:00.000Z" };
+    const a = analyzeDataset({ ...ds, posts: [ds.posts[0], newer] }, NOW);
+    const b = analyzeDataset({ ...ds, posts: [newer, ds.posts[0]] }, NOW);
+    expect(a).toEqual(b);
+    expect(a.platforms.bluesky!.trends.topPosts[0].text).toBe("新しい本文");
+  });
+
   test("空のグラフでも落ちず、指標は null（0 とは書かない）", () => {
     const a = analyzeDataset(dataset([post("1")]), NOW);
     const m = a.platforms.bluesky!.metrics;
@@ -164,6 +173,26 @@ describe("保存と版", () => {
     fs.writeFileSync(path.join(datasetDir(ds.meta.id), "meta.json"), JSON.stringify({ ...meta, dataRevision: 2 }));
     expect(loadAnalysis(ds.meta.id)).toBeNull();
     expect(loadPublicSummary(ds.meta.id)).toBeNull();
+  });
+});
+
+describe("古い写しの復元", () => {
+  test("データ・分析を丸ごと戻しても、墓標に当たるものがあれば古い分析を使わず、作り直すと消える", async () => {
+    const { forget } = await import("../lifecycle/forget.js");
+    const ds = dataset(sample().posts);
+    saveDataset(ds, { changed: false });
+    await analyzeAndSave(ds.meta.id, NOW);
+    const dir = datasetDir(ds.meta.id);
+    const backup = Object.fromEntries(fs.readdirSync(dir).map((f) => [f, fs.readFileSync(path.join(dir, f), "utf8")]));
+    const gone = sample().posts[1];
+    await forget([`bluesky:${gone.id}`]);
+    for (const [f, text] of Object.entries(backup)) fs.writeFileSync(path.join(dir, f), text);
+    expect(loadAnalysis(ds.meta.id)).toBeNull();
+    expect(loadPublicSummary(ds.meta.id)).toBeNull();
+    const { analysis } = await analyzeAndSave(ds.meta.id, NOW);
+    expect(JSON.stringify(analysis)).not.toContain(gone.id);
+    expect(loadAnalysis(ds.meta.id)).not.toBeNull();
+    expect(fs.readFileSync(path.join(dir, "posts.jsonl"), "utf8")).not.toContain(gone.id);
   });
 });
 

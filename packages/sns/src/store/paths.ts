@@ -1,0 +1,39 @@
+import path from "node:path";
+import { dataPath } from "@research-desk/shared";
+
+/** $RESEARCH_DESK_DATA/sns。呼ぶたびに環境変数から求める（テストで置き場所を変えられるように） */
+export const snsRoot = () => dataPath("sns");
+export const datasetsRoot = () => path.join(snsRoot(), "data");
+export const codingRoot = () => path.join(snsRoot(), "coding");
+export const tombstonesFile = () => path.join(snsRoot(), "tombstones.jsonl");
+export const stateFile = () => path.join(snsRoot(), "state.json");
+
+/** データセット ID に使える文字（日本語の語も使う）。パスの区切りや .. は通さない */
+const ID_RE = /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,119}$/u;
+const NAME_RE = /^[\w-]{1,80}$/;
+
+/** root の下にあることを確かめてからパスを返す */
+function inside(root: string, ...parts: string[]): string {
+  const p = path.resolve(root, ...parts);
+  if (p !== root && !p.startsWith(root + path.sep)) throw new Error(`パスが置き場所の外を指しています: ${parts.join("/")}`);
+  return p;
+}
+
+export function assertDatasetId(id: string): void {
+  if (!ID_RE.test(id) || id.includes("..")) throw new Error(`データセット ID に使えない文字があります: ${id}`);
+}
+
+export function datasetDir(id: string): string {
+  assertDatasetId(id);
+  return inside(path.resolve(datasetsRoot()), id);
+}
+
+/** コードブックやサブセットなど、英数字・_・- だけの名前 */
+export function assertName(kind: string, name: string): void {
+  if (!NAME_RE.test(name)) throw new Error(`${kind} に使えない文字があります: ${name}`);
+}
+
+export function codingDir(codebook: string): string {
+  assertName("コードブック ID", codebook);
+  return inside(path.resolve(codingRoot()), codebook);
+}

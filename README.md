@@ -48,6 +48,7 @@ Discord に候補を 1 件 1 通で送る（日本語の紹介つき）
 | `news.yaml` | Google ニュースを使うか、検索語、媒体の RSS、並び順の重み |
 | `candidates.json` | 1 回に送る本数、取り込みに使う絵文字、取り込む期間、👍 を数える人（`adopt_user_ids`） |
 | `jev-labels.yaml` | 関連度判定の検証（Jev）で使う正解ラベル（任意） |
+| `sns.yaml` | SNS の投稿の収集：使うサービス、保存してよい日数（`retention_days`）、検索の上限、既定のキーワード（任意） |
 
 ## データの置き場所
 
@@ -63,8 +64,11 @@ $RESEARCH_DESK_DATA/
   papers/      papers.json（本体）・papers.manual.json（手で足す論文）・dismissed.json・bibliography.md・network.json（つながりの図）など
   news/        articles.json・dismissed.json
   candidates/  posted.json（Discord に送った候補の記録）
+  sns/         集めた SNS の投稿（data/）・消した投稿の記録（tombstones.jsonl）・分類の作業データ（coding/）
   config/      上の設定ファイル
 ```
+
+`sns/` には第三者の投稿が入ります。既定の `data/` は git に入りませんが、`RESEARCH_DESK_DATA` を自分のノートのリポジトリなどに向けるときは、そちらの `.gitignore` に `sns/` を足してください（`bun run sns:check` が確かめる）。
 
 ## 鍵（`.env`）
 
@@ -74,6 +78,7 @@ $RESEARCH_DESK_DATA/
 | `OPENROUTER_API_KEY` | 要旨の和訳、Discord に送る候補の日本語紹介 | 原文の抜粋を送る |
 | `RESEARCH_CANDIDATES_WEBHOOK_URL` | 候補の送り先（Discord の Webhook） | 送信できない |
 | `DISCORD_BOT_TOKEN` | 👍 を読む。Bot を送り先のチャンネルに入れ、「チャンネルを見る」「メッセージ履歴を読む」を許可する | 送信だけ行い、取り込みは飛ばす |
+| `BLUESKY_HANDLE`・`BLUESKY_APP_PASSWORD` | Bluesky の投稿の検索を深く取る（[アプリパスワード](https://bsky.app/settings/app-passwords)を使い、本人のパスワードは入れない） | 認証なしの検索で 1 回 100 件まで |
 
 ## コマンド
 
@@ -88,7 +93,12 @@ $RESEARCH_DESK_DATA/
 | `bun run papers:network` | 「採用」「読了」の論文の引用・共著・所属を OpenAlex から引き、「つながり」の図（`/network`）のデータを作る（`candidates` の最後にも自動で走る。`--refresh` で取り置きを捨てて引き直す） |
 | `bun run news:collect` / `news:rank` | ニュースを集める／点数だけ付け直す |
 | `bun run candidates` | 👍 の取り込み → 収集 → Discord に送信 → 手元の未処理を外す（週 1 回。`--dry-run`・`--force`・`--no-collect`・`--clear`） |
-| `bun run schedule:install` | `candidates` を毎週日曜 7:30 に動かす（macOS の launchd。曜日は `-- --weekday 1` のように 0=日〜6=土 で変える。`schedule:uninstall` で外す） |
+| `bun run sns:keyword` / `sns:article <記事 ID>` / `sns:account <handle>` | SNS（いまは Bluesky）の投稿を、キーワード・ニュース記事・アカウントを起点に集める |
+| `bun run sns:datasets` / `sns:check` | 集めたデータセットの一覧／鍵とデータの置き場所の確かめ |
+| `bun run sns:verify` / `sns:expire` / `sns:maintain` | 保存している投稿を ID で確かめて消えたものを消す／保持の期限を過ぎたものを消す／その両方（毎日） |
+| `bun run sns:forget <サービス>:<投稿 ID>` | 削除の依頼。`<サービス>:account:<アカウント ID>` でアカウントごと。すべての写しから消し、二度と取り込まない |
+| `bun run sns:migrate` | 古い形式（v1）の SNS のデータを今の形式に移す（`--apply` を付けるまで数えるだけ） |
+| `bun run schedule:install` | `candidates` を毎週日曜 7:30、`sns:maintain` を毎日 6:45 に動かす（macOS の launchd。曜日は `-- --weekday 1` のように 0=日〜6=土 で変える。`schedule:uninstall` で外す） |
 | `bun run test` / `bun run typecheck` | テストと型チェック |
 
 ## 構成
@@ -98,10 +108,12 @@ $RESEARCH_DESK_DATA/
 | `packages/papers` | 論文の収集（OpenAlex・arXiv）、関連度の判定、照合、優先度、和訳、書き出し |
 | `packages/news` | ニュースの収集（Google ニュースの RSS 検索・媒体の RSS）、重複のまとめ、並び順の点数 |
 | `packages/candidates` | Discord への送信と 👍 の取り込み |
+| `packages/sns` | SNS の投稿の収集（いまは Bluesky）、削除の確かめ・削除の依頼・保持の期限、旧形式からの移行 |
+| `packages/jev` | 判断専用のモデル Jev の呼び出しと、人のラベルとの一致の指標（papers と sns が使う） |
 | `packages/shared` | データと設定の置き場所、`.env` の読み込み |
 | `app` | 画面（Next.js）。論文とニュースの一覧・詳細、状態の切り替え、メモ、カード画像、論文どうしのつながりの図（d3） |
 
-収集の方針と設定の詳細は [docs/papers.md](./docs/papers.md)（関連度判定・査読論文の比率・Jev との比較・和訳）と [docs/news.md](./docs/news.md)（取得元・並び順の点数）。
+収集の方針と設定の詳細は [docs/papers.md](./docs/papers.md)（関連度判定・査読論文の比率・Jev との比較・和訳）と [docs/news.md](./docs/news.md)（取得元・並び順の点数）。SNS は [docs/sns-design.md](./docs/sns-design.md)（設計と進め方。分析・画面・分類・ニュースの追跡は順に足していく）。
 
 ## 外部サービスと注意
 
@@ -112,6 +124,8 @@ $RESEARCH_DESK_DATA/
 - **OpenAlex**：論文のメタデータは [CC0](https://openalex.org/about)。鍵（`OPENALEX_API_KEY`）が無いと共有の無料枠になる
 - **arXiv**：Thank you to arXiv for use of its open access interoperability.（[arXiv API の案内](https://info.arxiv.org/help/api/index.html)）
 - **OpenRouter**：要旨の和訳と Discord の紹介文で、題名と要旨を送る。鍵が無ければ使わない
+- **Bluesky**：公開の投稿を検索・展開し、ID で確かめる。消された投稿・非公開になった投稿・停止したアカウントは、すべての写し（投稿・反応・分析・分類の作業データ）から消し、墓標（platform・ID・理由・日時だけ）を残して二度と取り込まない。投稿と反応は `retention_days`（既定 365 日）を過ぎたら消す。削除の依頼は `sns:forget` でいつでも処理できる。集めた投稿は自分の PC の中だけで使い、本文・ハンドル・個人単位の図を外に出さない。[Bluesky の Developer Guidelines](https://docs.bsky.app/docs/support/developer-guidelines) に従う
+- **X・YouTube**：この版ではまだ使えない（設定は既定で無効）。使えるようにするときに、それぞれの規約（X は削除への 24 時間以内の対応、YouTube は保存の期限と独自の指標づくりの条件）をここに書き足す
 - このリポジトリの MIT ライセンスはコードだけに及ぶ。集めた論文・記事のデータは、それぞれの提供元の条件に従う
 
 ## ライセンス

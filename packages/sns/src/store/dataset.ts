@@ -68,18 +68,22 @@ export function writeJson(file: string, data: unknown): void {
 
 /** 保存されているデータセットの ID（meta.json のあるフォルダだけ。ID に使えない名前は飛ばす） */
 export function listDatasetIds(): string[] {
-  const root = datasetsRoot();
+  const root = safeSnsPath(datasetsRoot());
   if (!fs.existsSync(root)) return [];
-  return fs
-    .readdirSync(root)
-    .filter((id) => {
-      try {
-        return fs.existsSync(path.join(datasetDir(id), "meta.json"));
-      } catch {
-        return false;
-      }
-    })
-    .sort();
+  const ids: string[] = [];
+  for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+    // リンクは止める（たどって外を読み書きしない）。ID に使えない名前のフォルダや、ファイルは飛ばす
+    if (entry.isSymbolicLink()) throw new Error(`シンボリックリンクは使えません: ${path.join(root, entry.name)}`);
+    if (!entry.isDirectory()) continue;
+    let dir: string;
+    try {
+      dir = datasetDir(entry.name);
+    } catch {
+      continue;
+    }
+    if (fs.existsSync(safeSnsPath(path.join(dir, "meta.json")))) ids.push(entry.name);
+  }
+  return ids.sort();
 }
 
 /** sns/ の下のファイルを消す（リンクを通さない） */

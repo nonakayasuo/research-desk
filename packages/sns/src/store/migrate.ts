@@ -13,7 +13,7 @@ import { CODING_FILES, listCodebookDirs, type CodingDrafts, type CodingJev, type
 import { DERIVED_FILES, datasetVersion, listDatasetIds, readJson, readJsonl, recount, removeFile, textHash, writeJson, writeJsonl, type Dataset } from "./dataset.js";
 import { withLock } from "./lock.js";
 import { codingDir, datasetDir, safeSnsPath } from "./paths.js";
-import { isEngagementBuried, isPostBuried, loadTombstones } from "./tombstones.js";
+import { isEngagementBuried, isPostBuried, loadTombstones, withoutBuriedRefs } from "./tombstones.js";
 
 type V1Meta = {
   id: string;
@@ -68,7 +68,8 @@ export async function migrate(opts: { apply: boolean; now?: Date; log?: (m: stri
         }
         const { origin, ...rest } = p;
         posts.push({
-          ...rest,
+          // 消した投稿・アカウントへの返信・引用の参照も移さない
+          ...withoutBuriedRefs({ ...rest, refs: rest.refs ?? [] }, tombstones),
           origins: origin ? [origin] : [],
           observations: [],
           textHash: textHash(p.text ?? ""),

@@ -184,3 +184,30 @@ describe("2 回目のレビュー", () => {
     fs.rmSync(outside, { recursive: true });
   });
 });
+
+describe("3 回目のレビュー", () => {
+  test("data/ の下のリンクは一覧の時点で止める。ロックの owner.json がリンクでも読まない", async () => {
+    const outside = fs.mkdtempSync(path.join(snsRoot(), "..", "outside-"));
+    fs.mkdirSync(datasetsRoot(), { recursive: true });
+    fs.symlinkSync(outside, path.join(datasetsRoot(), "kw-link-20261207"));
+    await expect(expire({ now: T0 })).rejects.toThrow("シンボリックリンク");
+    fs.unlinkSync(path.join(datasetsRoot(), "kw-link-20261207"));
+
+    const lock = path.join(snsRoot(), ".lock");
+    fs.mkdirSync(lock);
+    fs.writeFileSync(path.join(outside, "owner.json"), JSON.stringify({ pid: process.ppid, token: "x", at: T0.toISOString() }));
+    fs.symlinkSync(path.join(outside, "owner.json"), path.join(lock, "owner.json"));
+    await expect(withLock(() => 1, { timeoutMs: 300 })).rejects.toThrow("シンボリックリンク");
+    fs.rmSync(lock, { recursive: true });
+    fs.rmSync(outside, { recursive: true });
+  });
+
+  test("migrate は、墓標に当たる投稿への返信・引用の参照も外して移す", async () => {
+    const gone = post("g");
+    const reply = post("r", { authorId: "did:plc:bob", refs: [{ type: "reply", targetId: gone.id, targetAuthorId: gone.authorId }] });
+    writeV1Dataset("kw-v1-20261101", [gone, reply]);
+    addTombstones([{ platform: "bluesky", kind: "post", id: gone.id, reason: "request", at: T0.toISOString() }]);
+    await migrate({ apply: true, now: T0 });
+    expect(fs.readFileSync(path.join(datasetDir("kw-v1-20261101"), "posts.jsonl"), "utf8")).not.toContain(gone.id);
+  });
+});

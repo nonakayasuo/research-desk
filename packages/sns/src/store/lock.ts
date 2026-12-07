@@ -27,8 +27,9 @@ function alive(pid: number): boolean {
 }
 
 function readOwner(): Owner | null {
+  const file = safeSnsPath(ownerFile());
   try {
-    return JSON.parse(fs.readFileSync(ownerFile(), "utf8")) as Owner;
+    return JSON.parse(fs.readFileSync(file, "utf8")) as Owner;
   } catch {
     return null;
   }

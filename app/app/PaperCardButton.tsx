@@ -74,7 +74,7 @@ function CardModal({ paperId, nonce, onClose }: { paperId: string; nonce: number
               aria-checked={lang === key}
               onClick={() => switchLang(key)}
               className={`min-h-9 cursor-pointer rounded-full px-4 text-[0.84rem] font-semibold transition-colors ${
-                lang === key ? "bg-accent text-white" : "text-ink2 hover:text-accent"
+                lang === key ? "bg-accent text-on-accent" : "text-ink2 hover:text-accent"
               }`}
             >
               {label}
@@ -88,7 +88,7 @@ function CardModal({ paperId, nonce, onClose }: { paperId: string; nonce: number
           <p className="absolute inset-0 grid place-items-center text-[0.86rem] text-ink3">画像を作っています…</p>
         )}
         {failed ? (
-          <p className="absolute inset-0 grid place-items-center px-6 text-center text-[0.86rem] text-[#8c3b3b]">
+          <p className="absolute inset-0 grid place-items-center px-6 text-center text-[0.86rem] text-danger">
             画像を作れませんでした。初回は日本語フォントの取得にネット接続が必要です。
           </p>
         ) : (

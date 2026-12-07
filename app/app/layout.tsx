@@ -4,6 +4,7 @@ import { CategoryLabelsProvider } from "./CategoryLabels";
 import { loadCategoryInfo } from "./categories";
 import { ResearchTabs } from "./ResearchTabs";
 import { Providers } from "./ui/Providers";
+import { THEME_SCRIPT } from "./ui/theme-toggle";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -30,6 +31,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ja" className={`${dmSans.variable} ${sourceSerif.variable}`} suppressHydrationWarning>
+      <head>
+        {/* 夜の配色を最初の描画より前に決める（白く光らせない）。html の class が変わるので suppressHydrationWarning を付けている */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       {/* 配色は body に付ける。選択肢・窓・通知は body 直下に出る（Portal）ので、div に付けると色が外れる */}
       <body className="theme-papers min-h-screen bg-bg text-ink">
         <Providers>

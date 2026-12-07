@@ -44,17 +44,17 @@ export function inTab(tab: Tab, p: PaperView): boolean {
 export const BADGE = "inline-flex items-center rounded-[4px] px-1.5 py-0.5 text-[0.68rem] leading-tight font-bold";
 
 export const STATUS_LABEL: Record<PaperStatus, { label: string; cls: string }> = {
-  new: { label: "未処理", cls: "bg-[#fef3e2] text-[#9a5b00]" },
+  new: { label: "未処理", cls: "bg-status-new-bg text-status-new-ink" },
   queued: { label: "採用", cls: "bg-accent-soft text-accent" },
-  reviewed: { label: "読了", cls: "bg-[#eef0f2] text-[#4a5568]" },
-  rejected: { label: "却下", cls: "bg-[#f6e9e5] text-[#8c3b3b]" },
+  reviewed: { label: "読了", cls: "bg-status-reviewed-bg text-status-reviewed-ink" },
+  rejected: { label: "却下", cls: "bg-status-rejected-bg text-status-rejected-ink" },
 };
 
 /** 査読の有無・掲載先の水準。border と組み合わせて使う */
 export const TIER_CLS: Record<VenueTier, string> = {
-  preprint: "border-[#e7cfc8] bg-[#f6e9e5] text-[#8c3b3b]",
+  preprint: "border-status-rejected-border bg-status-rejected-bg text-status-rejected-ink",
   peer_reviewed: "border-border bg-bg text-ink2",
-  notable: "border-accent bg-accent text-white",
+  notable: "border-accent bg-accent text-on-accent",
 };
 
 /** ISO 3166-1 alpha-2 → 日本語国名。OpenAlex から取れた分だけ持つ */

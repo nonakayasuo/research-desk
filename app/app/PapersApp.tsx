@@ -16,9 +16,11 @@ import { SettingsPanel, SheetModal, type Sheet } from "./PapersOverlays";
 import { useCategoryLabel } from "./CategoryLabels";
 import { BADGE, STATUS_LABEL, TABS, TIER_CLS, inTab, type Tab } from "./paper-view";
 import { Button } from "./ui/button";
+import { EmptyState } from "./ui/empty-state";
 import { isOwnedByControl } from "./ui/keys";
 import { detailMotion, rowVariants } from "./ui/motion";
 import { PageHeader } from "./ui/page-header";
+import { refreshMessage } from "./ui/refresh";
 import { SearchInput } from "./ui/search-input";
 import { FilterSelect } from "./ui/select";
 
@@ -74,6 +76,7 @@ export function PapersApp({
   const [panelOpen, setPanelOpen] = useState(false);
   const [session, setSession] = useState(0);
   const [ackedAt, setAckedAt] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
   const [startNew] = useState(() => initialState.papers.filter((p) => inTab("new", p)).length);
 
   const searchRef = useRef<HTMLInputElement>(null);
@@ -251,9 +254,19 @@ export function PapersApp({
 
   /** 画面を保ったまま取り直す（CLI で収集した後・Discord から取り込んだ後の反映用） */
   async function refresh() {
-    const st = await getPapersStateAction();
-    setPapers(st.papers);
-    setSettings(st.settings);
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      const before = new Map(papers.map((p) => [p.id, p.status]));
+      const st = await getPapersStateAction();
+      setPapers(st.papers);
+      setSettings(st.settings);
+      toast(refreshMessage(st.papers, before), { id: "refresh", duration: 2500 });
+    } catch (e) {
+      toast.error(`読み込めませんでした（${(e as Error).message}）`, { id: "refresh" });
+    } finally {
+      setRefreshing(false);
+    }
   }
 
   useEffect(() => {
@@ -302,9 +315,9 @@ export function PapersApp({
               <MessageSquareText aria-hidden />
               壁打ちに出す
             </Button>
-            <Button onClick={() => void refresh()}>
-              <RotateCw aria-hidden />
-              再読込
+            <Button onClick={() => void refresh()} disabled={refreshing} aria-busy={refreshing}>
+              <RotateCw aria-hidden className={refreshing ? "animate-spin" : undefined} />
+              {refreshing ? "読み込み中" : "再読込"}
             </Button>
             <Popover.Root open={panelOpen} onOpenChange={setPanelOpen}>
               <Popover.Trigger asChild>
@@ -415,6 +428,11 @@ export function PapersApp({
         )}
       </div>
 
+      {papers.length === 0 ? (
+        <EmptyState title="まだ論文がありません" command="bun run papers:collect">
+          OpenAlex と arXiv から、研究テーマ（papers.yaml）に合う論文を集めます。候補は Discord に届き、👍 を付けたものが「採用」に入ります。
+        </EmptyState>
+      ) : (
       <div className="grid gap-5 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] lg:items-start">
         <section
           aria-label="論文一覧"
@@ -472,6 +490,8 @@ export function PapersApp({
           )}
         </section>
       </div>
+
+      )}
 
       <footer className="mt-8 flex flex-wrap gap-x-5 gap-y-1.5 border-t border-border pt-4 text-[0.78rem] text-ink3">
         <span className="hidden sm:inline">キーボード: j / k で移動 · 1 / 2 / 3 で操作 · z で元に戻す · / で検索</span>

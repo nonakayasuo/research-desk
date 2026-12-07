@@ -57,16 +57,6 @@ export const TIER_CLS: Record<VenueTier, string> = {
   notable: "border-accent bg-accent text-white",
 };
 
-export const CATEGORY_LABEL: Record<string, string> = {
-  citation: "引用・手法",
-  "ai-journalism": "ジャーナリズム・AI",
-  "climate-media": "気候・メディア",
-  "climate-misinformation": "気候×偽情報",
-  "css-misinformation": "CSS×情報",
-  misinformation: "フェイク・災害",
-  comparative: "比較・SNS",
-};
-
 /** ISO 3166-1 alpha-2 → 日本語国名。OpenAlex から取れた分だけ持つ */
 const COUNTRY: Record<string, string> = {
   AM: "アルメニア", AR: "アルゼンチン", AT: "オーストリア", AU: "オーストラリア",

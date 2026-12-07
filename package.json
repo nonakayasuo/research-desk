@@ -8,6 +8,7 @@
     "app"
   ],
   "scripts": {
+    "init": "bun scripts/init.ts",
     "dev": "bun run --cwd app dev",
     "build": "bun run --cwd app build",
     "start": "bun run --cwd app start",
@@ -22,7 +23,7 @@
     "news:collect": "bun run --cwd packages/news collect",
     "news:rank": "bun run --cwd packages/news rank",
     "candidates": "bun packages/candidates/src/send.ts",
-    "test": "bun run --cwd packages/papers test && bun run --cwd packages/news test",
+    "test": "bun test packages/shared && bun run --cwd packages/papers test && bun run --cwd packages/news test",
     "typecheck": "bun run --cwd app typecheck && tsc -p packages/papers --noEmit && tsc -p packages/news --noEmit && tsc -p packages/candidates --noEmit",
     "papers:jev-compare": "bun run --cwd packages/papers jev-compare",
     "papers:jev-screen": "bun run --cwd packages/papers jev-screen",

@@ -7,7 +7,7 @@
     "enrich": "bun src/cli.ts enrich",
     "validate": "bun src/cli.ts validate",
     "export": "bun src/cli.ts export",
-    "test": "RESEARCH_DESK_DATA=.test-data bun test src",
+    "test": "bun test src",
     "mark-read": "bun src/cli.ts mark-read",
     "jev-compare": "bun src/cli.ts jev-compare",
     "jev-screen": "bun src/cli.ts jev-screen",

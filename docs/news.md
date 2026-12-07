@@ -29,7 +29,7 @@ web は点数を保存値ではなく毎回計算し直すので、採用・却�
 ## 実装・テスト
 
 - `src/sources/` — Google ニュース・媒体 RSS の取得（20秒で打ち切る）
-- `src/rss.ts` — RSS 2.0 / Atom / RDF のパーサ（news-lingua の `src/lib/media/rss.ts` を移植し、Google ニュースの `<source>` に対応）
+- `src/rss.ts` — RSS 2.0 / Atom / RDF のパーサ（作者の別プロジェクト（非公開）の自作コードを移植し、Google ニュースの `<source>` に対応）
 - `src/store.ts` — 重複の統合と、状態・メモの書き戻し（`packages/papers` の `updatePaper` と同じ意味）
 - `src/rank.ts` — 並び順の点数
 

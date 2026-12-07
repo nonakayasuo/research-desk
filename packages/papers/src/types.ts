@@ -89,7 +89,24 @@ export type QueryConfig = {
   from_publication_date?: string;
 };
 
+/** 分類ごとの表示名と関連度の判定（papers.yaml の categories） */
+export type CategoryConfig = {
+  /** 画面・文献一覧に出す名前（省略時は分類の ID） */
+  label?: string;
+  /** カード画像の英語版に出す名前（省略時は label） */
+  label_en?: string;
+  /** 関連度の判定。filter/relevance.ts の説明を参照 */
+  relevance?: import("./filter/relevance.js").RelevanceRule;
+};
+
 export type CollectorConfig = {
+  /** 研究テーマを 1〜2 文で（英語）。Jev との比較で問いの既定値に使う */
+  topic?: string;
+  /** 分類。書いた順に画面と文献一覧に並ぶ */
+  categories?: Record<string, CategoryConfig>;
+  /** Jev（関連度判定の検証）に送る問い。省略時は topic から作る */
+  /** levels は 4 段階（関係なし・かすっている・関係あり・中心）。3 段目以上を関連ありとみなす */
+  jev?: { relevant?: string; relevance?: string; levels?: string[] };
   contact_email: string;
   from_publication_date: string;
   queries: Record<string, QueryConfig>;
@@ -107,12 +124,16 @@ export type CollectorConfig = {
       types?: string[];
       /** 掲載元の種別。repository を外すとリポジトリ収載を弾ける */
       source_types?: string[];
+      /** 先頭のページが既に見た論文ばかりのとき、何ページ目まで進むか（省略時 3） */
+      max_pages?: number;
     };
     arxiv?: {
       /** 1クエリあたり取得数（省略時は limits.per_query） */
       per_query?: number;
       /** false で arXiv からの収集を止める */
       enabled?: boolean;
+      /** 検索する arXiv の分野（例: cs.SI）。省略時は全分野 */
+      categories?: string[];
     };
   };
   translate?: {

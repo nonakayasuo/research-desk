@@ -15,22 +15,36 @@ Discord に候補を 1 件 1 通で送る（日本語の紹介つき）
 
 ## はじめかた
 
-```bash
-bun install
-cp .env.example .env      # 鍵と送り先を書く（下の表）
-bun run papers:collect    # 論文を集める
-bun run news:collect      # ニュースを集める
-bun run dev               # http://localhost:8770
-```
+必要なもの: [Bun](https://bun.sh) 1.3 以上（画面の Next.js も Bun で動かす）。Discord に送るなら、自分だけが読むサーバーとチャンネル。
 
-初回の実行で `data/config/` に [examples/config/](./examples/config/) の雛形が写されます。研究テーマに合わせて検索語を書き換えてください。
+1. **入れる**
+   ```bash
+   bun install
+   cp .env.example .env
+   ```
+2. **設定の雛形を写す**：`bun run init` で [examples/config/](./examples/config/) が `data/config/` に写される（既にあるファイルは触らない）
+3. **研究テーマに合わせて書き換える**：雛形は作者のテーマ（気候変動 × 偽情報）になっている。最低限、次の 3 つを自分のものにする
+   - `papers.yaml` の `topic`・`queries`（検索語と分類）・`categories`（分類の名前と、関係あるとみなす条件）
+   - `news.yaml` の `queries`・`outlets`（使わないなら `google_news.enabled: false` と `outlets: []`）
+   - `candidates.json` の `adopt_user_ids`（自分の Discord ユーザー ID）
+4. **Discord を用意する**
+   - 送り先チャンネルの「連携サービス → ウェブフック」で Webhook を作り、URL を `.env` の `RESEARCH_CANDIDATES_WEBHOOK_URL` に
+   - 👍 を読むには [Discord の開発者ポータル](https://discord.com/developers/applications)で自分の Bot を作り、トークンを `DISCORD_BOT_TOKEN` に。Bot をサーバーに招待し、送り先チャンネルの「チャンネルを見る」「メッセージ履歴を読む」を許可する
+5. **試す**
+   ```bash
+   bun run candidates --dry-run   # 収集も送信もせず、送る内容だけ表示（外部の API は呼ばない）
+   bun run candidates --force     # 収集 → Discord に送信
+   bun run dev                    # 画面 http://localhost:8770
+   ```
+   読みたい候補に 👍 を付けると、**次の実行**（`bun run candidates --force --no-collect` でもよい）で画面の「採用」に入る
+6. **毎週動かす**（macOS）：`bun run schedule:install`
 
 | 設定ファイル | 中身 |
 | --- | --- |
-| `papers.yaml` | OpenAlex・arXiv の検索語とカテゴリ、取得上限、関連度の下限、和訳のモデル |
+| `papers.yaml` | 研究テーマ（`topic`）、分類の名前と関連度の条件（`categories`）、OpenAlex・arXiv の検索語と分野、取得上限、和訳のモデル |
 | `guardrails.yaml` | 照合の厳しさ、スコアの上限、除外する論文（blocklist） |
-| `news.yaml` | Google ニュースの検索語、媒体の RSS、並び順の重み |
-| `candidates.json` | 1 回に送る本数、取り込みに使う絵文字、取り込む期間 |
+| `news.yaml` | Google ニュースを使うか、検索語、媒体の RSS、並び順の重み |
+| `candidates.json` | 1 回に送る本数、取り込みに使う絵文字、取り込む期間、👍 を数える人（`adopt_user_ids`） |
 | `jev-labels.yaml` | 関連度判定の検証（Jev）で使う正解ラベル（任意） |
 
 ## データの置き場所
@@ -63,6 +77,7 @@ $RESEARCH_DESK_DATA/
 
 | コマンド | 中身 |
 | --- | --- |
+| `bun run init` | 設定の雛形を `config/` に写す |
 | `bun run dev` / `bun run open` | 画面を起動する（`open` は起動してブラウザで開く） |
 | `bun run papers:collect` | 論文を集め、検証し、`bibliography.md` を書き出す |
 | `bun run papers:enrich` | 被引用数・掲載誌などを取り直す |
@@ -86,10 +101,16 @@ $RESEARCH_DESK_DATA/
 
 収集の方針と設定の詳細は [docs/papers.md](./docs/papers.md)（関連度判定・査読論文の比率・Jev との比較・和訳）と [docs/news.md](./docs/news.md)（取得元・並び順の点数）。
 
-## 注意
+## 外部サービスと注意
 
-- ニュースは見出し・リンク・媒体・日時・短い抜粋だけを保存し、本文は取得も保存もしません。Google ニュースの RSS は個人のフィードリーダー用途に限られるので、集めたものを公開・再配布しないでください。
-- 画面はローカルで使う前提です。認証はありません。
+- **画面は自分の PC だけで使う前提**です。認証が無いので、`127.0.0.1`（自分の PC）でだけ待ち受ける
+- **Discord**：送るのは論文・記事の題名・リンク・要旨や抜粋の一部と日本語の紹介。読むのは送ったメッセージに付いたリアクション（押した人の ID）だけで、手元には採用したかどうかだけを残す（`candidates/posted.json`）。自分だけが読むチャンネルで使い、Bot は自分で作ったものを使う。[Discord 開発者規約](https://support-dev.discord.com/hc/en-us/articles/8562894815383-Discord-Developer-Terms-of-Service)に従う
+- **Google ニュース**：RSS 検索は個人のフィードリーダー用途に限られる。集めた見出しを公開・再配布しない。共有のチャンネルに流さない。不要なら `news.yaml` の `google_news.enabled: false` で止められる
+- **媒体の RSS**：見出し・リンク・媒体・日時・短い抜粋だけを保存し、本文は取得も保存もしない。各媒体の利用条件に従う
+- **OpenAlex**：論文のメタデータは [CC0](https://openalex.org/about)。鍵（`OPENALEX_API_KEY`）が無いと共有の無料枠になる
+- **arXiv**：Thank you to arXiv for use of its open access interoperability.（[arXiv API の案内](https://info.arxiv.org/help/api/index.html)）
+- **OpenRouter**：要旨の和訳と Discord の紹介文で、題名と要旨を送る。鍵が無ければ使わない
+- このリポジトリの MIT ライセンスはコードだけに及ぶ。集めた論文・記事のデータは、それぞれの提供元の条件に従う
 
 ## ライセンス
 

@@ -7,6 +7,11 @@ limits:
   per_outlet: 60   # 専門媒体 RSS の1フィードあたりの上限
   snippet_max: 200
 
+# Google ニュースの RSS 検索。個人のフィードリーダー用途に限られるので、集めた見出しを公開・再配布しない。
+# 使わないなら false にする（下の outlets の RSS だけで集める）
+google_news:
+  enabled: true
+
 queries:
   climate_media:
     category: climate-media

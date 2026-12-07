@@ -117,6 +117,8 @@ export async function fetchOpenAlex(
     types?: string[];
     /** 例: ["journal","conference"] を渡すとリポジトリ収載が落ちる */
     sourceTypes?: string[];
+    /** 何ページ目か（1 から） */
+    page?: number;
   },
 ): Promise<Paper[]> {
   const filters = [`from_publication_date:${opts.fromDate}`];
@@ -129,6 +131,7 @@ export async function fetchOpenAlex(
     search: query,
     sort: "cited_by_count:desc",
     per_page: String(opts.perPage),
+    page: String(opts.page ?? 1),
     ...(opts.mailto ? { mailto: opts.mailto } : {}),
     filter: filters.join(","),
   });

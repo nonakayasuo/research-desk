@@ -13,7 +13,7 @@ import { loadConfig } from "../config.js";
 import { scoreRelevance } from "../filter/relevance.js";
 import { JEV_LABELS_YAML, PAPERS_DIR, PAPERS_JSON } from "../paths.js";
 import { loadPapersFile } from "../store/merge.js";
-import type { Paper } from "../types.js";
+import type { CollectorConfig, Paper } from "../types.js";
 import { normalizePaper } from "../types.js";
 import { DEFAULT_MODEL, decide, loadRootEnv, type JevQuestion, type JevResponse } from "./client.js";
 import {
@@ -34,28 +34,35 @@ const ABSTRACT_MAX_CHARS = 2500;
 const NOUL_THRESHOLD = 0.5;
 /** score の段階のうち、この位置以上を「関連あり」とみなす（Related 以上） */
 const SCORE_THRESHOLD = 2;
-const SCORE_LEVELS = [
+/** 4 段階の既定値。papers.yaml の jev.levels で変えられる */
+const DEFAULT_LEVELS = [
   "Unrelated to the research topic",
-  "Tangential: shares a keyword (e.g. 'climate' or 'information') but studies something else",
-  "Related: covers misinformation spread or climate communication, but not both together",
-  "Core: how climate change information or misinformation spreads and is received online",
+  "Tangential: shares a keyword with the topic but studies something else",
+  "Related: covers part of the research topic",
+  "Core: directly about the research topic",
 ];
 
-/** 研究の関心は research/README.md・news-collector/src/rank.ts と揃える */
-export const QUESTIONS: Record<string, JevQuestion> = {
-  relevant: {
-    type: "noul",
-    instructions:
-      "Is this paper worth reading for a master's thesis on how climate change information and misinformation " +
-      "spread and are received in online information environments, studied with computational social science " +
-      "methods such as social media data analysis, network analysis or agent-based simulation?",
-  },
-  relevance: {
-    type: "score",
-    instructions: "How relevant is this paper to research on climate change misinformation in online information environments?",
-    criteria: SCORE_LEVELS,
-  },
-};
+/**
+ * Jev に送る問い。papers.yaml の jev に書いたものを使い、無ければ topic から作る。
+ * 問いの文面を変えると取り置き（jev-*.json）は作り直しになる（questionsHash が変わる）
+ */
+export function jevQuestions(config: CollectorConfig = loadConfig()): Record<string, JevQuestion> {
+  const topic = config.topic?.trim();
+  const relevant = config.jev?.relevant ?? (topic ? `Is this paper worth reading for research on ${topic}?` : null);
+  const relevance = config.jev?.relevance ?? (topic ? `How relevant is this paper to research on ${topic}?` : null);
+  if (!relevant || !relevance) {
+    throw new Error("Jev に送る問いがありません。papers.yaml に topic（研究テーマを英語で 1〜2 文）か jev.relevant・jev.relevance を書いてください");
+  }
+  const levels = config.jev?.levels ?? DEFAULT_LEVELS;
+  // 報告は 0〜3 の 4 段階で 2 以上を「関連あり」とみなす。段階の数を変えると判定がずれるので 4 つに限る
+  if (levels.length !== DEFAULT_LEVELS.length) {
+    throw new Error(`papers.yaml の jev.levels は ${DEFAULT_LEVELS.length} 段階（関係なし → 中心）で書いてください（いま ${levels.length} 段階）`);
+  }
+  return {
+    relevant: { type: "noul", instructions: relevant },
+    relevance: { type: "score", instructions: relevance, criteria: levels },
+  };
+}
 
 export type Label = boolean | null;
 
@@ -71,7 +78,7 @@ export type CompareRow = {
 type CachedResult = { answers: JevResponse["answers"]; ms: number; cost: number | null; servedModel: string | null };
 type ResultsFile = { model: string; questionsHash: string; updatedAt: string; results: Record<string, CachedResult> };
 
-export function questionsHash(questions = QUESTIONS): string {
+export function questionsHash(questions: Record<string, JevQuestion>): string {
   return crypto.createHash("sha256").update(JSON.stringify(questions)).digest("hex").slice(0, 12);
 }
 
@@ -147,7 +154,7 @@ export async function runJevCompare(opts: CompareOptions = {}): Promise<void> {
   let rows: CompareRow[] = papers.map((paper) => {
     const manual = overrides[paper.id];
     const label = manual ?? labelFromStatus(paper.status);
-    const rel = scoreRelevance(paper.category, paper.title, paper.abstract, config.limits.min_relevance_score);
+    const rel = scoreRelevance(paper.category, paper.title, paper.abstract, config.limits.min_relevance_score, config.categories?.[paper.category]?.relevance);
     return {
       paper,
       label,
@@ -166,11 +173,12 @@ export async function runJevCompare(opts: CompareOptions = {}): Promise<void> {
       `無関係 ${labeled.filter((r) => !r.label).length}、未判断 ${rows.length - labeled.length}）  model=${model}`,
   );
 
+  const questions = jevQuestions(config);
   if (opts.dryRun) {
     const sample = rows[0];
     if (sample) {
       console.log("[jev] --dry-run: 1 件目の送信内容（API は呼ばない）");
-      console.log(JSON.stringify({ model, state: buildState(sample.paper), questions: QUESTIONS }, null, 2));
+      console.log(JSON.stringify({ model, state: buildState(sample.paper), questions }, null, 2));
     }
     return;
   }
@@ -181,7 +189,7 @@ export async function runJevCompare(opts: CompareOptions = {}): Promise<void> {
     throw new Error("OPENROUTER_API_KEY がありません。リポジトリ直下の .env か環境変数に設定してください（https://openrouter.ai/keys）");
   }
 
-  const store = readResults(model, questionsHash(), opts.fresh ?? false);
+  const store = readResults(model, questionsHash(questions), opts.fresh ?? false);
   const todo = rows.filter((r) => !store.results[r.paper.id]);
   console.log(`[jev] 取り置き ${rows.length - todo.length} 件を再利用、${todo.length} 件を問い合わせ`);
 
@@ -189,7 +197,7 @@ export async function runJevCompare(opts: CompareOptions = {}): Promise<void> {
   const failures: string[] = [];
   await mapLimit(todo, opts.concurrency ?? 4, async (r) => {
     try {
-      const { response, ms } = await decide(buildState(r.paper), QUESTIONS, { apiKey, model });
+      const { response, ms } = await decide(buildState(r.paper), questions, { apiKey, model });
       store.results[r.paper.id] = {
         answers: response.answers,
         ms: Math.round(ms),

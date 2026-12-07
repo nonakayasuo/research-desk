@@ -2,6 +2,7 @@
 // 引いた結果は network-cache.json に取り置き、次からは新しく入った論文の分だけ問い合わせる。
 
 import fs from "node:fs";
+import { writeFileAtomic } from "@research-desk/shared";
 import { normalizeTitle } from "../filter/relevance.js";
 import { loadConfig } from "../config.js";
 import { OPENALEX_ROOT, openAlexFetch } from "../sources/openalex-auth.js";
@@ -40,18 +41,22 @@ export function toWork(w: OaWork): Work {
   };
 }
 
+/** 見つからなければ null。通信の失敗・429・認証の失敗は投げる（「見つからない」として取り置かないため） */
 async function getJson(url: string): Promise<OaWork | null> {
+  let last = "";
   for (let i = 0; i < 3; i++) {
     try {
       const res = await openAlexFetch(url);
       if (res.status === 404) return null;
       if (res.ok) return await res.json();
-    } catch {
-      /* 次の試行へ */
+      last = `HTTP ${res.status}`;
+      if (res.status === 401 || res.status === 403) break;
+    } catch (e) {
+      last = (e as Error).message;
     }
     await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
   }
-  return null;
+  throw new Error(`OpenAlex に問い合わせられませんでした（${last}）`);
 }
 
 let mailto: string | null | undefined;
@@ -108,9 +113,17 @@ export async function buildNetwork(opts: { refresh?: boolean; graph?: GraphOptio
 
   const chosen = papers.filter((p) => p.status === "queued" || p.status === "reviewed");
   let asked = 0;
+  let failed = 0;
   for (const p of chosen) {
     if (p.id in cache.works) continue;
-    cache.works[p.id] = await lookupWork(p);
+    try {
+      cache.works[p.id] = await lookupWork(p);
+    } catch (e) {
+      // 一時的な失敗は取り置かない。次の実行で問い合わせ直す
+      failed++;
+      log(`!! ${p.title.slice(0, 70)}: ${(e as Error).message}`);
+      continue;
+    }
     asked++;
     log(`${cache.works[p.id] ? "OK" : "--"} ${p.title.slice(0, 70)}`);
   }
@@ -120,11 +133,19 @@ export async function buildNetwork(opts: { refresh?: boolean; graph?: GraphOptio
   const matched = targets.flatMap((p) => (works.get(p.id) ? [{ id: p.id, refs: works.get(p.id)!.refs }] : []));
   const inSet = new Map(targets.flatMap((p) => (works.get(p.id) ? [[works.get(p.id)!.id, p.id] as [string, string]] : [])));
   const needRoots = [...commonRefs(matched, inSet, graphOpts.minRoot).keys()].filter((id) => !cache.roots[id]);
-  if (needRoots.length) for (const m of await fetchRootMeta(needRoots)) cache.roots[m.id] = m;
+  if (needRoots.length) {
+    try {
+      for (const m of await fetchRootMeta(needRoots)) cache.roots[m.id] = m;
+    } catch (e) {
+      failed++;
+      log(`!! 土台の文献の題名を取れませんでした: ${(e as Error).message}`);
+    }
+  }
 
-  fs.writeFileSync(NETWORK_CACHE_JSON, `${JSON.stringify(cache, null, 1)}\n`);
+  writeFileAtomic(NETWORK_CACHE_JSON, `${JSON.stringify(cache, null, 1)}\n`);
   const graph = buildGraph(targets, works, new Map(Object.entries(cache.roots)), graphOpts);
-  fs.writeFileSync(NETWORK_JSON, `${JSON.stringify(graph, null, 1)}\n`);
+  writeFileAtomic(NETWORK_JSON, `${JSON.stringify(graph, null, 1)}\n`);
+  if (failed) log(`[network] ${failed} 件は問い合わせに失敗した。次の実行で取り直す`);
   log(`[network] 論文 ${graph.papers.length}（OpenAlex で見つかった ${graph.papers.filter((p) => p.matched).length}）・機関 ${graph.institutions.length}・土台の文献 ${graph.roots.length}・線 ${graph.links.length}（新しく問い合わせ ${asked}）`);
   return graph;
 }

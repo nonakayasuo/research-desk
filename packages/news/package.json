@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "collect": "bun src/cli.ts collect",
-    "test": "RESEARCH_DESK_DATA=.test-data bun test src",
+    "test": "bun test src",
     "rank": "bun src/cli.ts rank"
   },
   "dependencies": {

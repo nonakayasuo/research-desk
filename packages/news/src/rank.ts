@@ -1,6 +1,6 @@
-// ニュースの並び順の点数。研究の関心（情報環境の中で気候変動がどう伝わり、どう受け止められるか）に
-// 近い記事ほど上に出す。点数は内訳（scoreReasons）と一緒に持ち、画面で「なぜ上にあるか」を見せる。
-// 重みは config.yaml の ranking で調整する。
+// ニュースの並び順の点数。研究の関心に近い記事ほど上に出す。
+// 点数は内訳（scoreReasons）と一緒に持ち、画面で「なぜ上にあるか」を見せる。
+// テーマ・組み合わせ・媒体の重みは news.yaml の ranking で決める。
 
 import type { NewsArticle, RankingConfig, ScoreReason } from "./types.js";
 
@@ -66,7 +66,7 @@ export function scoreArticle(
       matched.add(theme.label);
     }
   }
-  // 気候変動そのものより「気候変動がどう伝わり、どう受け止められるか」を上に出すための組み合わせ加点
+  // テーマの組み合わせへの加点（例：気候変動そのものより「気候変動がどう伝わるか」を上に出す）
   for (const combo of cfg.combos ?? []) {
     if (combo.all.every((l) => matched.has(l)) && combo.any.some((l) => matched.has(l))) {
       reasons.push({ label: combo.label, points: combo.weight });

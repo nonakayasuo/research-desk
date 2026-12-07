@@ -1,236 +1,47 @@
+// 論文が研究テーマに関係するかの判定。カテゴリごとの規則は papers.yaml の categories.<id>.relevance に書く。
+//
+//   relevance:
+//     groups:                # 各グループから 1 語でも当たれば 1 点（題名と要旨を小文字で探す）
+//       - [cancer, tumor, oncology]
+//       - [immunotherapy, checkpoint inhibitor]
+//     min_groups: 2          # 何グループ当たれば通すか（省略時はすべて）
+//
+//   relevance:
+//     preset: climate-misinformation   # 作り込んだ判定（filter/presets.ts）を名前で使う
+//
+// 規則が無いカテゴリは、検索語そのものを絞り込みとみなして全件を通す。
+// 規則が無くても、カテゴリ名がプリセットの名前と同じならそのプリセットを使う（以前の設定との互換のため）。
+
+import { PRESETS } from "./presets.js";
+
 export type RelevanceResult = {
   score: number;
   passed: boolean;
 };
 
-const CLIMATE_GROUPS = [
-  ["climate", "気候", "global warming", "greenhouse"],
-  [
-    "misinformation",
-    "disinformation",
-    "fake news",
-    "false information",
-    "misleading",
-    "infodemic",
-    "infoveillance",
-    "conspiracy",
-    "rumor",
-    "rumour",
-    "debunk",
-    "prebunk",
-    "fact-check",
-    "fact check",
-    "偽情報",
-    "デマ",
-    "陰謀論",
-  ],
-];
-
-/** 誤情報研究が置かれる「情報環境」の文脈語。気候の言及が無くても分野の中核になりうる */
-const INFO_ENV = [
-  "social media",
-  "online",
-  "news",
-  "platform",
-  "twitter",
-  "facebook",
-  "reddit",
-  "youtube",
-  "internet",
-  "digital media",
-];
-
-/**
- * 気候をめぐる情報の扱われ方を指す語。misinformation とは呼ばれないが同じ問題圏にある
- * （分極・エコーチェンバー・合意・否定論・遅延論・コミュニケーション）。
- */
-const CLIMATE_DISCOURSE = [
-  "polarization",
-  "polarisation",
-  "echo chamber",
-  "consensus",
-  "denial",
-  "denialism",
-  "skeptic",
-  "sceptic",
-  "delay",
-  "communication",
-  "discourse",
-  "framing",
-  "narrative",
-  "public opinion",
-  "media coverage",
-  "分極",
-  "世論",
-  "報道",
-];
-
-/** 情報環境の構造そのものを指す語。誤情報とも気候とも名指さないが、本研究の対象である */
-const STRUCTURE = ["echo chamber", "filter bubble", "polarization", "polarisation"];
-
-const CSS_GROUPS = [
-  [
-    "computational social science",
-    "agent-based",
-    "agent based",
-    "simulation",
-    "network analysis",
-    "social network",
-    "computational model",
-    "large language model",
-    "llm",
-    "simulate",
-    "topic model",
-    "text analysis",
-    "content analysis",
-  ],
-  [
-    "misinformation",
-    "disinformation",
-    "information",
-    "social media",
-    "climate",
-    "fake news",
-    "rumor",
-    "rumour",
-  ],
-];
-
-/**
- * 「事実が人を動かさない」側の文献（心理的麻痺・共感の減衰・ナラティブ）を拾うための語群。
- * 収集クエリが misinformation に寄っていたため、この系統は 1 件も入っていなかった。
- */
-const AFFECT_TERMS = [
-  "empathy",
-  "compassion",
-  "emotion",
-  "affective",
-  "moral",
-  "narrative",
-  "storytelling",
-  "framing",
-  "risk perception",
-  "psychological distance",
-  "construal level",
-  "prosocial",
-  "donation",
-  "共感",
-  "感情",
-  "物語",
-];
-
-/** それ単体で分野が確定する語。気候への言及が無くても基礎文献として拾う */
-const AFFECT_ANCHORS = [
-  "psychic numbing",
-  "compassion fade",
-  "compassion collapse",
-  "identifiable victim",
-  "singularity effect",
-  "affect heuristic",
-  "finite pool of worry",
-  "scope insensitivity",
-  "scope neglect",
-];
-
-/**
- * 「political climate」「economic climate」等の慣用句。気候変動とは無関係なので
- * 判定前に落とす。これを残すと COVID の心理学論文が気候カテゴリに入る。
- */
-const CLIMATE_IDIOMS =
-  /\b(political|economic|social|business|cultural|current|organizational|organisational|workplace|investment|regulatory|academic|media)\s+climate\b/g;
-
-function stripClimateIdioms(text: string): string {
-  return text.replace(CLIMATE_IDIOMS, " ");
-}
-
-function countOccurrences(text: string, keywords: string[]): number {
-  let n = 0;
-  for (const kw of keywords) {
-    let i = text.indexOf(kw);
-    while (i !== -1) {
-      n += 1;
-      i = text.indexOf(kw, i + kw.length);
-    }
-  }
-  return n;
-}
-
-function countGroupHits(text: string, groups: string[][]): number {
-  let score = 0;
-  for (const group of groups) {
-    if (group.some((kw) => text.includes(kw))) score += 1;
-  }
-  return score;
-}
+export type RelevanceRule = { preset: string } | { groups: string[][]; min_groups?: number };
 
 export function scoreRelevance(
   category: string,
   title: string,
   abstract: string | null,
   minScore: number,
+  rule?: RelevanceRule | null,
 ): RelevanceResult {
-  const text = `${title} ${abstract ?? ""}`.toLowerCase();
-
-  let score = 0;
-  if (category === "climate-misinformation") {
-    const clean = stripClimateIdioms(text);
-    const cleanTitle = stripClimateIdioms(title.toLowerCase());
-
-    const hasMisinfo = CLIMATE_GROUPS[1].some((kw) => clean.includes(kw));
-    const climateInTitle = CLIMATE_GROUPS[0].some((kw) => cleanTitle.includes(kw));
-    // 要旨に1回出ただけ（リスク要因の羅列など）では気候の論文とみなさない
-    const isClimate = climateInTitle || countOccurrences(clean, CLIMATE_GROUPS[0]) >= 2;
-
-    // 気候 × 誤情報。本命
-    if (hasMisinfo && isClimate) return { score: climateInTitle ? 3 : 2, passed: true };
-
-    // 気候に触れていなくても、誤情報そのものを扱う研究は分野の中核。
-    // 「気候 かつ 誤情報」に限ると、機序と対抗手段の文献がまるごと落ちる。
-    if (hasMisinfo) return { score: 2, passed: 2 >= minScore };
-
-    // 逆に、誤情報と名指さなくても、気候をめぐる言説の扱われ方を論じる研究も中核。
-    // 分極・エコーチェンバー・合意・否定論・遅延論はいずれも同じ問題圏にある。
-    if (isClimate && CLIMATE_DISCOURSE.some((kw) => clean.includes(kw))) {
-      return { score: climateInTitle ? 3 : 2, passed: true };
-    }
-
-    // 気候にも誤情報にも触れないが、情報環境の構造そのものを論じる研究
-    if (STRUCTURE.some((kw) => clean.includes(kw)) && INFO_ENV.some((kw) => clean.includes(kw))) {
-      return { score: 2, passed: 2 >= minScore };
-    }
-
-    return { score: 0, passed: false };
-  } else if (category === "climate-affect") {
-    const clean = stripClimateIdioms(text);
-    const cleanTitle = stripClimateIdioms(title.toLowerCase());
-
-    // 分野が確定する語があれば、気候への言及が無くても基礎文献として拾う（Slovic 系は気候の論文ではない）
-    if (AFFECT_ANCHORS.some((kw) => clean.includes(kw))) {
-      return { score: 3, passed: 3 >= minScore };
-    }
-
-    const hasAffect = AFFECT_TERMS.some((kw) => clean.includes(kw));
-    if (!hasAffect) return { score: 0, passed: false };
-
-    // 感情語が 1 回出ただけでは、金融の「リスク認知」や素粒子物理の論文まで入ってしまう。
-    // タイトルに出ているか、本文で 2 回以上言及されていることを求める。
-    const affectInTitle = AFFECT_TERMS.some((kw) => cleanTitle.includes(kw));
-    if (!affectInTitle && countOccurrences(clean, AFFECT_TERMS) < 2) return { score: 1, passed: false };
-
-    // 感情語だけでは広すぎるので、気候の論文であることを climate-misinformation と同じ基準で求める
-    const climateInTitle = CLIMATE_GROUPS[0].some((kw) => cleanTitle.includes(kw));
-    const climateHits = countOccurrences(clean, CLIMATE_GROUPS[0]);
-    if (!climateInTitle && climateHits < 2) return { score: 1, passed: false };
-
-    score = climateInTitle ? 3 : 2;
-  } else if (category === "css-misinformation") {
-    score = countGroupHits(text, CSS_GROUPS);
-    if (score < 2) return { score, passed: false };
-  } else {
-    score = 1;
+  if (rule && "preset" in rule) {
+    const preset = PRESETS[rule.preset];
+    if (!preset) throw new Error(`関連度のプリセット「${rule.preset}」はありません（${Object.keys(PRESETS).join(" / ")}）`);
+    return preset(title, abstract, minScore);
   }
-
-  return { score, passed: score >= minScore };
+  if (rule && "groups" in rule) {
+    const text = `${title} ${abstract ?? ""}`.toLowerCase();
+    const hits = rule.groups.filter((g) => g.some((kw) => text.includes(kw.toLowerCase()))).length;
+    const need = rule.min_groups ?? rule.groups.length;
+    return { score: hits, passed: hits >= need };
+  }
+  const preset = PRESETS[category];
+  if (preset) return preset(title, abstract, minScore);
+  return { score: minScore, passed: true };
 }
 
 export function slugify(title: string): string {

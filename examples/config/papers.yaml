@@ -1,3 +1,38 @@
+# 研究テーマ（英語で 1〜2 文）。Jev との比較（papers:jev-compare）の問いの既定値に使う
+topic: how climate change information and misinformation spread and are received in online information environments
+
+# 分類。書いた順に画面と文献一覧（bibliography.md）に並ぶ。
+#   label / label_en … 画面とカード画像に出す名前
+#   relevance        … 集めた論文を研究テーマに関係あるとみなす条件（省略すると検索語に当たったものを全部通す）
+#     groups:  各グループから 1 語でも当たれば 1 点。min_groups（省略時はすべて）以上で通す
+#     preset:  作り込んだ判定を名前で使う（packages/papers/src/filter/presets.ts）。この雛形の 3 つは作者のテーマ用
+# 自分のテーマに変えるときの例:
+#   oncology:
+#     label: がん
+#     relevance:
+#       groups:
+#         - [cancer, tumor, oncology]
+#         - [immunotherapy, checkpoint inhibitor]
+categories:
+  climate-misinformation:
+    label: 気候×偽情報
+    label_en: Climate misinformation
+    relevance: { preset: climate-misinformation }
+  css-misinformation:
+    label: CSS×情報
+    label_en: CSS & information
+    relevance:
+      groups:
+        - [computational social science, agent-based, agent based, simulation, network analysis, social network, computational model, large language model, llm, simulate, topic model, text analysis, content analysis]
+        - [misinformation, disinformation, information, social media, climate, fake news, rumor, rumour]
+  climate-affect:
+    label: 気候・感情
+    label_en: Climate & affect
+    relevance: { preset: climate-affect }
+  climate-media:
+    label: 気候・メディア
+    label_en: Climate & media
+
 # OpenAlex の polite pool 用の連絡先（任意。空なら付けない）
 contact_email: ""
 from_publication_date: '2020-01-01'
@@ -55,6 +90,8 @@ sources:
     # プレプリントは最新動向の把握用に少量だけ。enabled: false で完全に止められる
     per_query: 5
     enabled: true
+    # 検索する分野（https://arxiv.org/category_taxonomy）。消すと全分野から探す
+    categories: [cs.SI, cs.CY, physics.soc-ph]
 recommendation:
   top_percent: 15
   min_cited_by: 3

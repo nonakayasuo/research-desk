@@ -1,7 +1,7 @@
 // 論文とニュースの候補を、研究アプリに溜める前に Discord へ送る。詳しいルールは README.md。
 //
 //   bun run candidates                # 取り込み → 収集 → 送信 → 手元の未処理を外す（週 1 回）
-//   bun run candidates --dry-run      # 何も書き換えず、送る内容と件数だけ表示
+//   bun run candidates --dry-run      # 何も書き換えず、送る内容と件数だけ表示（外部の API も呼ばない。日本語の紹介は作らない）
 //   bun run candidates --force        # 今週すでに送っていても実行する
 //   bun run candidates --no-collect   # 収集を飛ばす（手元の未処理だけ送る）
 //   bun run candidates --clear        # 送らずに、手元の未処理を外すだけ
@@ -14,8 +14,7 @@
 //      （手で papers.manual.json に入れた論文は外さない）
 
 import fs from "node:fs";
-import path from "node:path";
-import { configPath, dataPath, loadEnv, REPO_ROOT } from "@research-desk/shared";
+import { configPath, dataPath, loadEnv, REPO_ROOT, writeFileAtomic } from "@research-desk/shared";
 import { loadGuardrails } from "@research-desk/papers/config";
 import { addDismissed as dismissPapers } from "@research-desk/papers/store/dismissed";
 import { loadPapersFile, paperKey, savePapersFile } from "@research-desk/papers/store/merge";
@@ -35,6 +34,8 @@ type Config = {
   adopt_emoji: string;
   adopt_window_days: number;
   min_days_between_runs: number;
+  /** 👍 を数える Discord のユーザー ID。空なら Bot 以外の誰の 👍 でも採用する */
+  adopt_user_ids?: string[];
 };
 type Entry = {
   kind: "paper" | "news";
@@ -89,8 +90,7 @@ function loadPosted(): Posted {
 function savePosted(p: Posted) {
   if (dryRun) return;
   p.updatedAt = new Date().toISOString();
-  fs.mkdirSync(path.dirname(POSTED), { recursive: true });
-  fs.writeFileSync(POSTED, `${JSON.stringify(p, null, 2)}\n`);
+  writeFileAtomic(POSTED, `${JSON.stringify(p, null, 2)}\n`);
 }
 
 // ---------- 1. 👍 の付いた候補を「採用」に入れる ----------
@@ -105,20 +105,35 @@ async function pickUpReactions(posted: Posted, cfg: Config): Promise<{ papers: n
   const since = Date.now() - cfg.adopt_window_days * 86400_000;
   const open = posted.entries.filter((e) => !e.adoptedAt && Date.parse(e.postedAt) >= since);
   const adopted: Entry[] = [];
+  // 共有チャンネルで使うなら adopt_user_ids に自分の ID を書く。書かなければ Bot 以外の誰の 👍 でも採用する
+  const allowed = cfg.adopt_user_ids ?? [];
+  let forbidden = false;
   for (const e of open) {
-    const url = `https://discord.com/api/v10/channels/${e.channelId}/messages/${e.messageId}/reactions/${encodeURIComponent(cfg.adopt_emoji)}?limit=10`;
-    const res = await fetchRetry(url, { headers: { authorization: `Bot ${token}` } });
-    if (res.status === 404) continue; // メッセージが消された、またはまだ誰も押していない
-    if (res.status === 401 || res.status === 403) {
-      console.error(`Bot がチャンネルを読めない (${res.status})。Bot をチャンネルに入れ、「メッセージ履歴を読む」を許可する`);
-      break;
+    // 押した人は 100 人ずつ返る。数える人が見つかるか、最後のページまで読む
+    let after = "";
+    for (;;) {
+      const url = `https://discord.com/api/v10/channels/${e.channelId}/messages/${e.messageId}/reactions/${encodeURIComponent(cfg.adopt_emoji)}?limit=100${after ? `&after=${after}` : ""}`;
+      const res = await fetchRetry(url, { headers: { authorization: `Bot ${token}` } });
+      if (res.status === 404) break; // メッセージが消された、またはまだ誰も押していない
+      if (res.status === 401 || res.status === 403) {
+        console.error(`Bot がチャンネルを読めない (${res.status})。Bot をチャンネルに入れ、「メッセージ履歴を読む」を許可する`);
+        forbidden = true;
+        break;
+      }
+      if (!res.ok) {
+        console.error(`リアクションの取得に失敗 (${res.status}): ${await res.text()}`);
+        break;
+      }
+      const users = (await res.json()) as { id: string; bot?: boolean }[];
+      if (users.some((u) => !u.bot && (allowed.length === 0 || allowed.includes(u.id)))) {
+        adopted.push(e);
+        break;
+      }
+      if (users.length < 100) break;
+      after = users[users.length - 1].id;
+      await sleep(300);
     }
-    if (!res.ok) {
-      console.error(`リアクションの取得に失敗 (${res.status}): ${await res.text()}`);
-      continue;
-    }
-    const users = (await res.json()) as { bot?: boolean }[];
-    if (users.some((u) => !u.bot)) adopted.push(e);
+    if (forbidden) break;
     await sleep(300);
   }
   if (!adopted.length) return done;
@@ -168,7 +183,8 @@ function run(script: string): boolean {
 /** 日本語の短い紹介を作る。鍵が無いか失敗したら null（呼び出し側で原文の抜粋を使う） */
 async function summarize(title: string, body: string, model: string): Promise<string | null> {
   const key = process.env.OPENROUTER_API_KEY;
-  if (!key) return null;
+  // 試運転では課金のある API を呼ばない
+  if (!key || dryRun) return null;
   const res = await fetchRetry("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
@@ -285,9 +301,10 @@ async function main() {
   const adopted = await pickUpReactions(posted, cfg);
   savePosted(posted);
 
+  let collectFailed = false;
   if (!args.has("--no-collect") && !dryRun) {
-    run("papers:collect");
-    run("news:collect");
+    if (!run("papers:collect")) collectFailed = true;
+    if (!run("news:collect")) collectFailed = true;
   }
 
   // 途中で落ちて昼に再実行したとき、送り済みのものを二度送らない
@@ -339,7 +356,12 @@ async function main() {
     run("papers:export");
     // 👍 で採用が増えたら「つながり」の図も更新する（新しく入った論文の分だけ OpenAlex に問い合わせる）
     run("papers:network");
-    posted.lastRun = date;
+    // 収集に失敗して何も送れなかった週は、送り済みにしない（昼・夕方の起動で取り直す）
+    if (collectFailed && papers.length + news.length === 0) {
+      console.error("収集に失敗し、送る候補もなかった。次の起動で取り直す");
+    } else {
+      posted.lastRun = date;
+    }
     savePosted(posted);
   }
   console.log(

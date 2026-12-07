@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const URL = "http://localhost:8770/";
+const URL = "http://127.0.0.1:8770/";
 
 async function reachable(): Promise<boolean> {
   try {

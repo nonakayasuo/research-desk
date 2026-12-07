@@ -21,6 +21,7 @@ import {
   mergePapers,
   paperKey,
   savePapersFile,
+  savePapersKeepingEdits,
   dedupePapers,
 } from "./store/merge.js";
 import { isDismissed, loadDismissed } from "./store/dismissed.js";
@@ -36,37 +37,56 @@ async function runCollect(): Promise<void> {
   const config = loadConfig();
   const manualFile = loadPapersFile(PAPERS_MANUAL_JSON);
   const existingFile = loadPapersFile(PAPERS_JSON);
+  const snapshot = existingFile.papers.map((p) => normalizePaper(p));
   const manual = manualFile.papers.map((p) => normalizePaper(p));
   const existing = (existingFile.papers.length ? existingFile.papers : manual).map((p) =>
     normalizePaper(p),
   );
 
   console.log(keyStatusLine());
+  // 一度 Discord に回した・手元から外した論文は取り込み直さない（dismissed.json）
+  const dismissed = loadDismissed();
+  const known = new Set(existing.map(paperKey));
 
   const incoming: Paper[] = [];
   const seenIncoming = new Set<string>();
   const failures: string[] = [];
+  let attempts = 0;
   const rejectedNow: RejectedPaper[] = [];
 
   for (const [, q] of Object.entries(config.queries)) {
     for (const query of q.openalex) {
+      attempts++;
       console.log(`[collect] OpenAlex: ${query}`);
+      // 被引用数の多い順に取るので、先頭のページは毎週ほぼ同じになる。
+      // 1 ページがまるごと既に見た論文（手元にある・dismissed）だったら、次のページへ進む
+      const perPage = config.sources?.openalex?.per_query ?? config.limits.per_query;
+      const maxPages = config.sources?.openalex?.max_pages ?? 3;
       let batch: Paper[] = [];
-      try {
-        batch = await fetchOpenAlex(query, q.category, {
-          perPage: config.sources?.openalex?.per_query ?? config.limits.per_query,
-          fromDate: q.from_publication_date ?? config.from_publication_date,
-          mailto: config.contact_email,
-          types: config.sources?.openalex?.types,
-          sourceTypes: config.sources?.openalex?.source_types,
-        });
-      } catch (e) {
-        // 1クエリの失敗で収集全体を落とさない。取れた分は保存する
-        console.warn(`[collect] skip "${query}": ${(e as Error).message}`);
-        failures.push(`OpenAlex: ${query}`);
+      for (let page = 1; page <= maxPages; page++) {
+        let pageItems: Paper[] = [];
+        try {
+          pageItems = await fetchOpenAlex(query, q.category, {
+            perPage,
+            fromDate: q.from_publication_date ?? config.from_publication_date,
+            mailto: config.contact_email,
+            types: config.sources?.openalex?.types,
+            sourceTypes: config.sources?.openalex?.source_types,
+            page,
+          });
+        } catch (e) {
+          // 1クエリの失敗で収集全体を落とさない。取れた分は保存する
+          console.warn(`[collect] skip "${query}" (page ${page}): ${(e as Error).message}`);
+          if (page === 1) failures.push(`OpenAlex: ${query}`);
+          break;
+        }
+        batch = batch.concat(pageItems);
+        const unseen = pageItems.filter((p) => !known.has(paperKey(p)) && !isDismissed(p, dismissed)).length;
+        if (pageItems.length < perPage || unseen > 0) break;
+        await sleep(1200);
       }
       for (const p of batch) {
-        const rel = scoreRelevance(q.category, p.title, p.abstract, config.limits.min_relevance_score);
+        const rel = scoreRelevance(q.category, p.title, p.abstract, config.limits.min_relevance_score, config.categories?.[q.category]?.relevance);
         if (!rel.passed) {
           // 判定の当否を後から検証できるよう、落としたものも標本として控える
           rejectedNow.push(toRejected(p, rel.score, query));
@@ -83,18 +103,20 @@ async function runCollect(): Promise<void> {
     if (config.sources?.arxiv?.enabled === false) continue;
 
     for (const query of q.arxiv) {
+      attempts++;
       console.log(`[collect] arXiv: ${query}`);
       let batch: Paper[] = [];
       try {
         batch = await fetchArxiv(query, q.category, {
           maxResults: config.sources?.arxiv?.per_query ?? config.limits.per_query,
+          categories: config.sources?.arxiv?.categories,
         });
       } catch (e) {
         console.warn(`[collect] skip "${query}": ${(e as Error).message}`);
         failures.push(`arXiv: ${query}`);
       }
       for (const p of batch) {
-        const rel = scoreRelevance(q.category, p.title, p.abstract, config.limits.min_relevance_score);
+        const rel = scoreRelevance(q.category, p.title, p.abstract, config.limits.min_relevance_score, config.categories?.[q.category]?.relevance);
         if (!rel.passed) {
           // 判定の当否を後から検証できるよう、落としたものも標本として控える
           rejectedNow.push(toRejected(p, rel.score, query));
@@ -120,8 +142,6 @@ async function runCollect(): Promise<void> {
       ` · 標本 ${keptRejected.length} 件を保管`,
   );
 
-  // 一度 Discord に回した・手元から外した論文は取り込み直さない（dismissed.json）
-  const dismissed = loadDismissed();
   const fresh = incoming.filter((p) => !isDismissed(p, dismissed));
   if (fresh.length < incoming.length) {
     console.log(`[collect] 回答済みの候補を除外: ${incoming.length - fresh.length} 件（dismissed.json）`);
@@ -130,7 +150,7 @@ async function runCollect(): Promise<void> {
   const newCount = countNew(existing, fresh);
   let merged = mergePapers(manual, existing, fresh).map((p) => normalizePaper(p));
   merged = await enrichAllPapers(merged);
-  savePapersFile(PAPERS_JSON, merged);
+  merged = savePapersKeepingEdits(PAPERS_JSON, merged, snapshot);
 
   console.log(
     `[collect] done: ${fresh.length} fetched, ${newCount} new, ${merged.length} total in ${PAPERS_JSON}`,
@@ -138,6 +158,11 @@ async function runCollect(): Promise<void> {
   if (failures.length) {
     console.warn(`[collect] 取得できなかったクエリ ${failures.length} 件:`);
     for (const f of failures) console.warn(`  - ${f}`);
+  }
+  // 全部のクエリが失敗したときは「0 件だった」と区別できるよう失敗で終える（候補送信が再試行できるように）
+  if (attempts > 0 && failures.length === attempts) {
+    console.error("[collect] すべてのクエリで取得に失敗しました");
+    process.exit(1);
   }
 }
 
@@ -165,8 +190,9 @@ async function runEnrich(): Promise<void> {
     console.error("[enrich] papers.json is empty — run collect first");
     process.exit(1);
   }
-  const enriched = await enrichAllPapers(file.papers.map((p) => normalizePaper(p)));
-  savePapersFile(PAPERS_JSON, enriched);
+  const snapshot = file.papers.map((p) => normalizePaper(p));
+  const enriched = await enrichAllPapers(snapshot);
+  savePapersKeepingEdits(PAPERS_JSON, enriched, snapshot);
   console.log(`[enrich] saved ${enriched.length} papers`);
 }
 

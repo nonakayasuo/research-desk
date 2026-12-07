@@ -9,7 +9,8 @@ import type {
 import { getPapersStateAction, updatePaperAction } from "./actions";
 import { PaperDetail, actionsFor, type PaperAction } from "./PaperDetail";
 import { SettingsPanel, SheetModal, type Sheet } from "./PapersOverlays";
-import { BADGE, CATEGORY_LABEL, STATUS_LABEL, TABS, TIER_CLS, inTab, type Tab } from "./paper-view";
+import { useCategoryLabel } from "./CategoryLabels";
+import { BADGE, STATUS_LABEL, TABS, TIER_CLS, inTab, type Tab } from "./paper-view";
 
 type TierFilter = "all" | "reviewed" | "notable";
 type SortKey = "priority" | "year" | "citations";
@@ -49,6 +50,7 @@ export function PapersApp({
   initialTab: Tab;
   initialId: string | null;
 }) {
+  const catLabel = useCategoryLabel();
   const [papers, setPapers] = useState<PaperView[]>(initialState.papers);
   const [settings, setSettings] = useState<CollectorSettings>(initialState.settings);
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -325,7 +327,7 @@ export function PapersApp({
           <option value="all">分野: すべて</option>
           {categories.map(([key, n]) => (
             <option key={key} value={key}>
-              {CATEGORY_LABEL[key] ?? key}（{n}）
+              {catLabel(key)}（{n}）
             </option>
           ))}
         </select>

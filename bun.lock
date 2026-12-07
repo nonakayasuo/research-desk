@@ -45,6 +45,13 @@
         "typescript": "^5.8.2",
       },
     },
+    "packages/jev": {
+      "name": "@research-desk/jev",
+      "devDependencies": {
+        "@types/node": "^22.13.10",
+        "typescript": "^5.8.2",
+      },
+    },
     "packages/news": {
       "name": "@research-desk/news",
       "dependencies": {
@@ -62,6 +69,7 @@
     "packages/papers": {
       "name": "@research-desk/papers",
       "dependencies": {
+        "@research-desk/jev": "workspace:*",
         "@research-desk/shared": "workspace:*",
         "commander": "^13.1.0",
         "js-yaml": "^4.1.0",
@@ -168,6 +176,8 @@
     "@research-desk/app": ["@research-desk/app@workspace:app"],
 
     "@research-desk/candidates": ["@research-desk/candidates@workspace:packages/candidates"],
+
+    "@research-desk/jev": ["@research-desk/jev@workspace:packages/jev"],
 
     "@research-desk/news": ["@research-desk/news@workspace:packages/news"],
 

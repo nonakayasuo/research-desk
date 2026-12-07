@@ -2,8 +2,9 @@
 // チャットではないので /api/v1/chat/completions ではなく /api/alpha/decisions に送る。
 // 送るのは state（判断の材料）と questions（型つきの問い）で、返りは確率だけ（文章は生成しない）。
 
-// 既存の import 元を変えずに済むよう、env.ts の loadRootEnv をここからも出す
-export { loadRootEnv } from "../env.js";
+//
+// このパッケージは Jev の型・通信と、人のラベルとの一致の指標だけを持つ。
+// 鍵（OPENROUTER_API_KEY）の読み込み、問い、送る中身、取り置きの形式は、呼び出す側（papers・sns）が持つ。
 
 export const DECISIONS_URL = "https://openrouter.ai/api/alpha/decisions";
 /** 比較結果を後から読み直せるよう、版を固定したモデル名を既定にする（jev-latest は中身が変わる） */

@@ -15,7 +15,8 @@ import { JEV_LABELS_YAML, PAPERS_DIR, PAPERS_JSON } from "../paths.js";
 import { loadPapersFile } from "../store/merge.js";
 import type { CollectorConfig, Paper } from "../types.js";
 import { normalizePaper } from "../types.js";
-import { DEFAULT_MODEL, decide, loadRootEnv, type JevQuestion, type JevResponse } from "./client.js";
+import { DEFAULT_MODEL, decide, type JevQuestion, type JevResponse } from "@research-desk/jev/client";
+import { loadRootEnv } from "../env.js";
 import {
   binaryMetrics,
   brierScore,
@@ -24,7 +25,7 @@ import {
   rocAuc,
   type BinaryMetrics,
   type ProbPair,
-} from "./metrics.js";
+} from "@research-desk/jev/metrics";
 
 export const JEV_RESULTS_JSON = path.join(PAPERS_DIR, "jev-compare.json");
 export const JEV_REPORT_MD = path.join(PAPERS_DIR, "jev-compare-report.md");

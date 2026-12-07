@@ -17,7 +17,9 @@ function syncManualIfPresent(paper: Paper): void {
   if (idx === -1) return;
   // メモも写す。写さないと、次の収集で papers.manual.json の古いメモが被さって追記が消える
   manual.papers[idx] = { ...manual.papers[idx], status: paper.status, readAt: paper.readAt, memo: paper.memo };
-  saveManualFile(manual.papers.map((p) => normalizePaper(p)));
+  // 手で書いた形のまま保存する。normalizePaper を通すと、優先度・被引用数などの空の欄が全件に足され、
+  // 手で書いていない欄まで「手で決めた値」として収集の結果に被さってしまう
+  saveManualFile(manual.papers);
 }
 
 /**

@@ -48,7 +48,8 @@ Discord に候補を 1 件 1 通で送る（日本語の紹介つき）
 | `news.yaml` | Google ニュースを使うか、検索語、媒体の RSS、並び順の重み |
 | `candidates.json` | 1 回に送る本数、取り込みに使う絵文字、取り込む期間、👍 を数える人（`adopt_user_ids`） |
 | `jev-labels.yaml` | 関連度判定の検証（Jev）で使う正解ラベル（任意） |
-| `sns.yaml` | SNS の投稿の収集：使うサービス、保存してよい日数（`retention_days`）、検索の上限、既定のキーワード（任意） |
+| `sns.yaml` | SNS の投稿の収集：使うサービス、保存してよい日数（`retention_days`）、検索の上限、既定のキーワード、本文を Jev に送ってよいサービス（`classify.external_send`）（任意） |
+| `codebooks/*.yaml` | SNS の投稿の分類の問いと定義（コードブック）。雛形は `codebooks/example.yaml`（任意） |
 
 ## データの置き場所
 
@@ -99,6 +100,7 @@ $RESEARCH_DESK_DATA/
 | `bun run sns:verify` / `sns:expire` / `sns:maintain` | 保存している投稿を ID で確かめて消えたものを消す／保持の期限を過ぎたものを消す／その両方（毎日） |
 | `bun run sns:forget <サービス>:<投稿 ID>` | 削除の依頼。`<サービス>:account:<アカウント ID>` でアカウントごと。すべての写しから消し、二度と取り込まない |
 | `bun run sns:migrate` | 古い形式（v1）の SNS のデータを今の形式に移す（`--apply` を付けるまで数えるだけ） |
+| `bun run sns:classify <sample\|run\|report\|subset\|drafts\|list>` | コードブックで投稿を分類する。標本を取る → 画面（`/sns/label`）で人がラベルを付ける → Jev で分類（`run`）→ 人のラベルを正解に採点（`report`）。今のコードブックの定義・本文で付けたラベルだけを採点に使う |
 | `bun run schedule:install` | `candidates` を毎週日曜 7:30、`sns:maintain` を毎日 6:45 に動かす（macOS の launchd。曜日は `-- --weekday 1` のように 0=日〜6=土 で変える。`schedule:uninstall` で外す） |
 | `bun run test` / `bun run typecheck` | テストと型チェック |
 
@@ -109,7 +111,7 @@ $RESEARCH_DESK_DATA/
 | `packages/papers` | 論文の収集（OpenAlex・arXiv）、関連度の判定、照合、優先度、和訳、書き出し |
 | `packages/news` | ニュースの収集（Google ニュースの RSS 検索・媒体の RSS）、重複のまとめ、並び順の点数 |
 | `packages/candidates` | Discord への送信と 👍 の取り込み |
-| `packages/sns` | SNS の投稿の収集（いまは Bluesky）、削除の確かめ・削除の依頼・保持の期限、旧形式からの移行 |
+| `packages/sns` | SNS の投稿の収集（いまは Bluesky）、削除の確かめ・削除の依頼・保持の期限、旧形式からの移行、分析、分類（標本・ラベル・Jev・採点） |
 | `packages/jev` | 判断専用のモデル Jev の呼び出しと、人のラベルとの一致の指標（papers と sns が使う） |
 | `packages/shared` | データと設定の置き場所、`.env` の読み込み |
 | `app` | 画面（Next.js）。論文とニュースの一覧・詳細、状態の切り替え、メモ、カード画像、論文どうしのつながりの図（d3）、SNS の分析（`/sns`。外に出す画面は集計だけの「撮影用の表示」） |
@@ -124,7 +126,7 @@ $RESEARCH_DESK_DATA/
 - **媒体の RSS**：見出し・リンク・媒体・日時・短い抜粋だけを保存し、本文は取得も保存もしない。各媒体の利用条件に従う
 - **OpenAlex**：論文のメタデータは [CC0](https://openalex.org/about)。鍵（`OPENALEX_API_KEY`）が無いと共有の無料枠になる
 - **arXiv**：Thank you to arXiv for use of its open access interoperability.（[arXiv API の案内](https://info.arxiv.org/help/api/index.html)）
-- **OpenRouter**：要旨の和訳と Discord の紹介文で、題名と要旨を送る。鍵が無ければ使わない
+- **OpenRouter**：要旨の和訳と Discord の紹介文で、題名と要旨を送る。SNS の分類（`sns:classify run`）では、`classify.external_send` に入ったサービス（既定は Bluesky だけ）の投稿の本文を Jev に送り、送った日時・送り先・件数を `sns/coding/<コードブック>/sends.jsonl` に残す（投稿の ID は残さない）。鍵が無ければ使わない
 - **Bluesky**：公開の投稿を検索・展開し、ID で確かめる。消された投稿・非公開になった投稿・停止したアカウントは、すべての写し（投稿・反応・分析・分類の作業データ）から消し、墓標（platform・ID・理由・日時だけ）を残して二度と取り込まない。投稿と反応は `retention_days`（既定 365 日）を過ぎたら消す。削除の依頼は `sns:forget` でいつでも処理できる。集めた投稿は自分の PC の中だけで使い、本文・ハンドル・個人単位の図を外に出さない。[Bluesky の Developer Guidelines](https://docs.bsky.app/docs/support/developer-guidelines) に従う
 - **X・YouTube**：この版ではまだ使えない（設定は既定で無効）。使えるようにするときに、それぞれの規約（X は削除への 24 時間以内の対応、YouTube は保存の期限と独自の指標づくりの条件）をここに書き足す
 - このリポジトリの MIT ライセンスはコードだけに及ぶ。集めた論文・記事のデータは、それぞれの提供元の条件に従う

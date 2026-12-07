@@ -33,6 +33,7 @@
     "sns:expire": "bun packages/sns/src/cli.ts expire",
     "sns:maintain": "bun packages/sns/src/cli.ts maintain",
     "sns:migrate": "bun packages/sns/src/cli.ts migrate",
+    "sns:classify": "bun packages/sns/src/cli.ts classify",
     "candidates": "bun packages/candidates/src/send.ts",
     "test": "bun test packages/shared && bun run --cwd packages/jev test && bun run --cwd packages/papers test && bun run --cwd packages/news test && bun run --cwd packages/sns test",
     "typecheck": "bun run --cwd app typecheck && tsc -p packages/jev --noEmit && tsc -p packages/papers --noEmit && tsc -p packages/news --noEmit && tsc -p packages/sns --noEmit && tsc -p packages/candidates --noEmit",
@@ -42,6 +43,7 @@
     "schedule:uninstall": "bun scripts/schedule.ts --uninstall"
   },
   "devDependencies": {
+    "@research-desk/shared": "workspace:*",
     "@types/bun": "1.3.4",
     "@types/node": "^22.13.10",
     "typescript": "^5.8.2"

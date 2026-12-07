@@ -14,6 +14,11 @@ export default function SnsPage() {
         <p className="mt-2 max-w-[68ch] text-ink2">
           キーワード・ニュース記事・アカウントを起点に集めた投稿の分析です。本文やハンドルが出るのはこの PC の中だけで、外に出すときは各データセットの「撮影用の表示」（集計だけ）を使います。
         </p>
+        <p className="mt-3">
+          <Link href="/sns/label" className="inline-flex min-h-10 items-center rounded-md border border-border bg-surface px-3.5 text-[0.86rem] font-semibold no-underline hover:border-accent hover:text-accent">
+            分類のラベル付け
+          </Link>
+        </p>
       </header>
       {list.length === 0 ? (
         <p className="mt-8 text-ink2">

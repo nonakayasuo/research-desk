@@ -35,7 +35,8 @@ export type CodingSampleItem = {
 export type CodingSample = { schemaVersion?: 2; codebook: string; createdAt: string; draws: unknown[]; items: CodingSampleItem[] };
 
 /** 下書きを実際に見せて付けたときだけ残す（見せていない回には付けない） */
-export type DraftUse = { by: string; createdAt: string; outcome: "accepted" | "edited" };
+/** 見せた下書き（作り手・取り込んだ日時・見せた答え）と、承認したか直したか */
+export type DraftUse = { by: string; createdAt: string; answers?: Record<string, string>; outcome: "accepted" | "edited" };
 
 export type CodingLabel = {
   answers: Record<string, string>;
@@ -68,7 +69,7 @@ export type CodingDrafts = {
 };
 
 /** 下書き 1 件（v2）。そのとき見た本文と、問いごとの定義のハッシュを持つ */
-export type CodingDraft = { answers: Record<string, string>; textHash: string | null; questionHashes?: Record<string, string> };
+export type CodingDraft = { answers: Record<string, string>; textHash: string | null; questionHashes?: Record<string, string>; preprocess?: string };
 
 /**
  * Jev の答え 1 件。取り置きのキーは「モデル・問いのハッシュ・本文のハッシュ・前処理」。

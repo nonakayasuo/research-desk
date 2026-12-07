@@ -7,7 +7,7 @@ import { codingVersion, type CodingDrafts, type CodingLabels, type CodingSampleI
 import { assertName } from "../store/paths.js";
 import { listCodebooks, loadCodebook, questionHashes } from "./codebook.js";
 import { draftShown, prepareText, type Codebook } from "./logic.js";
-import { loadDrafts, loadLabels, loadSample, loadSubset, staleReason, usableDraft, type StaleReason } from "./store.js";
+import { labelBasis, loadDrafts, loadLabels, loadSample, loadSubset, staleReason, usableDraft, type StaleReason } from "./store.js";
 
 export type LabelItemState = {
   /** 投稿を指す値。投稿のキー（Bluesky では投稿者の ID を含む）は画面に渡さず、ハッシュにする */
@@ -21,6 +21,8 @@ export type LabelItemState = {
   memo: string;
   /** 画面に出す下書き（出さない投稿には入れない） */
   draft: Record<string, string> | null;
+  /** 画面に出したときの条件。保存のときにサーバーへ返し、そのあと本文・定義・下書きが変わっていたら保存しない */
+  basis: string;
 };
 
 export type LabelView = {
@@ -56,14 +58,19 @@ function stateOf(ctx: Ctx, key: string, view: { drafts: boolean }): LabelItemSta
   const reasons = label ? [...new Set(Object.keys(cb.questions).map((q) => staleReason(label, q, item, hashes)).filter((r): r is StaleReason => r !== null))] : [];
   const keep = label ? Object.fromEntries(Object.entries(label.answers).filter(([q]) => q in cb.questions && !staleReason(label, q, item, hashes))) : {};
   const shown = draftShown({ draftsOn: view.drafts, hasUsableDraft: draft !== null, hasPreviousLabel: label !== undefined });
+  const shownDraft = shown && draft ? { draft, by: ctx.drafts?.by ?? "unknown", createdAt: ctx.drafts?.createdAt ?? "" } : null;
+  // メモだけ残して答えを消したラベルは、まだ付けていない扱い
+  const answered = label !== undefined && Object.keys(cb.questions).every((q) => label.answers[q]);
   return {
     ref: refOf(key),
     text: prepareText(item.text),
-    status: !label ? "none" : reasons.length ? "stale" : "current",
-    staleReasons: reasons,
+    status: !answered ? "none" : reasons.length ? "stale" : "current",
+    staleReasons: answered ? reasons : [],
     answers: keep,
     memo: label?.memo ?? "",
-    draft: shown && draft ? draft.answers : null,
+    // 問いの答えだけを渡す
+    draft: shownDraft ? Object.fromEntries(Object.keys(cb.questions).map((q) => [q, shownDraft.draft.answers[q]])) : null,
+    basis: labelBasis(item, hashes, shownDraft),
   };
 }
 

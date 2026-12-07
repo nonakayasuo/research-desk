@@ -77,14 +77,15 @@ export const jevQuestionsHash = (cb: Codebook) => sha(toJevQuestions(cb));
 
 /**
  * 問いごとの定義のハッシュ。問い文・選択肢と定義・自分の if_no に加えて、
- * ほかの問いの if_no でこの問いに自動で入る答え（採点の規則）も含める
+ * if_no でこの問いに自動で答えを入れる問いの定義（どの答えを入れるかを含む）も含める
  */
 export function questionHashes(cb: Codebook): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [qid, q] of Object.entries(cb.questions)) {
     const gates = Object.entries(cb.questions)
       .filter(([, g]) => g.type === "noul" && g.if_no && qid in g.if_no)
-      .map(([gid, g]) => [gid, (g as { if_no: Record<string, string> }).if_no[qid]])
+      // 元の問いの定義が変わると、自動で入る答えの意味も変わる。元の問いの定義をまるごと含める
+      .map(([gid, g]) => [gid, sha(g)])
       .sort();
     out[qid] = sha({ q, gates });
   }

@@ -1,19 +1,16 @@
 // sns:classify のコマンド。標本 → 人のラベル（画面 /sns/label）→ Jev → 採点の順に進める
 
 import fs from "node:fs";
-import path from "node:path";
 import type { Command } from "commander";
 import { DEFAULT_MODEL } from "@research-desk/jev/client";
 import type { SnsConfig } from "../config.js";
 import { datasetVersion, listDatasetIds, loadDataset } from "../store/dataset.js";
-import { CODING_FILES } from "../store/coding.js";
 import { withLock } from "../store/lock.js";
-import { codingDir } from "../store/paths.js";
 import { listCodebooks, loadCodebook } from "./codebook.js";
 import { renderClassifyReport } from "./report.js";
 import { runJev } from "./run.js";
 import { drawSample, seededRandom, shuffle } from "./sample.js";
-import { assertV2, importDrafts, loadDrafts, loadJev, loadLabels, loadSample, loadSends, refreshSampleText, saveSample, saveSubset } from "./store.js";
+import { assertV2, importDrafts, loadDrafts, loadJev, loadLabels, loadSample, loadSends, refreshSampleText, saveSample, saveSubset, writeReport } from "./store.js";
 
 const LABEL_URL = (cb: string, extra = "") => `http://127.0.0.1:8770/sns/label?codebook=${cb}${extra}`;
 
@@ -47,12 +44,13 @@ export function registerClassify(program: Command, cfg: () => SnsConfig): void {
     .action(async (id: string, opts: { n: string; seed: string; datasets?: string; lang?: string; add?: boolean }) => {
       const cb = loadCodebook(id);
       assertV2(cb.id);
-      const ids = opts.datasets ? opts.datasets.split(",").map((s) => s.trim()) : listDatasetIds().filter((d) => datasetVersion(d) === 2);
-      const datasets = ids.map((d) => {
-        if (datasetVersion(d) !== 2) throw new Error(`${d} は v2 のデータセットではありません（先に sns:migrate）`);
-        return loadDataset(d)!;
-      });
+      // データセットの読み込みから標本の保存までロックの中で行う（ロック待ちのあいだの削除の依頼を取りこぼさない）
       const sample = await withLock(() => {
+        const ids = opts.datasets ? opts.datasets.split(",").map((s) => s.trim()) : listDatasetIds().filter((d) => datasetVersion(d) === 2);
+        const datasets = ids.map((d) => {
+          if (datasetVersion(d) !== 2) throw new Error(`${d} は v2 のデータセットではありません（先に sns:migrate）`);
+          return loadDataset(d)!;
+        });
         const existing = loadSample(cb.id);
         if (existing && !opts.add) throw new Error(`標本が既にあります（${existing.items.length} 件）。足すなら --add`);
         const s = drawSample(datasets, { codebook: cb.id, n: Number(opts.n), seed: Number(opts.seed), lang: opts.lang ?? null, existing });
@@ -84,7 +82,7 @@ export function registerClassify(program: Command, cfg: () => SnsConfig): void {
       if (!apiKey) throw new Error("OPENROUTER_API_KEY がありません（.env）");
       const r = await runJev(cb, items, cfg(), { apiKey, model: opts.model });
       for (const f of r.failures) console.warn(`[classify] 失敗 ${f}`);
-      console.log(`[classify] 問い合わせ ${r.asked}・再利用 ${r.reused}・送らなかった ${r.notAllowed}・失敗 ${r.failures.length}`);
+      console.log(`[classify] 問い合わせ ${r.asked}・再利用 ${r.reused}・送らなかった ${r.notAllowed + r.notLive}・失敗 ${r.failures.length}`);
     });
 
   classify
@@ -96,22 +94,25 @@ export function registerClassify(program: Command, cfg: () => SnsConfig): void {
     .action(async (id: string, opts: { coder: string; model: string; includeV1?: boolean }) => {
       const cb = loadCodebook(id);
       assertV2(cb.id);
-      await refresh(cb.id);
-      const sample = loadSample(cb.id);
-      if (!sample) throw new Error(`標本がありません。先に bun run sns:classify sample ${cb.id}`);
-      const text = renderClassifyReport({
-        cb,
-        sample,
-        labels: loadLabels(cb.id),
-        jev: loadJev(cb.id),
-        drafts: loadDrafts(cb.id),
-        sends: loadSends(cb.id),
-        coder: opts.coder,
-        model: opts.model,
-        includeV1: opts.includeV1,
+      // 読み込みから書き出しまでロックの中で行う（そのあいだに消された投稿がレポートに残らないように）
+      const file = await withLock(() => {
+        const n = refreshSampleText(cb.id);
+        if (n) console.log(`[classify] 本文が変わった投稿 ${n} 件の標本を新しくしました`);
+        const sample = loadSample(cb.id);
+        if (!sample) throw new Error(`標本がありません。先に bun run sns:classify sample ${cb.id}`);
+        const text = renderClassifyReport({
+          cb,
+          sample,
+          labels: loadLabels(cb.id),
+          jev: loadJev(cb.id),
+          drafts: loadDrafts(cb.id),
+          sends: loadSends(cb.id),
+          coder: opts.coder,
+          model: opts.model,
+          includeV1: opts.includeV1,
+        });
+        return writeReport(cb.id, text);
       });
-      const file = path.join(codingDir(cb.id), CODING_FILES.report);
-      await withLock(() => fs.writeFileSync(file, text));
       console.log(`[classify] レポート: ${file}`);
     });
 
@@ -125,14 +126,17 @@ export function registerClassify(program: Command, cfg: () => SnsConfig): void {
     .action(async (id: string, name: string, opts: { n: string; seed: string; coder: string; draft: string }) => {
       const cb = loadCodebook(id);
       assertV2(cb.id);
-      const sample = loadSample(cb.id);
-      if (!sample) throw new Error(`標本がありません。先に bun run sns:classify sample ${cb.id}`);
-      const mine = loadLabels(cb.id).coders[opts.coder] ?? {};
-      const pool = sample.items
-        .map((i) => i.key)
-        .filter((k) => mine[k] && (opts.draft === "any" || (opts.draft === "shown") === Boolean(mine[k].draftUse)));
-      const keys = shuffle(pool, seededRandom(Number(opts.seed))).slice(0, Number(opts.n));
-      await withLock(() => saveSubset(cb.id, { name, createdAt: new Date().toISOString(), seed: Number(opts.seed), from: `${opts.coder}:${opts.draft}`, keys }));
+      const { keys, pool } = await withLock(() => {
+        const sample = loadSample(cb.id);
+        if (!sample) throw new Error(`標本がありません。先に bun run sns:classify sample ${cb.id}`);
+        const mine = loadLabels(cb.id).coders[opts.coder] ?? {};
+        const pool = sample.items
+          .map((i) => i.key)
+          .filter((k) => mine[k] && (opts.draft === "any" || (opts.draft === "shown") === Boolean(mine[k].draftUse)));
+        const keys = shuffle(pool, seededRandom(Number(opts.seed))).slice(0, Number(opts.n));
+        saveSubset(cb.id, { name, createdAt: new Date().toISOString(), seed: Number(opts.seed), from: `${opts.coder}:${opts.draft}`, keys });
+        return { keys, pool };
+      });
       console.log(`[classify] ${name}: ${keys.length} 件（元 ${pool.length} 件・種 ${opts.seed}）`);
       console.log(`[classify] 付け直し（下書きは出さない）: ${LABEL_URL(cb.id, `&coder=blind&subset=${name}`)}`);
     });

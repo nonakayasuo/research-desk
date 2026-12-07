@@ -1,9 +1,10 @@
 // 分類の作業データ（sns/coding/<コードブック ID>/）の読み書き（v2）。形式は store/coding.ts。
 // 書き込みはすべて sns/ のロックの中で行う（画面のラベル保存・CLI・削除の処理がぶつからないように）
 
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { datasetVersion, listDatasetIds, readJson, readJsonl, writeJson } from "../store/dataset.js";
+import { datasetVersion, isQuarantined, listDatasetIds, readJson, readJsonl, writeJson } from "../store/dataset.js";
 import {
   CODING_FILES,
   codingVersion,
@@ -19,6 +20,7 @@ import {
 } from "../store/coding.js";
 import { withLock } from "../store/lock.js";
 import { assertName, codingDir, datasetDir, safeSnsPath } from "../store/paths.js";
+import { isPostBuried, loadTombstones } from "../store/tombstones.js";
 import { postKey, type SnsPost } from "../types.js";
 import { questionHashes } from "./codebook.js";
 import { draftOutcome, draftShown, optionIds, PREPROCESS, type Codebook } from "./logic.js";
@@ -87,7 +89,7 @@ export function staleReason(
 export function usableDraft(drafts: CodingDrafts | null, key: string, item: Pick<CodingSampleItem, "textHash">, hashes: Record<string, string>): CodingDraft | null {
   const d = drafts?.provenance === "v1-unknown" ? undefined : (drafts?.drafts[key] as CodingDraft | undefined);
   if (!d || typeof d !== "object" || !("answers" in d)) return null;
-  if (d.textHash !== item.textHash) return null;
+  if (d.textHash !== item.textHash || d.preprocess !== PREPROCESS) return null;
   return Object.keys(hashes).every((q) => d.questionHashes?.[q] === hashes[q]) ? d : null;
 }
 
@@ -111,6 +113,55 @@ export function jevMatches(j: CodingJev, e: CodingJevEntry | undefined, want: Je
   if (!e) return false;
   const k = jevEntryKey(j, e);
   return k.model === want.model && k.questionsHash === want.questionsHash && k.textHash === want.textHash && k.preprocess === want.preprocess;
+}
+
+// ---- 外に送ってよい投稿 ----
+
+/**
+ * 標本の投稿のうち、今も v2 のデータセットにあり、隔離中でも期限切れでもなく、墓標の無いもの（ロックの中で呼ぶ）。
+ * v1 から移した隔離中の投稿・削除の依頼のあった投稿を、Jev に送らないために使う
+ */
+export function liveSampleKeys(keys: Iterable<string>, now = new Date()): Set<string> {
+  const want = new Set(keys);
+  const tomb = loadTombstones();
+  const live = new Set<string>();
+  for (const id of listDatasetIds()) {
+    if (datasetVersion(id) !== 2) continue;
+    for (const p of readJsonl<SnsPost>(path.join(datasetDir(id), "posts.jsonl"))) {
+      const k = postKey(p);
+      if (!want.has(k) || isQuarantined(p) || isPostBuried(tomb, p)) continue;
+      if (p.expiresAt && Date.parse(p.expiresAt) <= now.getTime()) continue;
+      live.add(k);
+    }
+  }
+  return live;
+}
+
+/** report.md を書く（ロックの中で呼ぶ。置き場所の外へのリンクは辿らず、書き換えは差し替えで行う） */
+export function writeReport(cb: string, text: string): string {
+  const f = safeSnsPath(file(cb, CODING_FILES.report));
+  const tmp = safeSnsPath(`${f}.tmp-${process.pid}`);
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(tmp, text);
+  fs.renameSync(tmp, f);
+  return f;
+}
+
+// ---- 画面で見たものと保存の照合 ----
+
+/**
+ * 画面に出したときの条件（本文・前処理・問いの定義・見せた下書き）を 1 つの値にしたもの。
+ * 画面はこの値を持って保存し、サーバーは保存のときに同じ値になるかを確かめる（開いたあとで本文・定義・下書きが変わったら保存しない）
+ */
+export function labelBasis(item: Pick<CodingSampleItem, "textHash">, hashes: Record<string, string>, shown: { draft: CodingDraft; by: string; createdAt: string } | null): string {
+  const v = { t: item.textHash, p: PREPROCESS, h: hashes, d: shown ? { a: shown.draft.answers, by: shown.by, at: shown.createdAt } : null };
+  return crypto.createHash("sha256").update(JSON.stringify(v)).digest("hex").slice(0, 16);
+}
+
+export class StaleViewError extends Error {
+  constructor() {
+    super("画面を開いたあとで、本文・問いの定義・下書きのどれかが変わりました。画面を読み直してから付けてください");
+  }
 }
 
 // ---- 標本の本文を新しくする ----
@@ -159,6 +210,8 @@ export type SaveLabelInput = {
   memo: string;
   /** 付けた画面。下書きを出したかは、ここと保存済みのラベル・下書きから決める（画面の申告は使わない） */
   view: { subset: string | null; drafts: boolean };
+  /** 画面に出したときの条件（labelBasis）。画面からは必ず渡す。今の条件と違えば保存しない */
+  basis?: string;
   now?: Date;
 };
 
@@ -186,9 +239,12 @@ export async function saveLabel(input: SaveLabelInput): Promise<CodingLabels> {
       delete mine[key];
     } else {
       const hashes = questionHashes(cb);
-      const draft = usableDraft(loadDrafts(cb.id), key, item, hashes);
       const drafts = loadDrafts(cb.id);
+      const draft = usableDraft(drafts, key, item, hashes);
       const shown = draftShown({ draftsOn: input.view.drafts, hasUsableDraft: draft !== null, hasPreviousLabel: prev !== undefined });
+      const by = drafts?.by ?? "unknown";
+      const createdAt = drafts?.createdAt ?? "";
+      if (input.basis !== undefined && !clear && input.basis !== labelBasis(item, hashes, shown && draft ? { draft, by, createdAt } : null)) throw new StaleViewError();
       mine[key] = {
         answers: clear ? {} : input.answers,
         ...(input.memo.trim() ? { memo: input.memo.trim() } : {}),
@@ -199,7 +255,7 @@ export async function saveLabel(input: SaveLabelInput): Promise<CodingLabels> {
         codebookVersion: cb.version,
         questionHashes: hashes,
         // 下書きを実際に見せた回だけ、承認したか直したかを残す
-        ...(shown && draft && !clear ? { draftUse: { by: drafts?.by ?? "unknown", createdAt: drafts?.createdAt ?? "", outcome: draftOutcome(draft.answers, input.answers, qids) } } : {}),
+        ...(shown && draft && !clear ? { draftUse: { by, createdAt, answers: draft.answers, outcome: draftOutcome(draft.answers, input.answers, qids) } } : {}),
         view: input.view,
       };
     }
@@ -222,12 +278,18 @@ export async function importDrafts(cb: Codebook, answersByKey: Record<string, Re
     const skipped: string[] = [];
     for (const [key, answers] of Object.entries(answersByKey)) {
       const item = byKey.get(key);
-      const ok = item && Object.entries(cb.questions).every(([qid, q]) => optionIds(q).includes(answers[qid]));
+      // すべての問いに選択肢どおりの答えがあり、問い以外のキーが無いものだけ（画面に余計なものを渡さない）
+      const ok =
+        item &&
+        answers &&
+        typeof answers === "object" &&
+        Object.keys(answers).every((k) => k in cb.questions) &&
+        Object.entries(cb.questions).every(([qid, q]) => optionIds(q).includes(answers[qid]));
       if (!item || !ok) {
         skipped.push(key);
         continue;
       }
-      drafts[key] = { answers, textHash: item.textHash, questionHashes: hashes };
+      drafts[key] = { answers: Object.fromEntries(Object.keys(cb.questions).map((q) => [q, answers[q]])), textHash: item.textHash, questionHashes: hashes, preprocess: PREPROCESS };
     }
     const out: CodingDrafts = { schemaVersion: 2, codebook: cb.id, codebookVersion: cb.version, by, createdAt: now.toISOString(), provenance: "v2", drafts };
     writeJson(file(cb.id, CODING_FILES.drafts), out);

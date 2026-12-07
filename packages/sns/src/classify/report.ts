@@ -193,7 +193,9 @@ export function renderClassifyReport(input: ReportInput): string {
   const hashes = questionHashes(cb);
   const out: string[] = [];
   const mine = labels.coders[coder] ?? {};
-  const current = sample.items.filter((i) => mine[i.key] && Object.keys(cb.questions).every((q) => !staleReason(mine[i.key], q, i, hashes, { includeV1: input.includeV1 })));
+  const current = sample.items.filter(
+    (i) => mine[i.key] && Object.keys(cb.questions).every((q) => mine[i.key].answers[q] && !staleReason(mine[i.key], q, i, hashes, { includeV1: input.includeV1 })),
+  );
   const jevNow = sample.items.filter((i) => jevMatches(jev, jev.results[i.key], jevKeyFor(cb, i, input.model)));
   const costs = jevNow.map((i) => jev.results[i.key].cost ?? 0);
 
@@ -236,11 +238,11 @@ export function renderClassifyReport(input: ReportInput): string {
   if (shownUses.length) {
     out.push("## 下書きから直した割合", "", "下書きを見せて付けたラベルのうち、人が答えを変えた割合。0% に近い問いは、確かめずに承認している可能性もある。", "");
     out.push("| 問い | 下書きを見せた | 直した | 割合 |", "| --- | ---: | ---: | ---: |");
-    const drafts = input.drafts?.drafts ?? {};
+    // 比べるのは、そのとき実際に見せた下書き（ラベルに残したもの）。今の drafts.json とは比べない
     for (const [qid, q] of Object.entries(cb.questions)) {
       const pairs = current
         .filter((i) => mine[i.key].draftUse)
-        .map((i) => ({ final: mine[i.key].answers[qid], draft: (drafts[i.key] as { answers?: Record<string, string> } | undefined)?.answers?.[qid] }))
+        .map((i) => ({ final: mine[i.key].answers[qid], draft: mine[i.key].draftUse!.answers?.[qid] }))
         .filter((x) => x.final && x.draft);
       const changed = pairs.filter((x) => x.final !== x.draft).length;
       out.push(`| ${q.label} | ${pairs.length} | ${changed} | ${pct(pairs.length ? changed / pairs.length : null)} |`);

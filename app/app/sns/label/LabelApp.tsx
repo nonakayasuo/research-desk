@@ -72,7 +72,12 @@ export function LabelApp({ initial }: { initial: LabelView }) {
     if (!item || busy.current) return;
     busy.current = true;
     try {
-      const updated = await saveLabelAction(codebook.id, coder, item.ref, next, memo, view);
+      const res = await saveLabelAction(codebook.id, coder, item.ref, next, memo, view, item.basis);
+      if (!res.ok) {
+        setError(`保存できませんでした（${res.error}）`);
+        return;
+      }
+      const updated = res.item;
       const list = items.map((i) => (i.ref === updated.ref ? updated : i));
       setItems(list);
       if (Object.keys(next).length > 0) setIndex(nextOpen(index, list));
@@ -194,6 +199,12 @@ export function LabelApp({ initial }: { initial: LabelView }) {
             <p className="mt-3 text-[1rem] leading-[1.9] break-words whitespace-pre-wrap">{item.text}</p>
           </article>
 
+          {error && (
+            <p role="alert" className="mt-3 rounded-card border border-red px-4 py-2.5 text-[0.84rem] text-red">
+              {error}
+            </p>
+          )}
+
           {fromDraft && (
             <div className="mt-4 flex flex-wrap items-center gap-3 rounded-card border border-dashed border-accent bg-surface px-4 py-3 text-[0.84rem]">
               <p className="min-w-0 flex-1">
@@ -263,7 +274,6 @@ export function LabelApp({ initial }: { initial: LabelView }) {
             <textarea value={memo} onChange={(e) => setMemo(e.target.value)} rows={2} className="mt-1 block w-full rounded-card border border-border bg-surface p-3 text-[0.86rem] font-normal outline-none focus:border-accent" />
           </label>
 
-          {error && <p className="mt-3 text-[0.84rem] text-red">{error}</p>}
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => setIndex((i) => Math.max(i - 1, 0))} className={`${PILL} border-border text-ink2 hover:border-accent`}>← 前へ</button>

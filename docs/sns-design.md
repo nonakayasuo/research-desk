@@ -51,7 +51,9 @@ app/app/graph/    d3 の描画の土台（力学レイアウト・ズーム・�
 
 - `packages/shared` の `dataPath`・`configPath`・`loadEnv`・`writeFileAtomic` を使う。移植元の `paths.ts`・`env.ts` は持ち込まない
 - ニュースは `@research-desk/news` の型と読み込みを使う（§7）
-- 依存：`graphology`・`graphology-communities-louvain`・`graphology-metrics`（MIT）。Next.js の画面には持ち込まず、サーバー側（CLI と API）に閉じる
+- 依存：`graphology`・`graphology-communities-louvain`・`graphology-metrics`（MIT）。Next.js の画面には持ち込まず、サーバー側（CLI と Server Component）に閉じる（`serverExternalPackages`。クライアントのコンポーネントは型だけを import する）
+- 画面は `packages/sns/src/view.ts` だけを読む。v1 のデータセットは、移すまでのあいだ v2 の形に読み替えてその場で分析する（書き込まない）。v1 は古い道具が管理しているので、画面では隔離にしない（墓標は効かせる）
+- 撮影用の表示（`/sns/capture/<鍵>`）は `PublicSummary` だけを受け取る。URL にデータセットの ID（アカウント起点なら `@handle` を含む）を出さないよう、ID のハッシュを鍵にする
 - 新しい package を足すときは、exports・workspace の依存・lockfile・tsconfig・テストの preload・ルートの `test`・`typecheck` を一緒に更新する
 
 ## 3. データ

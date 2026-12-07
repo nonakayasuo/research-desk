@@ -1,3 +1,4 @@
+import { articleDatasets } from "@research-desk/sns/view";
 import { NewsApp } from "./NewsApp";
 import { parseNewsTab } from "./news-view";
 import { buildNewsState } from "./state";
@@ -7,5 +8,15 @@ export const dynamic = "force-dynamic";
 
 export default async function NewsPage({ searchParams }: { searchParams: Promise<{ tab?: string; id?: string }> }) {
   const { tab, id } = await searchParams;
-  return <NewsApp initialState={buildNewsState()} initialTab={parseNewsTab(tab)} initialId={id || null} />;
+  return <NewsApp initialState={buildNewsState()} initialTab={parseNewsTab(tab)} initialId={id || null} snsDatasets={snsLinks()} />;
+}
+
+/** SNS のデータが読めなくても、ニュースの画面は出す */
+function snsLinks(): Record<string, string> {
+  try {
+    return articleDatasets();
+  } catch (e) {
+    console.warn(`[news] SNS のデータセットを読めませんでした: ${(e as Error).message}`);
+    return {};
+  }
 }

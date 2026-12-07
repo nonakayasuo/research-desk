@@ -8,27 +8,13 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { accountKey, engagementKey, postKey, type DatasetKind, type DatasetMeta, type FetchedEngagement, type FetchedPost, type Platform, type SnsEngagement, type SnsPost } from "../types.js";
+import { accountKey, postKey, type Platform, type SnsPost } from "../types.js";
 import { CODING_FILES, listCodebookDirs, type CodingDrafts, type CodingJev, type CodingLabels, type CodingSample, type CodingSubset } from "./coding.js";
-import { DERIVED_FILES, datasetVersion, listDatasetIds, readJson, readJsonl, recount, removeFile, textHash, writeJson, writeJsonl, type Dataset } from "./dataset.js";
+import { DERIVED_FILES, datasetVersion, listDatasetIds, readJson, readJsonl, removeFile, textHash, writeJson, writeJsonl } from "./dataset.js";
 import { withLock } from "./lock.js";
 import { codingDir, datasetDir, safeSnsPath } from "./paths.js";
-import { isEngagementBuried, isPostBuried, loadTombstones, withoutBuriedRefs } from "./tombstones.js";
-
-type V1Meta = {
-  id: string;
-  kind: DatasetKind;
-  label: string;
-  queries?: Partial<Record<Platform, string>>;
-  articleId?: string | null;
-  articleUrl?: string | null;
-  sourceDomain?: string | null;
-  lang?: string | null;
-  since: string;
-  until?: string | null;
-  collectedAt: string;
-};
-type V1Post = FetchedPost & { origin?: "search" | "expand" };
+import { loadTombstones } from "./tombstones.js";
+import { readV1Dataset } from "./v1.js";
 
 export type MigrateReport = {
   datasets: number;
@@ -58,55 +44,10 @@ export async function migrate(opts: { apply: boolean; now?: Date; log?: (m: stri
         if (datasetVersion(id) === 2) for (const p of readJsonl<SnsPost>(path.join(dir, "posts.jsonl"))) known.set(postKey(p), p);
         continue;
       }
-      const v1 = readJson<V1Meta>(path.join(dir, "meta.json"))!;
-      const posts: SnsPost[] = [];
-      for (const p of readJsonl<V1Post>(path.join(dir, "posts.jsonl"))) {
-        known.set(postKey(p), { text: p.text ?? "", authorId: p.authorId });
-        if (isPostBuried(tombstones, p)) {
-          report.buried++;
-          continue;
-        }
-        const { origin, ...rest } = p;
-        posts.push({
-          // 消した投稿・アカウントへの返信・引用の参照も移さない
-          ...withoutBuriedRefs({ ...rest, refs: rest.refs ?? [] }, tombstones),
-          origins: origin ? [origin] : [],
-          observations: [],
-          textHash: textHash(p.text ?? ""),
-          firstFetchedAt: null,
-          lastFetchedAt: null,
-          expiresAt: null,
-        });
-      }
-      const seen = new Set<string>();
-      const engagements: SnsEngagement[] = [];
-      for (const e of readJsonl<FetchedEngagement>(path.join(dir, "engagements.jsonl"))) {
-        if (isEngagementBuried(tombstones, e)) {
-          report.buried++;
-          continue;
-        }
-        if (seen.has(engagementKey(e))) continue;
-        seen.add(engagementKey(e));
-        engagements.push({ ...e, observations: [], firstFetchedAt: null, lastFetchedAt: null, expiresAt: null });
-      }
-      const meta: DatasetMeta = {
-        schemaVersion: 2,
-        id: v1.id,
-        kind: v1.kind,
-        label: v1.label,
-        articleId: v1.articleId ?? null,
-        articleUrl: v1.articleUrl ?? null,
-        sourceDomain: v1.sourceDomain ?? null,
-        lang: v1.lang ?? null,
-        dataRevision: 1,
-        createdAt: v1.collectedAt,
-        updatedAt: now,
-        migratedAt: now,
-        runs: [],
-        counts: {},
-        legacy: { since: v1.since, until: v1.until ?? null, collectedAt: v1.collectedAt, queries: v1.queries ?? {} },
-      };
-      meta.counts = recount({ meta, posts, engagements } as Dataset);
+      const read = readV1Dataset(id, tombstones, { quarantine: true, now })!;
+      for (const p of read.rawPosts) known.set(postKey(p), { text: p.text ?? "", authorId: p.authorId });
+      report.buried += read.buried;
+      const { posts, engagements, meta } = read.dataset;
       report.datasets++;
       report.posts += posts.length;
       report.engagements += engagements.length;

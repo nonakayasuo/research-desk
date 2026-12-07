@@ -34,7 +34,18 @@ const time = (a: NewsArticle) => (a.publishedAt ? Date.parse(a.publishedAt) || 0
  * ニュースの受信箱。論文と同じ流れ（未処理 → 採用／却下 → 読了）で捌き、
  * 並びは研究の関心に近い順（点数と、その内訳を出す）。
  */
-export function NewsApp({ initialState, initialTab, initialId }: { initialState: NewsState; initialTab: NewsTab; initialId: string | null }) {
+export function NewsApp({
+  initialState,
+  initialTab,
+  initialId,
+  snsDatasets = {},
+}: {
+  initialState: NewsState;
+  initialTab: NewsTab;
+  initialId: string | null;
+  /** 記事 ID → その記事を起点に集めた SNS のデータセット ID */
+  snsDatasets?: Record<string, string>;
+}) {
   const [articles, setArticles] = useState(initialState.articles);
   const [tab, setTab] = useState<NewsTab>(initialTab);
   const [query, setQuery] = useState("");
@@ -332,6 +343,7 @@ export function NewsApp({ initialState, initialTab, initialId }: { initialState:
               onDraft={setDraft}
               error={error}
               onAction={(action) => void runAction(selected, action)}
+              snsDatasetId={snsDatasets[selected.id] ?? null}
             />
           ) : (
             <p className="rounded-card border border-dashed border-border px-5 py-12 text-center text-[0.88rem] text-ink3">
@@ -350,7 +362,9 @@ function ArticleDetail({
   onDraft,
   error,
   onAction,
+  snsDatasetId,
 }: {
+  snsDatasetId: string | null;
   a: NewsArticle;
   draft: string;
   onDraft: (v: string) => void;
@@ -439,6 +453,11 @@ function ArticleDetail({
         <a className="font-semibold text-accent" href={a.url} target="_blank" rel="noopener noreferrer">
           記事を開く ↗
         </a>
+        {snsDatasetId ? (
+          <a className="ml-4 font-semibold text-accent" href={`/sns/${encodeURIComponent(snsDatasetId)}`}>
+            SNS の反応を見る
+          </a>
+        ) : null}
       </div>
     </article>
   );

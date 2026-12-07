@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// 論文とニュースの受信箱と、採用した論文どうしのつながりの図
+// 論文とニュースの受信箱、採用した論文どうしのつながりの図、SNS の投稿の分析
 const TABS = [
   { href: "/", label: "論文", match: (p: string) => p === "/" || p.startsWith("/card") },
   { href: "/news", label: "ニュース", match: (p: string) => p.startsWith("/news") },
   { href: "/network", label: "つながり", match: (p: string) => p.startsWith("/network") },
+  { href: "/sns", label: "SNS", match: (p: string) => p.startsWith("/sns") },
 ];
 
 export function ResearchTabs() {

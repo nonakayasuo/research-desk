@@ -12,6 +12,7 @@
     "@research-desk/news": "workspace:*",
     "@research-desk/papers": "workspace:*",
     "@research-desk/shared": "workspace:*",
+    "@research-desk/sns": "workspace:*",
     "d3": "7.9.0",
     "js-yaml": "^5.2.3",
     "next": "^15.4.0",

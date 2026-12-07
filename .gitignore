@@ -8,3 +8,4 @@ next-env.d.ts
 # 既定のデータ置き場（自分のデータは RESEARCH_DESK_DATA で別の場所を指してもよい）
 data/
 *.log
+.test-data/

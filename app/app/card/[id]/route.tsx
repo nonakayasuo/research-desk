@@ -12,7 +12,7 @@ const HEIGHT = 675;
 
 const INK = "#1a1814";
 const INK2 = "#5c574f";
-const INK3 = "#9a9488";
+const INK3 = "#6e675d"; // 画面の ink3 と同じ（地の上で 4.5:1 以上）
 const ACCENT = "#1d4f6f";
 const BORDER = "#e2ddd4";
 

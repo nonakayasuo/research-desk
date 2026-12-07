@@ -32,7 +32,7 @@ export function Segmented<T extends string>({
         <ToggleGroup.Item
           key={o.value}
           value={o.value}
-          className="min-h-9 cursor-pointer rounded-full px-3.5 text-[0.84rem] font-semibold text-ink2 outline-none transition-colors hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/40 data-[state=on]:bg-accent data-[state=on]:text-white"
+          className="min-h-9 cursor-pointer rounded-full px-3.5 text-[0.84rem] font-semibold text-ink2 outline-none transition-colors hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/40 data-[state=on]:bg-accent data-[state=on]:text-on-accent"
         >
           {o.label}
         </ToggleGroup.Item>

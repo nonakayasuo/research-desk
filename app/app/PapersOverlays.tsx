@@ -6,61 +6,6 @@ import { previewPriorityAction, saveSettingsAction } from "./actions";
 import { Button } from "./ui/button";
 import { Modal } from "./ui/dialog";
 
-export type Sheet = { title: string; lead: string; text: string };
-
-/** 壁打ちの受け渡しを出して、Claude Code に貼るためにコピーさせる */
-export function SheetModal({ sheet, onClose }: { sheet: Sheet | null; onClose: () => void }) {
-  return (
-    <Modal open={sheet !== null} onOpenChange={(o) => !o && onClose()} title={sheet?.title} description={sheet?.lead}>
-      {sheet && <SheetBody sheet={sheet} onClose={onClose} />}
-    </Modal>
-  );
-}
-
-function SheetBody({ sheet, onClose }: { sheet: Sheet; onClose: () => void }) {
-  const [copyLabel, setCopyLabel] = useState("コピー");
-  const preRef = useRef<HTMLPreElement>(null);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(sheet.text);
-      setCopyLabel("コピーしました");
-    } catch {
-      // クリップボードが使えない環境では選択状態にして手動コピーさせる
-      const pre = preRef.current;
-      const sel = window.getSelection();
-      if (pre && sel) {
-        const r = document.createRange();
-        r.selectNodeContents(pre);
-        sel.removeAllRanges();
-        sel.addRange(r);
-      }
-      setCopyLabel("選択しました。手動でコピーしてください");
-    }
-    setTimeout(() => setCopyLabel("コピー"), 1800);
-  }
-
-  return (
-    <>
-      <pre
-        ref={preRef}
-        className="mt-3.5 min-h-0 flex-1 overflow-auto rounded-card-sm border border-border bg-bg p-3.5 font-mono text-[0.78rem] leading-[1.65] break-words whitespace-pre-wrap"
-      >
-        {sheet.text}
-      </pre>
-      <div className="mt-3.5 flex gap-2.5">
-        <Button variant="primary" size="lg" className="flex-1" onClick={() => void copy()}>
-          {copyLabel}
-        </Button>
-        <Button size="lg" className="flex-1 font-bold" onClick={onClose}>
-          閉じる
-        </Button>
-      </div>
-    </>
-  );
-}
-
-/** config.yaml の収集設定。優先度下限を動かすと、その設定で何件残るかを即時に出す */
 export function SettingsPanel({
   initial,
   onSaved,

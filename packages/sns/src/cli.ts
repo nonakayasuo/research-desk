@@ -15,7 +15,7 @@ import { verify } from "./lifecycle/verify.js";
 import { accountPlan, articlePlan, keywordPlan, PlanError, type CollectPlan } from "./plan.js";
 import { datasetVersion, isQuarantined, listDatasetIds, loadDataset, readJson } from "./store/dataset.js";
 import { migrate } from "./store/migrate.js";
-import { datasetsRoot } from "./store/paths.js";
+import { codingRoot, datasetsRoot, snsRoot, stateFile, tombstonesFile } from "./store/paths.js";
 import { PLATFORMS, PLATFORM_LABEL, type Platform, type Run } from "./types.js";
 import type { Adapter } from "./adapters/types.js";
 import path from "node:path";
@@ -89,11 +89,21 @@ program
     const root = dataDir();
     try {
       execFileSync("git", ["-C", root, "rev-parse", "--show-toplevel"], { stdio: "ignore" });
-      try {
-        execFileSync("git", ["-C", root, "check-ignore", "-q", path.relative(root, path.join(datasetsRoot(), "x"))], { stdio: "ignore" });
-        console.log("git      sns/ は .gitignore 済み");
-      } catch {
-        console.warn(`git      注意: ${root} は git の管理下で、sns/ が .gitignore に入っていません。第三者の投稿を含むので sns/ を足してください`);
+      // 投稿だけでなく、分類の作業データ・墓標（投稿 ID）・保守の記録も入れない。sns/ の下をまるごと確かめる
+      const must = [path.join(datasetsRoot(), "x"), path.join(codingRoot(), "x"), tombstonesFile(), stateFile(), path.join(snsRoot(), "x")];
+      const open = must.filter((f) => {
+        try {
+          execFileSync("git", ["-C", root, "check-ignore", "-q", path.relative(root, f)], { stdio: "ignore" });
+          return false;
+        } catch {
+          return true;
+        }
+      });
+      if (open.length === 0) console.log("git      sns/ は .gitignore 済み");
+      else {
+        console.warn(
+          `git      注意: ${root} は git の管理下で、sns/ の下の ${open.map((f) => path.relative(snsRoot(), f).replace(/(^|\/)x$/, "$1*")).join("・")} が .gitignore に入っていません。第三者の投稿や投稿 ID を含むので sns/ をまるごと足してください`,
+        );
         process.exitCode = 1;
       }
     } catch {

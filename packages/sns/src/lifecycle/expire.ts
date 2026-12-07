@@ -7,7 +7,7 @@ import { codingVersion, purgeCodingKeys } from "../store/coding.js";
 import { datasetVersion, listDatasetIds, loadDataset, readJsonl, saveDataset, scrubRuns, type Dataset } from "../store/dataset.js";
 import { withLock } from "../store/lock.js";
 import { datasetDir } from "../store/paths.js";
-import { isEngagementBuried, isPostBuried, loadTombstones, type Tombstones } from "../store/tombstones.js";
+import { isEngagementBuried, isPostBuried, isPostIdBuried, loadTombstones, type Tombstones } from "../store/tombstones.js";
 import { accountKey, postKey, type Platform } from "../types.js";
 import { scrubRefs } from "./purge.js";
 
@@ -70,7 +70,7 @@ export async function expire(opts: { now?: Date } = {}): Promise<ExpireReport> {
         }
         return true;
       });
-      const runsChanged = scrubRuns(ds.meta, (platform, pid) => goneTarget.posts.has(postKey({ platform, id: pid })));
+      const runsChanged = scrubRuns(ds.meta, (platform, pid) => goneTarget.posts.has(postKey({ platform, id: pid })) || isPostIdBuried(tombstones, platform, pid));
       const changed =
         runsChanged ||
         posts.length !== ds.posts.length ||

@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import { writeFileAtomic } from "@research-desk/shared";
 import { accountKey, postKey, type Platform, type PostRef } from "../types.js";
-import { tombstonesFile } from "./paths.js";
+import { safeSnsPath, tombstonesFile } from "./paths.js";
 
 export type TombstoneReason = "deleted" | "request";
 export type Tombstone = { platform: Platform; kind: "post" | "account"; id: string; reason: TombstoneReason; at: string };
@@ -12,7 +12,7 @@ export type Tombstone = { platform: Platform; kind: "post" | "account"; id: stri
 export type Tombstones = { posts: Set<string>; accounts: Set<string> };
 
 export function readTombstoneList(): Tombstone[] {
-  const file = tombstonesFile();
+  const file = safeSnsPath(tombstonesFile());
   if (!fs.existsSync(file)) return [];
   return fs
     .readFileSync(file, "utf8")
@@ -41,7 +41,7 @@ export function addTombstones(list: Tombstone[]): number {
   });
   if (!fresh.length) return 0;
   const all = [...readTombstoneList(), ...fresh];
-  writeFileAtomic(tombstonesFile(), all.map((s) => JSON.stringify(s)).join("\n") + "\n");
+  writeFileAtomic(safeSnsPath(tombstonesFile()), all.map((s) => JSON.stringify(s)).join("\n") + "\n");
   return fresh.length;
 }
 
@@ -55,6 +55,13 @@ export function withoutBuriedRefs<T extends { platform: Platform; refs: PostRef[
     (r) => !t.posts.has(postKey({ platform: p.platform, id: r.targetId })) && !(r.targetAuthorId !== null && t.accounts.has(accountKey(p.platform, r.targetAuthorId))),
   );
   return refs.length === p.refs.length ? p : { ...p, refs };
+}
+
+/** 投稿 ID だけで、墓標に当たるかを見る（Bluesky の at:// URI は投稿者の DID を含む） */
+export function isPostIdBuried(t: Tombstones, platform: Platform, id: string): boolean {
+  if (t.posts.has(postKey({ platform, id }))) return true;
+  const did = platform === "bluesky" ? id.match(/^at:\/\/([^/]+)\//)?.[1] : undefined;
+  return did !== undefined && t.accounts.has(accountKey(platform, did));
 }
 
 export function isEngagementBuried(

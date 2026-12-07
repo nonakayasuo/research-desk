@@ -10,9 +10,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { accountKey, engagementKey, postKey, type DatasetKind, type DatasetMeta, type FetchedEngagement, type FetchedPost, type Platform, type SnsEngagement, type SnsPost } from "../types.js";
 import { CODING_FILES, listCodebookDirs, type CodingDrafts, type CodingJev, type CodingLabels, type CodingSample, type CodingSubset } from "./coding.js";
-import { DERIVED_FILES, datasetVersion, listDatasetIds, readJson, readJsonl, recount, textHash, writeJson, writeJsonl, type Dataset } from "./dataset.js";
+import { DERIVED_FILES, datasetVersion, listDatasetIds, readJson, readJsonl, recount, removeFile, textHash, writeJson, writeJsonl, type Dataset } from "./dataset.js";
 import { withLock } from "./lock.js";
-import { codingDir, datasetDir } from "./paths.js";
+import { codingDir, datasetDir, safeSnsPath } from "./paths.js";
 import { isEngagementBuried, isPostBuried, loadTombstones } from "./tombstones.js";
 
 type V1Meta = {
@@ -110,7 +110,7 @@ export async function migrate(opts: { apply: boolean; now?: Date; log?: (m: stri
       report.posts += posts.length;
       report.engagements += engagements.length;
       if (opts.apply) {
-        for (const f of DERIVED_FILES) fs.rmSync(path.join(dir, f), { force: true });
+        for (const f of DERIVED_FILES) removeFile(path.join(dir, f));
         writeJsonl(path.join(dir, "posts.jsonl"), posts);
         writeJsonl(path.join(dir, "engagements.jsonl"), engagements);
         writeJson(path.join(dir, "meta.json"), meta);
@@ -181,7 +181,7 @@ export async function migrate(opts: { apply: boolean; now?: Date; log?: (m: stri
         Object.assign(jev, { schemaVersion: 2, provenance: "v1", inputNote: "v1: 標本の本文の先頭 2,000 字を送った", results: next });
       }
 
-      const subsetsDir = path.join(dir, "subsets");
+      const subsetsDir = safeSnsPath(path.join(dir, "subsets"));
       const subsets = fs.existsSync(subsetsDir)
         ? fs
             .readdirSync(subsetsDir)
@@ -197,7 +197,7 @@ export async function migrate(opts: { apply: boolean; now?: Date; log?: (m: stri
         if (labels) writeJson(path.join(dir, CODING_FILES.labels), labels);
         if (drafts) writeJson(path.join(dir, CODING_FILES.drafts), drafts);
         if (jev) writeJson(path.join(dir, CODING_FILES.jev), jev);
-        fs.rmSync(path.join(dir, CODING_FILES.report), { force: true });
+        removeFile(path.join(dir, CODING_FILES.report));
         // 標本は最後に書く（schemaVersion: 2 が付いたら移し終わった印）
         writeJson(path.join(dir, CODING_FILES.sample), { ...sample, schemaVersion: 2, items });
       }

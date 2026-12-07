@@ -3,10 +3,9 @@
 // v1（移す前）のデータは、削除の依頼（forget）のときだけ形式を変えずに消す。確かめ（verify）や期限では触らない
 // （古い道具がまだ書いているかもしれないため。設計 §5）。
 
-import fs from "node:fs";
 import path from "node:path";
 import { codingVersion, purgeCodingKeys } from "../store/coding.js";
-import { DERIVED_FILES, datasetVersion, listDatasetIds, readJson, readJsonl, recount, scrubRuns, writeJson, writeJsonl, type Dataset } from "../store/dataset.js";
+import { DERIVED_FILES, datasetVersion, listDatasetIds, readJson, readJsonl, recount, removeFile, scrubRuns, writeJson, writeJsonl, type Dataset } from "../store/dataset.js";
 import { datasetDir } from "../store/paths.js";
 import { accountKey, postKey, type DatasetMeta, type Platform, type PostRef } from "../types.js";
 
@@ -85,7 +84,7 @@ export function purgeEverywhere(target: PurgeTarget, opts: { now?: string; inclu
     if (v2 && scrubRuns(meta as DatasetMeta, (platform, pid) => expanded.posts.has(postKey({ platform, id: pid })))) changed = true;
     if (!changed) continue;
     report.datasets++;
-    for (const f of DERIVED_FILES) fs.rmSync(path.join(dir, f), { force: true });
+    for (const f of DERIVED_FILES) removeFile(path.join(dir, f));
     writeJsonl(path.join(dir, "posts.jsonl"), keptPosts);
     writeJsonl(path.join(dir, "engagements.jsonl"), keptEngagements);
     if (v2) {

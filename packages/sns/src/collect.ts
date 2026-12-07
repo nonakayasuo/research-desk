@@ -8,7 +8,7 @@ import { errorKind, sleep } from "./http.js";
 import type { CollectPlan } from "./plan.js";
 import { datasetVersion, loadDatasetChecked, mergeFetched, saveDataset, scrubRuns, V1DatasetError, type Dataset, type FetchedBatch } from "./store/dataset.js";
 import { withLock } from "./store/lock.js";
-import { loadTombstones } from "./store/tombstones.js";
+import { isPostBuried, isPostIdBuried, loadTombstones } from "./store/tombstones.js";
 import type { DatasetMeta, FetchedEngagement, FetchedPost, Platform, PlatformRun, Run, Window } from "./types.js";
 
 export type CollectOptions = {
@@ -157,7 +157,8 @@ export async function collect(plan: CollectPlan, cfg: SnsConfig, opts: CollectOp
     });
     ds.meta.runs.push(run);
     // 通信中に消された起点の ID も記録に残さない
-    scrubRuns(ds.meta, (platform, pid) => tombstones.posts.has(`${platform}:${pid}`));
+    const buriedFetched = new Set(batch.posts.filter(({ post }) => isPostBuried(tombstones, post)).map(({ post }) => `${post.platform}:${post.id}`));
+    scrubRuns(ds.meta, (platform, pid) => buriedFetched.has(`${platform}:${pid}`) || isPostIdBuried(tombstones, platform, pid));
     // 墓標で外したもの（古い写しを戻した分）があれば、それも変更として版を上げる。初めて作るデータセットも版を 1 にする
     saveDataset(ds, { changed: merged || Boolean(loaded?.dropped) || ds.meta.dataRevision === 0, now: at });
     return ds;

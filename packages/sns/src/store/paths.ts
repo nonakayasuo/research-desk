@@ -22,13 +22,28 @@ function noLink(p: string): void {
   }
 }
 
+/**
+ * sns/ の下のファイルを読み書きする前に呼ぶ。sns/ 自身から対象まで、途中にシンボリックリンクが無いことを確かめる。
+ * sns/ の外のパスは止める
+ */
+export function safeSnsPath(p: string): string {
+  const root = path.resolve(snsRoot());
+  const abs = path.resolve(p);
+  if (abs !== root && !abs.startsWith(root + path.sep)) throw new Error(`SNS の置き場所の外は扱いません: ${p}`);
+  let cur = root;
+  noLink(cur);
+  for (const part of path.relative(root, abs).split(path.sep).filter(Boolean)) {
+    cur = path.join(cur, part);
+    noLink(cur);
+  }
+  return abs;
+}
+
 /** root の下にあること、sns/ より下にリンクが無いことを確かめてからパスを返す */
 function inside(root: string, ...parts: string[]): string {
   const p = path.resolve(root, ...parts);
   if (p !== root && !p.startsWith(root + path.sep)) throw new Error(`パスが置き場所の外を指しています: ${parts.join("/")}`);
-  noLink(root);
-  noLink(p);
-  return p;
+  return safeSnsPath(p);
 }
 
 export function assertDatasetId(id: string): void {

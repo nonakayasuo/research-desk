@@ -153,3 +153,34 @@ describe("パス", () => {
     fs.rmSync(outside, { recursive: true });
   });
 });
+
+describe("2 回目のレビュー", () => {
+  test("アカウントの墓標で取り込まなかった起点の ID も、実行の記録に残さない", async () => {
+    addTombstones([{ platform: "bluesky", kind: "account", id: "did:plc:gone", reason: "request", at: T0.toISOString() }]);
+    const seed = post("s", { authorId: "did:plc:gone", metrics: { reposts: 1, likes: 0, replies: 0, quotes: 0, views: null } });
+    const id = await save("a", [seed], T0, () => {
+      throw new HttpError(500, "x");
+    });
+    expect(JSON.stringify(readJsonFile(path.join(datasetDir(id), "meta.json")))).not.toContain(seed.id);
+  });
+
+  test("サブセットのフォルダがリンクなら、migrate は書かずに止まる。sns/ 自身がリンクでも止まる", async () => {
+    const p = post("1");
+    writeV1Dataset("kw-v1-20261101", [p]);
+    const coding = writeV1Coding("cb", [p]);
+    const outside = fs.mkdtempSync(path.join(snsRoot(), "..", "outside-"));
+    fs.writeFileSync(path.join(outside, "blind.json"), JSON.stringify({ name: "blind", keys: ["x"] }));
+    fs.rmSync(path.join(coding, "subsets"), { recursive: true });
+    fs.symlinkSync(outside, path.join(coding, "subsets"));
+    await expect(migrate({ apply: true, now: T0 })).rejects.toThrow("シンボリックリンク");
+    expect(readJsonFile<{ keys: string[] }>(path.join(outside, "blind.json")).keys).toEqual(["x"]);
+
+    resetSns();
+    const real = fs.mkdtempSync(path.join(snsRoot(), "..", "real-sns-"));
+    fs.symlinkSync(real, snsRoot());
+    await expect(expire({ now: T0 })).rejects.toThrow("シンボリックリンク");
+    fs.unlinkSync(snsRoot());
+    fs.rmSync(real, { recursive: true });
+    fs.rmSync(outside, { recursive: true });
+  });
+});

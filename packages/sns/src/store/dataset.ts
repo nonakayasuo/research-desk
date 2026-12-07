@@ -20,8 +20,8 @@ import {
   type SnsEngagement,
   type SnsPost,
 } from "../types.js";
-import { datasetDir, datasetsRoot } from "./paths.js";
-import { isEngagementBuried, isPostBuried, loadTombstones, withoutBuriedRefs, type Tombstones } from "./tombstones.js";
+import { datasetDir, datasetsRoot, safeSnsPath } from "./paths.js";
+import { isEngagementBuried, isPostBuried, isPostIdBuried, loadTombstones, withoutBuriedRefs, type Tombstones } from "./tombstones.js";
 
 export type Dataset = { meta: DatasetMeta; posts: SnsPost[]; engagements: SnsEngagement[] };
 
@@ -42,6 +42,7 @@ export function textHash(text: string): string {
 }
 
 export function readJsonl<T>(file: string): T[] {
+  safeSnsPath(file);
   if (!fs.existsSync(file)) return [];
   return fs
     .readFileSync(file, "utf8")
@@ -51,14 +52,17 @@ export function readJsonl<T>(file: string): T[] {
 }
 
 export function writeJsonl(file: string, rows: unknown[]): void {
+  safeSnsPath(file);
   writeFileAtomic(file, rows.map((r) => JSON.stringify(r)).join("\n") + (rows.length ? "\n" : ""));
 }
 
 export function readJson<T>(file: string): T | null {
+  safeSnsPath(file);
   return fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as T) : null;
 }
 
 export function writeJson(file: string, data: unknown): void {
+  safeSnsPath(file);
   writeFileAtomic(file, `${JSON.stringify(data, null, 2)}\n`);
 }
 
@@ -76,6 +80,11 @@ export function listDatasetIds(): string[] {
       }
     })
     .sort();
+}
+
+/** sns/ の下のファイルを消す（リンクを通さない） */
+export function removeFile(file: string): void {
+  fs.rmSync(safeSnsPath(file), { force: true });
 }
 
 /** 1 = 移植元の形式、2 = この形式、null = 無い */
@@ -114,7 +123,7 @@ export function loadDatasetChecked(id: string, tombstones: Tombstones = loadTomb
   const engagements = rawEngagements.filter((e) => !isEngagementBuried(tombstones, e));
   if (posts.length !== rawPosts.length || engagements.length !== rawEngagements.length) dropped = true;
   const dataset = { meta, posts, engagements };
-  if (scrubRuns(meta, (platform, pid) => tombstones.posts.has(postKey({ platform, id: pid })))) dropped = true;
+  if (scrubRuns(meta, (platform, pid) => isPostIdBuried(tombstones, platform, pid))) dropped = true;
   return { dataset, dropped };
 }
 
@@ -148,7 +157,7 @@ export function saveDataset(ds: Dataset, opts: { changed: boolean; now?: string 
   const now = opts.now ?? new Date().toISOString();
   if (opts.changed) {
     ds.meta.dataRevision += 1;
-    for (const f of DERIVED_FILES) fs.rmSync(path.join(dir, f), { force: true });
+    for (const f of DERIVED_FILES) removeFile(path.join(dir, f));
   }
   ds.meta.updatedAt = now;
   ds.meta.counts = recount(ds);

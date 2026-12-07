@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { sleep } from "../http.js";
-import { snsRoot } from "./paths.js";
+import { safeSnsPath, snsRoot } from "./paths.js";
 
 /** いまロックの中で動いているか（本当に入れ子の呼び出しだけを見分ける） */
 const inside = new AsyncLocalStorage<string>();
@@ -36,6 +36,7 @@ function readOwner(): Owner | null {
 
 function tryAcquire(token: string): boolean {
   const dir = lockDir();
+  safeSnsPath(dir);
   fs.mkdirSync(path.dirname(dir), { recursive: true });
   try {
     fs.mkdirSync(dir);

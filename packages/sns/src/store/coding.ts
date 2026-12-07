@@ -12,8 +12,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Platform } from "../types.js";
-import { readJson, writeJson } from "./dataset.js";
-import { codingDir, codingRoot } from "./paths.js";
+import { readJson, removeFile, writeJson } from "./dataset.js";
+import { codingDir, codingRoot, safeSnsPath } from "./paths.js";
 
 /** 来歴：v1-unknown は移植元から移したラベルで、コードブックの版も前処理も分からない（採点に使わない） */
 export type Provenance = "v2" | "v1-unknown";
@@ -70,7 +70,7 @@ export type CodingSubset = { name: string; createdAt: string; seed: number; from
 export const CODING_FILES = { sample: "sample.json", labels: "labels.json", drafts: "drafts.json", jev: "jev.json", report: "report.md" } as const;
 
 export function listCodebookDirs(): string[] {
-  const root = codingRoot();
+  const root = safeSnsPath(codingRoot());
   if (!fs.existsSync(root)) return [];
   return fs
     .readdirSync(root, { withFileTypes: true })
@@ -152,7 +152,7 @@ export function purgeCodingKeys(drop: (key: string, authorId: string | null) => 
       removed += n;
     }
 
-    const subsetsDir = path.join(dir, "subsets");
+    const subsetsDir = safeSnsPath(path.join(dir, "subsets"));
     if (fs.existsSync(subsetsDir)) {
       for (const f of fs.readdirSync(subsetsDir).filter((f) => f.endsWith(".json"))) {
         const file = path.join(subsetsDir, f);
@@ -166,7 +166,7 @@ export function purgeCodingKeys(drop: (key: string, authorId: string | null) => 
       }
     }
 
-    if (removed) fs.rmSync(path.join(dir, CODING_FILES.report), { force: true });
+    if (removed) removeFile(path.join(dir, CODING_FILES.report));
     total += removed;
   }
   return total;

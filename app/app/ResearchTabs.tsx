@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// 論文とニュースの2つの画面。どちらも同じ受信箱の作り
+// 論文とニュースの受信箱と、採用した論文どうしのつながりの図
 const TABS = [
   { href: "/", label: "論文", match: (p: string) => p === "/" || p.startsWith("/card") },
   { href: "/news", label: "ニュース", match: (p: string) => p.startsWith("/news") },
+  { href: "/network", label: "つながり", match: (p: string) => p.startsWith("/network") },
 ];
 
 export function ResearchTabs() {

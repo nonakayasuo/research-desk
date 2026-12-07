@@ -79,8 +79,17 @@ const COUNTRY: Record<string, string> = {
   SG: "シンガポール", TR: "トルコ", TW: "台湾", US: "米国", ZA: "南アフリカ",
 };
 
+/** 表に無い国は Intl の日本語名で補う */
+const REGION = typeof Intl !== "undefined" && "DisplayNames" in Intl ? new Intl.DisplayNames(["ja"], { type: "region" }) : null;
+const regionName = (c: string) => {
+  try {
+    return REGION?.of(c) ?? c;
+  } catch {
+    return c;
+  }
+};
 export const countryNames = (codes: string[] | null) =>
-  (codes || []).map((c) => COUNTRY[c] || c).join("・");
+  (codes || []).map((c) => COUNTRY[c] || regionName(c)).join("・");
 
 /**
  * 品質フラグは内部の識別子なので、そのまま出さず日本語にする。

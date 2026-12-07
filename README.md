@@ -71,7 +71,7 @@ $RESEARCH_DESK_DATA/
 | `bun run papers:network` | 「採用」「読了」の論文の引用・共著・所属を OpenAlex から引き、「つながり」の図（`/network`）のデータを作る（`candidates` の最後にも自動で走る。`--refresh` で取り置きを捨てて引き直す） |
 | `bun run news:collect` / `news:rank` | ニュースを集める／点数だけ付け直す |
 | `bun run candidates` | 👍 の取り込み → 収集 → Discord に送信 → 手元の未処理を外す（週 1 回。`--dry-run`・`--force`・`--no-collect`・`--clear`） |
-| `bun run schedule:install` | `candidates` を毎週月曜 7:30 に動かす（macOS の launchd。`schedule:uninstall` で外す） |
+| `bun run schedule:install` | `candidates` を毎週日曜 7:30 に動かす（macOS の launchd。曜日は `-- --weekday 1` のように 0=日〜6=土 で変える。`schedule:uninstall` で外す） |
 | `bun run test` / `bun run typecheck` | テストと型チェック |
 
 ## 構成
@@ -90,3 +90,7 @@ $RESEARCH_DESK_DATA/
 
 - ニュースは見出し・リンク・媒体・日時・短い抜粋だけを保存し、本文は取得も保存もしません。Google ニュースの RSS は個人のフィードリーダー用途に限られるので、集めたものを公開・再配布しないでください。
 - 画面はローカルで使う前提です。認証はありません。
+
+## ライセンス
+
+[MIT](./LICENSE)

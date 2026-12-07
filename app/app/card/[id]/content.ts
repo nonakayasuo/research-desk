@@ -1,6 +1,6 @@
 import type { PaperView } from "@research-desk/papers/store/inbox";
 import type { VenueTier } from "@research-desk/papers/validate/venue-tier";
-import { CATEGORY_LABEL } from "../../paper-view";
+import { loadCategoryInfo } from "../../categories";
 
 export type CardLang = "ja" | "en";
 
@@ -19,16 +19,6 @@ export type CardContent = {
   metrics: { label: string; value: string }[];
   footerLeft: string;
   footerRight: string;
-};
-
-const CATEGORY_EN: Record<string, string> = {
-  citation: "Citation & methods",
-  "ai-journalism": "Journalism & AI",
-  "climate-media": "Climate & media",
-  "climate-misinformation": "Climate misinformation",
-  "css-misinformation": "CSS & information",
-  misinformation: "Fake news & disasters",
-  comparative: "Comparative & social media",
 };
 
 const TIER_EN: Record<VenueTier, string> = {
@@ -110,7 +100,7 @@ export function cardContent(p: PaperView, lang: CardLang): CardContent {
     return {
       lang,
       eyebrow: "論文サマリー",
-      category: CATEGORY_LABEL[p.category] ?? p.category,
+      category: loadCategoryInfo("ja").labels[p.category] ?? p.category,
       tier: p.venueVerdict.tier,
       tierLabel: p.venueVerdict.label,
       year,
@@ -136,7 +126,7 @@ export function cardContent(p: PaperView, lang: CardLang): CardContent {
   return {
     lang,
     eyebrow: "PAPER AT A GLANCE",
-    category: CATEGORY_EN[p.category] ?? p.category,
+    category: loadCategoryInfo("en").labels[p.category] ?? p.category,
     tier: p.venueVerdict.tier,
     tierLabel: companion ? "Peer-reviewed (companion track)" : TIER_EN[p.venueVerdict.tier],
     year,

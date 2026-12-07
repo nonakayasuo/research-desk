@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { NewsArticle } from "@research-desk/news/types";
 import { actionsFor, type PaperAction } from "../PaperDetail";
-import { BADGE, CATEGORY_LABEL, STATUS_LABEL } from "../paper-view";
+import { useCategoryLabel } from "../CategoryLabels";
+import { BADGE, STATUS_LABEL } from "../paper-view";
 import { getNewsStateAction, updateArticleAction } from "./actions";
 import { NEWS_TABS, type NewsTab } from "./news-view";
 import type { NewsState } from "./state";
@@ -356,6 +357,7 @@ function ArticleDetail({
   error: string | null;
   onAction: (action: PaperAction) => void;
 }) {
+  const catLabel = useCategoryLabel();
   const status = STATUS_LABEL[a.status];
   const viaGoogleOnly = a.googleUrl !== null && a.url === a.googleUrl;
 
@@ -363,7 +365,7 @@ function ArticleDetail({
     <article className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
       <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
         <span className={`${BADGE} ${status.cls}`}>{status.label}</span>
-        <span className={`${BADGE} bg-bg text-ink2`}>{CATEGORY_LABEL[a.category] ?? a.category}</span>
+        <span className={`${BADGE} bg-bg text-ink2`}>{catLabel(a.category)}</span>
         <span className={`${BADGE} bg-bg text-ink2`}>{a.lang === "ja" ? "日本語" : "英語"}</span>
       </div>
       <h2 className="font-serif text-[1.3rem] leading-snug font-bold tracking-[-0.01em]">

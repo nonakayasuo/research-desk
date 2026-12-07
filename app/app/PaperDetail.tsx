@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import type { PaperStatus } from "@research-desk/papers/types";
 import type { PaperView } from "@research-desk/papers/store/inbox";
 import { PaperCardButton } from "./PaperCardButton";
-import { BADGE, CATEGORY_LABEL, FLAG_INFO, STATUS_LABEL, TIER_CLS, countryNames } from "./paper-view";
+import { useCategoryLabel } from "./CategoryLabels";
+import { BADGE, FLAG_INFO, STATUS_LABEL, TIER_CLS, countryNames } from "./paper-view";
 
 export type PaperAction = {
   /** キーボードショートカット。無いものはボタンだけ */
@@ -67,6 +68,7 @@ export function PaperDetail({
   onAction: (a: PaperAction) => void;
   error: string | null;
 }) {
+  const catLabel = useCategoryLabel();
   const status = STATUS_LABEL[p.status];
   const abstract = (p.abstract || "").trim();
   const abstractJa = (p.abstractJa || "").trim();
@@ -79,7 +81,7 @@ export function PaperDetail({
     <article className="rounded-card border border-border bg-surface p-5 shadow-card sm:p-6">
       <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
         <span className={`${BADGE} ${status.cls}`}>{status.label}</span>
-        <span className={`${BADGE} bg-bg text-ink2`}>{CATEGORY_LABEL[p.category] ?? p.category}</span>
+        <span className={`${BADGE} bg-bg text-ink2`}>{catLabel(p.category)}</span>
         {p.recommended && <span className={`${BADGE} bg-[#e8f5e9] text-[#2e6b3e]`}>おすすめ</span>}
         <span className="ml-auto">
           <PaperCardButton paperId={p.id} />

@@ -35,9 +35,11 @@ function parseArxivEntries(xml: string): string[] {
 export async function fetchArxiv(
   keyword: string,
   category: string,
-  opts: { maxResults: number },
+  opts: { maxResults: number; categories?: string[] },
 ): Promise<Paper[]> {
-  const searchQuery = `(cat:cs.SI OR cat:cs.CY OR cat:physics.soc-ph) AND all:${keyword.split(" ").join("+")}`;
+  // 分野は papers.yaml の sources.arxiv.categories。無ければ全分野から探す
+  const cats = opts.categories?.length ? `(${opts.categories.map((c) => `cat:${c}`).join(" OR ")}) AND ` : "";
+  const searchQuery = `${cats}all:${keyword.split(" ").join("+")}`;
   const params = new URLSearchParams({
     search_query: searchQuery,
     sortBy: "submittedDate",

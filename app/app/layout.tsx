@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { DM_Sans, Source_Serif_4 } from "next/font/google";
+import { CategoryLabelsProvider } from "./CategoryLabels";
+import { loadCategoryInfo } from "./categories";
 import { ResearchTabs } from "./ResearchTabs";
 import "./globals.css";
 
@@ -17,6 +19,9 @@ const sourceSerif = Source_Serif_4({
   display: "swap",
 });
 
+// 分類名（papers.yaml）の変更を再起動なしで反映するため毎リクエスト読む
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "research desk",
 };
@@ -27,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <div className="theme-papers min-h-screen bg-bg text-ink">
           <ResearchTabs />
-          {children}
+          <CategoryLabelsProvider value={loadCategoryInfo()}>{children}</CategoryLabelsProvider>
         </div>
       </body>
     </html>

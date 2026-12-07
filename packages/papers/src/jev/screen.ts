@@ -10,7 +10,7 @@ import { PAPERS_DIR } from "../paths.js";
 import type { Paper } from "../types.js";
 import { loadRejected, type RejectedPaper } from "../store/rejected.js";
 import { DEFAULT_MODEL, decide, loadRootEnv, type JevResponse } from "./client.js";
-import { QUESTIONS, buildState, loadLabelOverrides, questionsHash, renderCoverageSection } from "./compare.js";
+import { jevQuestions, buildState, loadLabelOverrides, questionsHash, renderCoverageSection } from "./compare.js";
 import { binaryMetrics, rocAuc } from "./metrics.js";
 
 export const JEV_SCREEN_JSON = path.join(PAPERS_DIR, "jev-screen.json");
@@ -113,9 +113,10 @@ export async function runJevScreen(opts: ScreenOptions = {}): Promise<void> {
   const rows: ScreenRow[] = sample.map((paper) => ({ paper, label: overrides[paper.id] ?? null, jev: null }));
   console.log(`[jev-screen] 標本 ${rows.length} 件（人手ラベル ${rows.filter((r) => r.label !== null).length} 件）  model=${model}`);
 
+  const questions = jevQuestions();
   if (opts.dryRun) {
     console.log("[jev-screen] --dry-run: 1 件目の送信内容（API は呼ばない）");
-    console.log(JSON.stringify({ model, state: buildState(rows[0].paper as unknown as Paper), questions: QUESTIONS }, null, 2));
+    console.log(JSON.stringify({ model, state: buildState(rows[0].paper as unknown as Paper), questions }, null, 2));
     return;
   }
 
@@ -123,7 +124,7 @@ export async function runJevScreen(opts: ScreenOptions = {}): Promise<void> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) throw new Error("OPENROUTER_API_KEY がありません。リポジトリ直下の .env か環境変数に設定してください（https://openrouter.ai/keys）");
 
-  const store = readStore(model, questionsHash(), opts.fresh ?? false);
+  const store = readStore(model, questionsHash(questions), opts.fresh ?? false);
   const todo = rows.filter((r) => !store.results[r.paper.id]);
   console.log(`[jev-screen] 取り置き ${rows.length - todo.length} 件を再利用、${todo.length} 件を問い合わせ`);
 
@@ -131,7 +132,7 @@ export async function runJevScreen(opts: ScreenOptions = {}): Promise<void> {
   const failures: string[] = [];
   await mapLimit(todo, opts.concurrency ?? 4, async (r) => {
     try {
-      const { response, ms } = await decide(buildState(r.paper as unknown as Paper), QUESTIONS, { apiKey, model });
+      const { response, ms } = await decide(buildState(r.paper as unknown as Paper), questions, { apiKey, model });
       store.results[r.paper.id] = { answers: response.answers, ms: Math.round(ms), cost: response.usage?.cost ?? null };
     } catch (e) {
       failures.push(`${r.paper.id}: ${(e as Error).message}`);

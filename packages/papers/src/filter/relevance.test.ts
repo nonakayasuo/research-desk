@@ -170,9 +170,26 @@ describe("既存カテゴリを壊していない", () => {
     expect(r.score).toBe(3);
   });
 
-  test("未知のカテゴリは従来通り落ちる", () => {
+  test("規則の無いカテゴリは検索語そのものを絞り込みとみなして通す（2026-12 から。以前は落としていた）", () => {
     const r = scoreRelevance("unknown-category", "Psychic numbing and climate change", null, MIN);
-    expect(r.score).toBe(1);
-    expect(r.passed).toBe(false);
+    expect(r).toEqual({ score: MIN, passed: true });
+  });
+});
+
+describe("設定で書く判定（categories.<id>.relevance）", () => {
+  test("規則の無い独自の分類は、検索語に当たったものを全部通す", () => {
+    const r = scoreRelevance("oncology", "Checkpoint inhibitors in melanoma", null, MIN);
+    expect(r.passed).toBe(true);
+  });
+  test("groups は当たったグループの数が点数。min_groups 以上で通す", () => {
+    const rule = { groups: [["cancer", "tumor"], ["immunotherapy", "checkpoint"]] };
+    expect(scoreRelevance("oncology", "Tumor response to checkpoint blockade", null, MIN, rule)).toEqual({ score: 2, passed: true });
+    expect(scoreRelevance("oncology", "Tumor growth in mice", null, MIN, rule)).toEqual({ score: 1, passed: false });
+    expect(scoreRelevance("oncology", "Tumor growth in mice", null, MIN, { ...rule, min_groups: 1 }).passed).toBe(true);
+  });
+  test("preset は名前でプリセットを使う。無い名前は分かるように失敗する", () => {
+    const r = scoreRelevance("x", "Climate misinformation on social media", null, MIN, { preset: "climate-misinformation" });
+    expect(r.passed).toBe(true);
+    expect(() => scoreRelevance("x", "t", null, MIN, { preset: "nope" })).toThrow("nope");
   });
 });

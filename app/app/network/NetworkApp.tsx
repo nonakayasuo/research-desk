@@ -3,7 +3,8 @@
 import * as d3 from "d3";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { NetworkFile, NetworkLink } from "@research-desk/papers/network/graph";
-import { CATEGORY_LABEL, countryNames } from "../paper-view";
+import { useCategoryLabel, useCategoryOrder } from "../CategoryLabels";
+import { countryNames } from "../paper-view";
 import "./network.css";
 
 type Kind = "p" | "i" | "r";
@@ -29,15 +30,16 @@ const VIEWS: { v: View; label: string; types: Kind[]; kinds: NetworkLink["k"][] 
 ];
 const MAX_HUES = 7;
 const R = (n: Node) => (n.t === "p" ? Math.min(5 + Math.sqrt(n.cited || 0) * 0.45, 20) : n.t === "i" ? 3.5 + (n.n ?? 1) * 2 : 3 + (n.n ?? 1) * 1.4);
-const catLabel = (c: string) => CATEGORY_LABEL[c] ?? c;
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("ja-JP", { year: "numeric", month: "long", day: "numeric" });
 
 export function NetworkApp({ data }: { data: NetworkFile }) {
+  const catLabel = useCategoryLabel();
+  const catOrder = useCategoryOrder();
   // 分類の色は出てくる順に固定で割り当てる（絞り込んでも塗り直さない）。8 つ目以降は灰色
   const cats = useMemo(() => {
-    const order = [...Object.keys(CATEGORY_LABEL), ...data.papers.map((p) => p.category)];
+    const order = [...catOrder, ...data.papers.map((p) => p.category)];
     return [...new Set(order)].filter((c) => data.papers.some((p) => p.category === c));
-  }, [data]);
+  }, [data, catOrder]);
   const colorOf = useMemo(() => {
     const m = new Map(cats.map((c, i) => [c, i < MAX_HUES ? `var(--c${i})` : "var(--cx)"]));
     return (c: string) => m.get(c) ?? "var(--cx)";

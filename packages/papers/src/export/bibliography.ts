@@ -1,24 +1,14 @@
+import { loadConfig } from "../config.js";
 import type { Paper } from "../types.js";
 
-const CATEGORY_LABELS: Record<string, string> = {
-  citation: "引用・手法",
-  "ai-journalism": "ジャーナリズム・AI",
-  "climate-media": "気候変動・メディア",
-  "climate-misinformation": "気候×偽情報",
-  "css-misinformation": "計算社会科学×情報",
-  misinformation: "フェイクニュース・災害・情報",
-  comparative: "社会調査・比較（SNS・言語）",
-};
-
-const CATEGORY_ORDER = [
-  "citation",
-  "ai-journalism",
-  "climate-media",
-  "climate-misinformation",
-  "css-misinformation",
-  "misinformation",
-  "comparative",
-];
+/** 分類の表示名と並び順は papers.yaml の categories（書いた順）から取る */
+function categoryInfo(): { labels: Record<string, string>; order: string[] } {
+  const cats = loadConfig().categories ?? {};
+  return {
+    labels: Object.fromEntries(Object.entries(cats).map(([id, c]) => [id, c.label ?? id])),
+    order: Object.keys(cats),
+  };
+}
 
 function formatPaperSection(p: Paper): string {
   const lines: string[] = [];
@@ -111,15 +101,16 @@ export function generateBibliography(papers: Paper[]): string {
     lines.push("");
   }
 
+  const { labels, order } = categoryInfo();
   const categories = [
-    ...CATEGORY_ORDER.filter((c) => grouped.has(c)),
-    ...[...grouped.keys()].filter((c) => !CATEGORY_ORDER.includes(c)),
+    ...order.filter((c) => grouped.has(c)),
+    ...[...grouped.keys()].filter((c) => !order.includes(c)),
   ];
 
   for (const cat of categories) {
     const items = grouped.get(cat) ?? [];
     items.sort((a, b) => (b.priorityScore ?? 0) - (a.priorityScore ?? 0));
-    const label = CATEGORY_LABELS[cat] ?? cat;
+    const label = labels[cat] ?? cat;
     lines.push(`## ${label}`);
     lines.push("");
 

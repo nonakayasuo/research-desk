@@ -276,7 +276,7 @@ async function main() {
     return;
   }
 
-  // 週 1 回。月曜の朝に失敗したときのため昼・夕方にも起動するが、送れていれば何もしない
+  // 週 1 回。朝に失敗したときのため昼・夕方にも起動するが、送れていれば何もしない
   if (!args.has("--force") && posted.lastRun && Date.parse(date) - Date.parse(posted.lastRun) < cfg.min_days_between_runs * 86400_000) {
     console.log(`${date} 今週は ${posted.lastRun} に送り済み`);
     return;

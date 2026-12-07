@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev -p 8770",
+    "dev": "next dev -p 8770 --hostname 127.0.0.1",
     "build": "next build",
-    "start": "next start -p 8770",
+    "start": "next start -p 8770 --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

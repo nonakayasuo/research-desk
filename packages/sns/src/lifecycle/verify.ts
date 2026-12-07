@@ -4,7 +4,7 @@
 
 import type { Adapter } from "../adapters/types.js";
 import { expiryFrom, type SnsConfig } from "../config.js";
-import { datasetVersion, listDatasetIds, loadDataset, readJson, refreshPost, saveDataset, writeJson } from "../store/dataset.js";
+import { datasetVersion, listDatasetIds, loadDataset, loadDatasetChecked, readJson, refreshPost, saveDataset, writeJson } from "../store/dataset.js";
 import { withLock } from "../store/lock.js";
 import { stateFile } from "../store/paths.js";
 import { addTombstones, loadTombstones, withoutBuriedRefs } from "../store/tombstones.js";
@@ -109,7 +109,8 @@ export async function verify(
     const at = clock().toISOString();
     if (missing.length) {
       addTombstones(missing.map((m) => ({ ...m, kind: "post" as const, reason: "deleted" as const, at })));
-      const r = purgeEverywhere({ posts: new Set(missing.map(postKey)), accounts: new Set() }, at);
+      // v1 のデータは触らない（古い道具がまだ書いているかもしれない。v1 から消すのは削除の依頼だけ）
+      const r = purgeEverywhere({ posts: new Set(missing.map(postKey)), accounts: new Set() }, { now: at, includeV1: false });
       log(`[verify] 消えていた投稿 ${missing.length} 件を消しました（データセット ${r.datasets}・分類のデータ ${r.coding} 件）`);
     }
     if (found.length) {
@@ -117,8 +118,8 @@ export async function verify(
       const tombstones = loadTombstones();
       for (const id of listDatasetIds()) {
         if (datasetVersion(id) !== 2) continue;
-        const ds = loadDataset(id, tombstones)!;
-        let changed = false;
+        const { dataset: ds, dropped } = loadDatasetChecked(id, tombstones)!;
+        let changed = dropped;
         ds.posts = ds.posts.map((p) => {
           const f = byKey.get(postKey(p));
           if (!f) return p;

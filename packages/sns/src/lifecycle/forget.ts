@@ -27,12 +27,21 @@ export async function forget(targets: string[], now = new Date()): Promise<Purge
   return withLock(() => {
     // 墓標を先に書く（途中で止まっても、次の収集で取り込まず、次の保守で消し直せる）
     addTombstones(parsed.map((t): Tombstone => ({ ...t, reason: "request", at })));
-    return purgeEverywhere(
+    const report = purgeEverywhere(
       {
         posts: new Set(parsed.filter((t) => t.kind === "post").map((t) => postKey(t))),
         accounts: new Set(parsed.filter((t) => t.kind === "account").map((t) => accountKey(t.platform, t.id))),
       },
-      at,
+      // 削除の依頼は、移す前の v1 のデータからも消す（24 時間以内の対応のため）
+      { now: at, includeV1: true },
     );
+    // アカウント単位で消えた投稿も、投稿の墓標に残す（参照の相手が分からない投稿を、あとで取り直したときにも外せるように）
+    addTombstones(
+      report.removedPostKeys.map((k): Tombstone => {
+        const i = k.indexOf(":");
+        return { platform: k.slice(0, i) as Platform, kind: "post", id: k.slice(i + 1), reason: "request", at };
+      }),
+    );
+    return report;
   });
 }

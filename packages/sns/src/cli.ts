@@ -160,6 +160,11 @@ program
     for (const r of reports) {
       console.log(`[verify] ${r.platform}（${r.scope}）: ${r.checked} 件 → 見つかった ${r.found}・消えていた ${r.deleted}・確かめられず ${r.unknown}${r.note ? `（${r.note}）` : ""}`);
     }
+    if (!opts.dryRun) {
+      // 設計 §5：verify の最後にも期限の処理を走らせる
+      const e = await expire();
+      console.log(`[expire] 投稿 ${e.posts}・反応 ${e.engagements}・墓標 ${e.buried}・分類のデータ ${e.coding}`);
+    }
     if (reports.some((r) => r.unknown > 0)) process.exitCode = 1;
   });
 

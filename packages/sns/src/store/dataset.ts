@@ -16,6 +16,7 @@ import {
   type FetchedEngagement,
   type FetchedPost,
   type Observation,
+  type Platform,
   type SnsEngagement,
   type SnsPost,
 } from "../types.js";
@@ -89,17 +90,48 @@ export function datasetVersion(id: string): 1 | 2 | null {
  * （古い写しを戻してしまっても、消したものが分析や画面に出ないように）
  */
 export function loadDataset(id: string, tombstones: Tombstones = loadTombstones()): Dataset | null {
+  return loadDatasetChecked(id, tombstones)?.dataset ?? null;
+}
+
+/**
+ * 読み込んで、墓標で外したものがあったかも返す。外したものがあれば、保存のときに版を上げて古い派生物を消す
+ */
+export function loadDatasetChecked(id: string, tombstones: Tombstones = loadTombstones()): { dataset: Dataset; dropped: boolean } | null {
   const dir = datasetDir(id);
   const meta = readJson<DatasetMeta>(path.join(dir, "meta.json"));
   if (!meta) return null;
   if (meta.schemaVersion !== 2) throw new V1DatasetError(id);
-  return {
-    meta,
-    posts: readJsonl<SnsPost>(path.join(dir, "posts.jsonl"))
-      .filter((p) => !isPostBuried(tombstones, p))
-      .map((p) => withoutBuriedRefs(p, tombstones)),
-    engagements: readJsonl<SnsEngagement>(path.join(dir, "engagements.jsonl")).filter((e) => !isEngagementBuried(tombstones, e)),
-  };
+  const rawPosts = readJsonl<SnsPost>(path.join(dir, "posts.jsonl"));
+  const rawEngagements = readJsonl<SnsEngagement>(path.join(dir, "engagements.jsonl"));
+  let dropped = false;
+  const posts = rawPosts
+    .filter((p) => !isPostBuried(tombstones, p))
+    .map((p) => {
+      const s = withoutBuriedRefs(p, tombstones);
+      if (s !== p) dropped = true;
+      return s;
+    });
+  const engagements = rawEngagements.filter((e) => !isEngagementBuried(tombstones, e));
+  if (posts.length !== rawPosts.length || engagements.length !== rawEngagements.length) dropped = true;
+  const dataset = { meta, posts, engagements };
+  if (scrubRuns(meta, (platform, pid) => tombstones.posts.has(postKey({ platform, id: pid })))) dropped = true;
+  return { dataset, dropped };
+}
+
+/** 実行の記録（展開に失敗した起点）から、消した投稿の ID を外す。返り値: 変えたか */
+export function scrubRuns(meta: DatasetMeta, gone: (platform: Platform, id: string) => boolean): boolean {
+  let changed = false;
+  for (const run of meta.runs ?? []) {
+    for (const [platform, pr] of Object.entries(run.platforms)) {
+      if (!pr?.failedExpansions?.length) continue;
+      const keep = pr.failedExpansions.filter((id) => !gone(platform as Platform, id));
+      if (keep.length !== pr.failedExpansions.length) {
+        pr.failedExpansions = keep;
+        changed = true;
+      }
+    }
+  }
+  return changed;
 }
 
 export function recount(ds: Dataset): DatasetMeta["counts"] {

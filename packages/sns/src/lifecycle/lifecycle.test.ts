@@ -152,7 +152,10 @@ describe("forget", () => {
     expect(meta.schemaVersion).toBeUndefined();
     expect(readJsonl<FetchedPost>(path.join(v1dir, "posts.jsonl")).map((p) => p.authorId)).toEqual(["did:plc:erin"]);
     expect(readJsonl(path.join(v1dir, "engagements.jsonl"))).toEqual([]);
-    expect(readTombstoneList()).toMatchObject([{ kind: "account", id: "did:plc:alice", reason: "request" }]);
+    const stones = readTombstoneList();
+    expect(stones[0]).toMatchObject({ kind: "account", id: "did:plc:alice", reason: "request" });
+    // アカウント単位で消えた投稿も、投稿の墓標に残る
+    expect(stones.filter((t) => t.kind === "post").map((t) => t.id).sort()).toEqual([posts[0].id, post("1").id].filter((v, i, a) => a.indexOf(v) === i).sort());
   });
 
   test("消したあとで古い写しを戻しても、読み込みで外れ、次の expire で消し直す（分類のデータも）", async () => {

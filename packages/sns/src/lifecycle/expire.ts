@@ -1,11 +1,15 @@
 // 期限切れのレコードを、削除と同じ範囲から消す（§5）。
 // あわせて、墓標に当たるもの（古い写しを戻してしまった分）も消し直す。
+// 扱うのは v2 のデータだけ（v1 は古い道具がまだ書いているかもしれないので触らない）。
 
+import path from "node:path";
 import { codingVersion, purgeCodingKeys } from "../store/coding.js";
-import { datasetVersion, listDatasetIds, loadDataset, saveDataset } from "../store/dataset.js";
+import { datasetVersion, listDatasetIds, loadDataset, readJsonl, saveDataset, scrubRuns, type Dataset } from "../store/dataset.js";
 import { withLock } from "../store/lock.js";
-import { isEngagementBuried, isPostBuried, loadTombstones, withoutBuriedRefs, type Tombstones } from "../store/tombstones.js";
+import { datasetDir } from "../store/paths.js";
+import { isEngagementBuried, isPostBuried, loadTombstones, type Tombstones } from "../store/tombstones.js";
 import { accountKey, postKey, type Platform } from "../types.js";
+import { scrubRefs } from "./purge.js";
 
 /** v1 から移して隔離したレコードを、取り直せないまま置いておく日数 */
 export const QUARANTINE_DAYS = 30;
@@ -21,66 +25,76 @@ export async function expire(opts: { now?: Date } = {}): Promise<ExpireReport> {
   return withLock(() => {
     const report: ExpireReport = { datasets: 0, posts: 0, engagements: 0, buried: 0, coding: 0 };
     const tombstones = loadTombstones();
-    const live = new Set<string>();
-    let v1 = 0;
+    const all: Dataset[] = [];
+    const v1Keys = new Set<string>();
     for (const id of listDatasetIds()) {
-      if (datasetVersion(id) !== 2) {
-        v1++;
-        continue;
-      }
-      const ds = loadDataset(id, NO_TOMBSTONES)!;
+      if (datasetVersion(id) === 2) all.push(loadDataset(id, NO_TOMBSTONES)!);
+      else for (const p of readJsonl<{ platform: Platform; id: string }>(path.join(datasetDir(id), "posts.jsonl"))) v1Keys.add(postKey(p));
+    }
+
+    // 1 回目：消える投稿と残る投稿を、データセットをまたいで集める
+    const removed = new Set<string>();
+    const live = new Set<string>();
+    const keptPosts = new Map<string, Dataset["posts"]>();
+    for (const ds of all) {
       const quarantineEnds = ds.meta.migratedAt ? new Date(ds.meta.migratedAt).getTime() + QUARANTINE_DAYS * DAY : null;
       const expired = (r: { expiresAt: string | null; lastFetchedAt: string | null }) =>
         (r.expiresAt !== null && r.expiresAt <= nowIso) || (r.lastFetchedAt === null && quarantineEnds !== null && quarantineEnds <= now.getTime());
-
-      const removedPosts = new Set<string>();
-      let scrubbed = false;
-      const posts = ds.posts.filter((p) => {
-        if (isPostBuried(tombstones, p)) {
-          report.buried++;
-          removedPosts.add(postKey(p));
-          return false;
-        }
-        if (expired(p)) {
-          report.posts++;
-          removedPosts.add(postKey(p));
-          return false;
-        }
-        return true;
-      }).map((p) => {
-        const s = withoutBuriedRefs(p, tombstones);
-        if (s !== p) scrubbed = true;
-        return s;
+      const kept = ds.posts.filter((p) => {
+        if (isPostBuried(tombstones, p)) report.buried++;
+        else if (expired(p)) report.posts++;
+        else return live.add(postKey(p)), true;
+        removed.add(postKey(p));
+        return false;
       });
+      keptPosts.set(ds.meta.id, kept);
+      // 反応の期限は 2 回目で見る
+      (ds as Dataset & { expired?: typeof expired }).expired = expired;
+    }
+    // どこにも残っていない投稿だけを「消えた」とする（同じ投稿が別のデータセットで取り直されていれば残す）
+    const gone = new Set([...removed].filter((k) => !live.has(k)));
+    const goneTarget = { posts: new Set([...gone, ...tombstones.posts]), accounts: tombstones.accounts };
+
+    // 2 回目：反応・参照・実行の記録から、消えた投稿を外して保存する
+    for (const ds of all) {
+      const expired = (ds as Dataset & { expired: (r: { expiresAt: string | null; lastFetchedAt: string | null }) => boolean }).expired;
+      const posts = keptPosts.get(ds.meta.id)!.map((p) => scrubRefs(p, goneTarget));
       const engagements = ds.engagements.filter((e) => {
         if (isEngagementBuried(tombstones, e)) {
           report.buried++;
           return false;
         }
-        // 期限切れの反応と、消した投稿への反応
-        if (expired(e) || removedPosts.has(postKey({ platform: e.platform, id: e.targetId }))) {
+        if (expired(e) || gone.has(postKey({ platform: e.platform, id: e.targetId }))) {
           report.engagements++;
           return false;
         }
         return true;
       });
-      for (const p of posts) live.add(postKey(p));
-      if (!scrubbed && posts.length === ds.posts.length && engagements.length === ds.engagements.length) continue;
+      const runsChanged = scrubRuns(ds.meta, (platform, pid) => goneTarget.posts.has(postKey({ platform, id: pid })));
+      const changed =
+        runsChanged ||
+        posts.length !== ds.posts.length ||
+        engagements.length !== ds.engagements.length ||
+        posts.some((p, i) => p !== keptPosts.get(ds.meta.id)![i]);
+      delete (ds as Dataset & { expired?: unknown }).expired;
+      if (!changed) continue;
       ds.posts = posts;
       ds.engagements = engagements;
       saveDataset(ds, { changed: true, now: nowIso });
       report.datasets++;
     }
 
-    // 分類のデータ：墓標に当たるものは形式を問わず消す
-    report.coding += purgeCodingKeys((key, authorId) => {
-      if (tombstones.posts.has(key)) return true;
-      const platform = key.slice(0, key.indexOf(":")) as Platform;
-      return authorId !== null && tombstones.accounts.has(accountKey(platform, authorId));
-    });
-    // v2 の分類のデータ：元の投稿が残っていないもの（期限切れ・削除）を消す。
-    // v1 のデータセットが残っているあいだは、元の投稿が v1 側にあるかもしれないので行わない
-    if (v1 === 0) report.coding += purgeCodingKeys((key) => !live.has(key), (cb) => codingVersion(cb) === 2);
+    // v2 の分類のデータ：墓標に当たるもの、元の投稿がどこにも残っていないもの（期限切れ・削除）を消す。
+    // v1 のデータセットにある投稿はまだ元が残っているとみなす
+    report.coding += purgeCodingKeys(
+      (key, authorId) => {
+        if (tombstones.posts.has(key)) return true;
+        const platform = key.slice(0, key.indexOf(":")) as Platform;
+        if (authorId !== null && tombstones.accounts.has(accountKey(platform, authorId))) return true;
+        return !live.has(key) && !v1Keys.has(key);
+      },
+      (cb) => codingVersion(cb) === 2,
+    );
     return report;
   });
 }

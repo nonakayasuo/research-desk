@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { accountKey, engagementKey, postKey, type DatasetKind, type DatasetMeta, type FetchedEngagement, type FetchedPost, type Platform, type SnsEngagement, type SnsPost } from "../types.js";
-import { CODING_FILES, listCodebookDirs, type CodingDrafts, type CodingJev, type CodingLabels, type CodingSample } from "./coding.js";
+import { CODING_FILES, listCodebookDirs, type CodingDrafts, type CodingJev, type CodingLabels, type CodingSample, type CodingSubset } from "./coding.js";
 import { DERIVED_FILES, datasetVersion, listDatasetIds, readJson, readJsonl, recount, textHash, writeJson, writeJsonl, type Dataset } from "./dataset.js";
 import { withLock } from "./lock.js";
 import { codingDir, datasetDir } from "./paths.js";
@@ -168,8 +168,8 @@ export async function migrate(opts: { apply: boolean; now?: Date; log?: (m: stri
       if (jev) {
         const next: CodingJev["results"] = {};
         for (const [key, r] of Object.entries(jev.results)) {
-          // 送った本文が分からない答えは、どの入力への答えか確かめられないので移さない
-          const h = hashOf.get(key) ?? (known.has(key) ? textHash(known.get(key)!.text) : null);
+          // v1 は標本の本文（の先頭 2,000 字）を送っていた。標本に無い答えは、送った本文を確かめられないので移さない
+          const h = hashOf.get(key) ?? null;
           if (!keep(key) || h === null) {
             report.jevDropped++;
             continue;
@@ -178,10 +178,22 @@ export async function migrate(opts: { apply: boolean; now?: Date; log?: (m: stri
           report.jev++;
         }
         // 問いのハッシュ（questionsHash）は残す。今のコードブックと一致する答えだけを、分類の PR で使う
-        Object.assign(jev, { schemaVersion: 2, provenance: "v1", results: next });
+        Object.assign(jev, { schemaVersion: 2, provenance: "v1", inputNote: "v1: 標本の本文の先頭 2,000 字を送った", results: next });
       }
 
+      const subsetsDir = path.join(dir, "subsets");
+      const subsets = fs.existsSync(subsetsDir)
+        ? fs
+            .readdirSync(subsetsDir)
+            .filter((f) => f.endsWith(".json"))
+            .map((f) => ({ file: path.join(subsetsDir, f), data: readJson<CodingSubset>(path.join(subsetsDir, f))! }))
+        : [];
+
       if (opts.apply) {
+        for (const s of subsets) {
+          const keys = s.data.keys.filter(keep);
+          if (keys.length !== s.data.keys.length) writeJson(s.file, { ...s.data, keys });
+        }
         if (labels) writeJson(path.join(dir, CODING_FILES.labels), labels);
         if (drafts) writeJson(path.join(dir, CODING_FILES.drafts), drafts);
         if (jev) writeJson(path.join(dir, CODING_FILES.jev), jev);

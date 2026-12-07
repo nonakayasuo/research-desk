@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { dataPath } from "@research-desk/shared";
 
@@ -12,10 +13,21 @@ export const stateFile = () => path.join(snsRoot(), "state.json");
 const ID_RE = /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,119}$/u;
 const NAME_RE = /^[\w-]{1,80}$/;
 
-/** root の下にあることを確かめてからパスを返す */
+/** シンボリックリンクなら止める（リンクをたどって sns/ の外を読み書きしないように） */
+function noLink(p: string): void {
+  try {
+    if (fs.lstatSync(p).isSymbolicLink()) throw new Error(`シンボリックリンクは使えません: ${p}`);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+  }
+}
+
+/** root の下にあること、sns/ より下にリンクが無いことを確かめてからパスを返す */
 function inside(root: string, ...parts: string[]): string {
   const p = path.resolve(root, ...parts);
   if (p !== root && !p.startsWith(root + path.sep)) throw new Error(`パスが置き場所の外を指しています: ${parts.join("/")}`);
+  noLink(root);
+  noLink(p);
   return p;
 }
 

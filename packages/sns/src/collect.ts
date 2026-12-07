@@ -6,7 +6,7 @@ import type { Adapter } from "./adapters/types.js";
 import { expiryFrom, type SnsConfig } from "./config.js";
 import { errorKind, sleep } from "./http.js";
 import type { CollectPlan } from "./plan.js";
-import { datasetVersion, loadDataset, mergeFetched, saveDataset, V1DatasetError, type Dataset, type FetchedBatch } from "./store/dataset.js";
+import { datasetVersion, loadDatasetChecked, mergeFetched, saveDataset, scrubRuns, V1DatasetError, type Dataset, type FetchedBatch } from "./store/dataset.js";
 import { withLock } from "./store/lock.js";
 import { loadTombstones } from "./store/tombstones.js";
 import type { DatasetMeta, FetchedEngagement, FetchedPost, Platform, PlatformRun, Run, Window } from "./types.js";
@@ -147,16 +147,19 @@ export async function collect(plan: CollectPlan, cfg: SnsConfig, opts: CollectOp
     run.finishedAt = at;
     if (datasetVersion(plan.id) === 1) throw new V1DatasetError(plan.id);
     const tombstones = loadTombstones();
-    const ds = loadDataset(plan.id, tombstones) ?? { meta: newMeta(plan, startedAt), posts: [], engagements: [] };
-    const changed = mergeFetched(ds, batch, {
+    const loaded = loadDatasetChecked(plan.id, tombstones);
+    const ds = loaded?.dataset ?? { meta: newMeta(plan, startedAt), posts: [], engagements: [] };
+    const merged = mergeFetched(ds, batch, {
       runId,
       at,
       tombstones,
       expiry: (r: FetchedPost | FetchedEngagement) => expiryFrom(cfg, r.platform, at),
     });
     ds.meta.runs.push(run);
-    // 初めて作るデータセットは、取れた投稿が無くても版を 1 にする
-    saveDataset(ds, { changed: changed || ds.meta.dataRevision === 0, now: at });
+    // 通信中に消された起点の ID も記録に残さない
+    scrubRuns(ds.meta, (platform, pid) => tombstones.posts.has(`${platform}:${pid}`));
+    // 墓標で外したもの（古い写しを戻した分）があれば、それも変更として版を上げる。初めて作るデータセットも版を 1 にする
+    saveDataset(ds, { changed: merged || Boolean(loaded?.dropped) || ds.meta.dataRevision === 0, now: at });
     return ds;
   });
   return { dataset, run };

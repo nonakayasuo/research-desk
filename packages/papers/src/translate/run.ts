@@ -5,7 +5,7 @@ import { PAPERS_JSON } from "../paths.js";
 import { loadPapersFile, savePapersKeepingEdits } from "../store/merge.js";
 import type { Paper } from "../types.js";
 import { normalizePaper } from "../types.js";
-import { loadRootEnv } from "../jev/client.js";
+import { loadRootEnv } from "../env.js";
 import { DEFAULT_MODEL, OutOfCreditsError, translateAbstract } from "./client.js";
 
 export type TranslateOptions = {

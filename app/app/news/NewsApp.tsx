@@ -12,6 +12,7 @@ import { Button } from "../ui/button";
 import { EmptyState } from "../ui/empty-state";
 import { isOwnedByControl } from "../ui/keys";
 import { detailMotion, rowVariants } from "../ui/motion";
+import { inboxEmptyText, inboxLeft, NO_INBOX, type InboxInfo } from "../inbox-view";
 import { PageHeader } from "../ui/page-header";
 import { refreshMessage } from "../ui/refresh";
 import { SearchInput } from "../ui/search-input";
@@ -43,7 +44,10 @@ export function NewsApp({
   initialTab,
   initialId,
   snsDatasets = {},
+  inbox = NO_INBOX,
 }: {
+  /** 受信箱（候補の届け先が「この画面」のとき） */
+  inbox?: InboxInfo;
   initialState: NewsState;
   initialTab: NewsTab;
   initialId: string | null;
@@ -352,7 +356,9 @@ export function NewsApp({
                 ? "まだ記事がありません。bun run news:collect を実行してください。"
                 : filtered
                   ? "条件に合う記事がありません。"
-                  : "該当する記事がありません。"}
+                  : tab === "new"
+                    ? inboxEmptyText(inbox, "ニュース")
+                    : "該当する記事がありません。"}
             </p>
           ) : (
             <ul key={tab}>
@@ -391,6 +397,7 @@ export function NewsApp({
                         <span className="max-w-[12em] truncate">{a.sourceName ?? a.sourceDomain ?? "媒体不明"}</span>
                         <span>{fmtDate(a.publishedAt)}</span>
                         {a.lang === "en" && <span>英語</span>}
+                        {a.status === "new" && inboxLeft(inbox, "news", a.id) && <span>{inboxLeft(inbox, "news", a.id)}</span>}
                       </span>
                     </button>
                   </motion.li>

@@ -14,6 +14,7 @@
     "app": {
       "name": "@research-desk/app",
       "dependencies": {
+        "@research-desk/candidates": "workspace:*",
         "@research-desk/jobs": "workspace:*",
         "@research-desk/news": "workspace:*",
         "@research-desk/papers": "workspace:*",

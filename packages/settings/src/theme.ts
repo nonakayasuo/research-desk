@@ -24,7 +24,7 @@ export type ThemeForm = {
   papers: { topic: string; categories: CategoryForm[]; queries: PaperQueryForm[] };
   news: { googleNews: boolean; queries: NewsQueryForm[]; outletKeywords: { ja: string[]; en: string[] } };
   sns: { keywords: string[] };
-  candidates: { maxPapers: number; maxNews: number; adoptUserIds: string[] };
+  candidates: { delivery: "app" | "discord"; maxPapers: number; maxNews: number; adoptUserIds: string[] };
 };
 
 export const THEME_FILES = ["papers.yaml", "news.yaml", "sns.yaml", "candidates.json"] as const;
@@ -72,6 +72,8 @@ export function loadTheme(): ThemeForm {
     },
     sns: { keywords: strs(s.keywords) },
     candidates: {
+      // 書いていなければ Discord（今までの使い方を変えない）
+      delivery: c.delivery === "app" ? "app" : "discord",
       maxPapers: Number(c.max_papers ?? 10),
       maxNews: Number(c.max_news ?? 10),
       adoptUserIds: strs(c.adopt_user_ids),
@@ -95,7 +97,7 @@ export function normalizeTheme(f: ThemeForm): ThemeForm {
       outletKeywords: { ja: clean(f.news.outletKeywords.ja), en: clean(f.news.outletKeywords.en) },
     },
     sns: { keywords: clean(f.sns.keywords) },
-    candidates: { maxPapers: Number(f.candidates.maxPapers), maxNews: Number(f.candidates.maxNews), adoptUserIds: clean(f.candidates.adoptUserIds) },
+    candidates: { delivery: f.candidates.delivery === "app" ? "app" : "discord", maxPapers: Number(f.candidates.maxPapers), maxNews: Number(f.candidates.maxNews), adoptUserIds: clean(f.candidates.adoptUserIds) },
   };
 }
 
@@ -252,6 +254,7 @@ export function renderTheme(form: ThemeForm): Record<(typeof THEME_FILES)[number
   const sns = readDoc("sns.yaml");
   setList(sns, ["keywords"], f.sns.keywords);
   const c = readCandidates();
+  c.delivery = f.candidates.delivery;
   c.max_papers = f.candidates.maxPapers;
   c.max_news = f.candidates.maxNews;
   c.adopt_user_ids = f.candidates.adoptUserIds;

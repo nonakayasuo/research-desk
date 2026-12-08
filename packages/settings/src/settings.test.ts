@@ -135,6 +135,7 @@ describe("研究テーマ", () => {
     expect(t.news.queries[0].ja.length).toBeGreaterThan(0);
     expect(t.sns.keywords).toEqual(["気候変動", "脱炭素"]);
     expect(t.candidates.maxPapers).toBe(10);
+    expect(t.candidates.delivery).toBe("app");
   });
 
   test("直したところだけを書き、注釈と画面に出していない項目を残す", () => {
@@ -164,6 +165,7 @@ describe("研究テーマ", () => {
     const c = JSON.parse(fs.readFileSync(configPath("candidates.json"), "utf8"));
     expect(Object.keys(c)[0]).toBe("_comment");
     expect(c.adopt_user_ids).toEqual(["123456789012345678"]);
+    expect(c.delivery).toBe("app");
     if (r.ok) expect(r.theme.papers.categories.map((x) => x.id)).toEqual(["oncology", "climate-media"]);
   });
 

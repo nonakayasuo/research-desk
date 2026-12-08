@@ -19,6 +19,7 @@ import { Button } from "./ui/button";
 import { EmptyState } from "./ui/empty-state";
 import { isOwnedByControl } from "./ui/keys";
 import { detailMotion, rowVariants } from "./ui/motion";
+import { inboxEmptyText, inboxLeft, type InboxInfo } from "./inbox-view";
 import { PageHeader } from "./ui/page-header";
 import { refreshMessage } from "./ui/refresh";
 import { SearchInput } from "./ui/search-input";
@@ -39,23 +40,25 @@ const SORTERS: Record<SortKey, (a: PaperView, b: PaperView) => number> = {
 type Snapshot = Pick<PaperView, "status" | "readAt" | "memo">;
 const snap = (p: Snapshot): Snapshot => ({ status: p.status, readAt: p.readAt, memo: p.memo });
 
-function emptyMessage(tab: Tab, filtered: boolean): string {
+function emptyMessage(tab: Tab, filtered: boolean, inbox: InboxInfo): string {
   if (filtered) return "条件に合う論文がありません。";
-  if (tab === "new") return "未処理はゼロです。候補は毎週月曜に Discord に届き、👍 を付けたものが「採用」に入ります。";
+  if (tab === "new") return inboxEmptyText(inbox, "論文");
   if (tab === "check") return "要確認はありません。上流メタデータの破損は見つかっていません。";
   return "該当する論文がありません。";
 }
 
 /**
  * 論文の受信箱。上の状態タブで切り替え、左に一覧・右に選んだ論文の詳細を出す。
- * 候補は Discord で捌き（👍 で「採用」に入る）、ここでは「採用」タブで読む。「未処理」は手で登録した論文だけが入る。
+ * 候補の届け先が「この画面」なら、候補は「未処理」に届き、ここで採用・却下する。Discord なら 👍 で「採用」に入る。
  */
 export function PapersApp({
   initialState,
+  inbox,
   initialTab,
   initialId,
   initialCategory = "all",
 }: {
+  inbox: InboxInfo;
   initialState: PapersState;
   initialTab: Tab;
   initialId: string | null;
@@ -410,7 +413,8 @@ export function PapersApp({
 
       {papers.length === 0 ? (
         <EmptyState title="まだ論文がありません" command="bun run papers:collect">
-          OpenAlex と arXiv から、研究テーマ（papers.yaml）に合う論文を集めます。候補は Discord に届き、👍 を付けたものが「採用」に入ります。
+          OpenAlex と arXiv から、研究テーマ（画面の「設定」）に合う論文を集めます。
+          {inbox.delivery === "app" ? "候補は週 1 回、ここの「未処理」に届きます。" : "候補は Discord に届き、👍 を付けたものが「採用」に入ります。"}
         </EmptyState>
       ) : (
       <div className="grid gap-5 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] lg:items-start">
@@ -419,7 +423,7 @@ export function PapersApp({
           className={`${showDetail ? "hidden lg:block" : ""} overflow-hidden rounded-card border border-border bg-surface shadow-card lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto`}
         >
           {visible.length === 0 ? (
-            <p className="px-5 py-12 text-center text-[0.88rem] text-ink3">{emptyMessage(tab, filtered)}</p>
+            <p className="px-5 py-12 text-center text-[0.88rem] text-ink3">{emptyMessage(tab, filtered, inbox)}</p>
           ) : (
             // タブを替えたら一覧ごと作り直す（行の出入りの動きを出さない）
             <ul key={tab}>
@@ -428,6 +432,7 @@ export function PapersApp({
                   <PaperRow
                     key={p.id}
                     p={p}
+                    inboxLabel={p.status === "new" ? inboxLeft(inbox, "paper", p.id) : null}
                     selected={p.id === selectedId}
                     showStatus={tab === "all"}
                     animate={animateRows.current}
@@ -465,7 +470,7 @@ export function PapersApp({
             </motion.div>
           ) : (
             <p className="rounded-card border border-dashed border-border px-5 py-12 text-center text-[0.88rem] text-ink3">
-              {visible.length ? "一覧から論文を選んでください。" : emptyMessage(tab, filtered)}
+              {visible.length ? "一覧から論文を選んでください。" : emptyMessage(tab, filtered, inbox)}
             </p>
           )}
         </section>
@@ -485,6 +490,7 @@ export function PapersApp({
 
 function PaperRow({
   p,
+  inboxLabel,
   selected,
   showStatus,
   animate,
@@ -492,6 +498,8 @@ function PaperRow({
   rowRef,
 }: {
   p: PaperView;
+  /** 受信箱の候補なら、外れるまでの日数 */
+  inboxLabel: string | null;
   selected: boolean;
   showStatus: boolean;
   animate: boolean;
@@ -525,6 +533,7 @@ function PaperRow({
           {p.venue && <span className="max-w-[14em] truncate">{p.venue}</span>}
           <span>優先度 {p.priorityScore ?? "—"}</span>
           {p.memo && <span className="font-semibold text-accent">メモあり</span>}
+          {inboxLabel && <span>{inboxLabel}</span>}
         </span>
       </button>
     </motion.li>

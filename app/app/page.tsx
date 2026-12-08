@@ -1,4 +1,5 @@
 import { buildPapersState } from "@research-desk/papers/store/inbox";
+import { loadInboxInfo } from "./inbox-server";
 import { parseTab } from "./paper-view";
 import { PapersApp } from "./PapersApp";
 
@@ -16,6 +17,7 @@ export default async function PapersPage({
     <PapersApp
       key={`${tab ?? ""}|${id ?? ""}|${cat ?? ""}`}
       initialState={buildPapersState()}
+      inbox={loadInboxInfo()}
       initialTab={parseTab(tab)}
       initialId={id || null}
       initialCategory={cat || "all"}

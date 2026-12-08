@@ -6,7 +6,8 @@
     "./*": "./src/*.ts"
   },
   "scripts": {
-    "send": "bun src/send.ts"
+    "send": "bun src/send.ts",
+    "test": "bun test src"
   },
   "dependencies": {
     "@research-desk/news": "workspace:*",

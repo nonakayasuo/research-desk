@@ -1,0 +1,66 @@
+# ニュース収集の設定（bun run news:collect）。
+# 見出し・リンク・媒体・日時・短いスニペットだけを保存し、本文は保存しない。
+# Google ニュースの RSS は個人のフィードリーダー用途に限られる。集めたものを公開・再配布しない。
+limits:
+  since_days: 14   # これより古い記事は取り込まない（日付不明は残す）
+  per_query: 30    # Google ニュースの1検索あたりの上限
+  per_outlet: 60   # 専門媒体 RSS の1フィードあたりの上限
+  snippet_max: 200
+
+# Google ニュースの RSS 検索。個人のフィードリーダー用途に限られるので、集めた見出しを公開・再配布しない。
+# 使わないなら false にする（下の outlets の RSS だけで集める）
+google_news:
+  enabled: true
+
+queries:
+  climate_media:
+    category: climate-media
+    ja: ["気候変動 報道", "気候変動 偽情報", "気候変動 SNS", "脱炭素 誤情報"]
+    en: ["climate misinformation", "climate disinformation", "climate change social media"]
+  css_misinformation:
+    category: css-misinformation
+    ja: ["偽情報 拡散 SNS", "フェイクニュース 研究"]
+    en: ["misinformation research social media"]
+  # 研究計画の「受容」側。気候変動がどう受け止められるか（心理・共感・世論）を扱う記事を拾う
+  reception:
+    category: climate-media
+    ja: ["気候変動 心理", "気候変動 共感", "気候変動 行動変容", "気候変動 研究 大学", "気候変動 世論"]
+    en: ["climate change psychology", "climate communication research"]
+
+# 日本の媒体と気候専門の媒体の RSS の例。
+# keyword_filter: true の媒体は outlet_keywords に当たる記事だけ残す（総合媒体は関係のない記事が大半のため）。
+outlets:
+  - { slug: nhk, name: NHK ニュース, lang: ja, category: climate-media, keyword_filter: true, feed: "https://www3.nhk.or.jp/rss/news/cat0.xml" }
+  - { slug: the-japan-times, name: The Japan Times, lang: en, category: climate-media, keyword_filter: true, feed: "https://www.japantimes.co.jp/feed/" }
+  - { slug: nikkei-asia, name: Nikkei Asia, lang: en, category: climate-media, keyword_filter: true, feed: "https://asia.nikkei.com/rss/feed/nar" }
+  # Japan Today（https://japantoday.com/feed）は 2026-09-14 時点で 403 を返すため外している
+  - { slug: carbon-brief, name: Carbon Brief, lang: en, category: climate-media, keyword_filter: false, feed: "https://www.carbonbrief.org/feed/" }
+  - { slug: inside-climate-news, name: Inside Climate News, lang: en, category: climate-media, keyword_filter: false, feed: "https://insideclimatenews.org/feed/" }
+  - { slug: grist, name: Grist, lang: en, category: climate-media, keyword_filter: false, feed: "https://grist.org/feed/" }
+  - { slug: climate-home-news, name: Climate Home News, lang: en, category: climate-media, keyword_filter: false, feed: "https://www.climatechangenews.com/feed/" }
+
+outlet_keywords:
+  ja: [気候, 温暖化, 脱炭素, 猛暑, 熱中症, 豪雨, 偽情報, 誤情報, デマ, フェイク]
+  en: [climate, warming, carbon, emission, heatwave, wildfire, misinformation, disinformation, fake news]
+
+# 並び順の点数（priorityScore）の重み。collect のたびに全記事を付け直す。
+# 研究の関心＝「情報環境の中で気候変動がどう伝わり、どう受け止められるか」に近い記事ほど上に出す。
+# 基準にした例: 日経「気候変動の悲劇に『心が追いつかない』のはなぜ 脳に共感の壁か」（受け止め・心理＋研究に基づく解説）
+ranking:
+  # 見出しとスニペットに語が1つでも含まれれば、そのテーマの重みを1回だけ足す（大文字小文字は無視）
+  themes:
+    - { label: 気候変動, weight: 2, terms: [気候, 温暖化, 脱炭素, 猛暑, climate, warming, carbon] }
+    - { label: 情報環境, weight: 4, terms: [報道, メディア, SNS, 偽情報, 誤情報, デマ, フェイク, 陰謀論, 拡散, ファクトチェック, 生成AI, misinformation, disinformation, media, social media] }
+    - { label: 受け止め・心理, weight: 4, terms: [心理, 認知, 共感, 他人事, 行動変容, 意識, 世論, 分断, 不安, 関心, 心が, psychology, perception, empathy, public opinion, behavior] }
+    - { label: 研究に基づく, weight: 3, terms: [研究, 大学, 論文, 調査, 実験, 分析, 科学者, study, researchers, survey, scientists] }
+    - { label: 解説, weight: 2, terms: [なぜ, 解説, 背景, とは, 読み解く, why, explainer] }
+  # テーマの組み合わせへの加点。気候と関係のない選挙の誤情報などより、気候変動の「伝わり方・受け止め方」を上に出す
+  combos:
+    - { label: 気候変動×伝わり方, weight: 2, all: [気候変動], any: [情報環境, 受け止め・心理] }
+  sources:
+    boost: { weight: 2, names: [日本経済新聞, NHK, 朝日新聞, 読売新聞, 毎日新聞, 共同通信, 時事通信, 東洋経済, Carbon Brief, Inside Climate News, Grist, Climate Home News, The Japan Times, Nikkei Asia] }
+    penalty: { weight: -3, names: [PR TIMES, "@Press", ValuePress] }
+  # 公開からの日数での加点
+  recency: { within_3_days: 2, within_7_days: 1 }
+  # 採用（queued）にした記事の見出しに2件以上出てくる語を学習して加点する（1語 +1、最大 +3）
+  learn_from_adopted: { per_term: 1, max: 3, min_articles: 2 }

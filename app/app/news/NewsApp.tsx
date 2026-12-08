@@ -9,7 +9,7 @@ import { ActionButton, actionsFor, type PaperAction } from "../PaperDetail";
 import { useCategoryLabel } from "../CategoryLabels";
 import { BADGE, STATUS_LABEL } from "../paper-view";
 import { Button } from "../ui/button";
-import { EmptyState } from "../ui/empty-state";
+import { EmptyState, StartActions } from "../ui/empty-state";
 import { isOwnedByControl } from "../ui/keys";
 import { detailMotion, rowVariants } from "../ui/motion";
 import { inboxEmptyText, inboxLeft, NO_INBOX, type InboxInfo } from "../inbox-view";
@@ -255,7 +255,7 @@ export function NewsApp({
         title="ニュース"
         lead={
           <span className="text-[0.8rem] text-ink3">
-            {initialState.updatedAt ? `最終収集 ${fmtDate(initialState.updatedAt)}` : "まだ収集していません"} ・ 収集: <code>bun run news:collect</code>
+            {initialState.updatedAt ? `最終収集 ${fmtDate(initialState.updatedAt)}` : "まだ収集していません"}
           </span>
         }
         actions={
@@ -341,8 +341,8 @@ export function NewsApp({
       </div>
 
       {articles.length === 0 ? (
-        <EmptyState title="まだ記事がありません" command="bun run news:collect">
-          Google ニュースと媒体の RSS から、検索語（news.yaml）に合う記事を集めます。集めると、研究の関心に近い順にここへ並びます。
+        <EmptyState title="まだ記事がありません" actions={<StartActions />}>
+          Google ニュースと媒体の RSS から、検索語（画面の「設定」）に合う記事を集めます。集めると、研究の関心に近い順にここへ並びます。
         </EmptyState>
       ) : (
       <div className="grid gap-5 lg:grid-cols-[minmax(300px,400px)_minmax(0,1fr)] lg:items-start">
@@ -353,7 +353,7 @@ export function NewsApp({
           {visible.length === 0 ? (
             <p className="px-5 py-12 text-center text-[0.88rem] text-ink3">
               {articles.length === 0
-                ? "まだ記事がありません。bun run news:collect を実行してください。"
+                ? "まだ記事がありません。「仕事」から集めてください。"
                 : filtered
                   ? "条件に合う記事がありません。"
                   : tab === "new"

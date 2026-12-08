@@ -1,17 +1,34 @@
 "use client";
 
 import { Check, Copy, Inbox, type LucideIcon } from "lucide-react";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Button } from "./button";
+
+/** 空の論文・ニュースの画面に出すボタン（最初の候補は「仕事」から、試すだけなら見本で） */
+export function StartActions() {
+  return (
+    <>
+      <Button asChild variant="primary" size="md">
+        <Link href="/jobs">「仕事」で候補を集める</Link>
+      </Button>
+      <Button asChild size="md">
+        <Link href="/welcome">はじめかた・見本のデータ</Link>
+      </Button>
+    </>
+  );
+}
 import { cn } from "./cn";
 
 /**
- * まだ何も無いときの表示。何が無いか・どうすれば入るかを1か所で言い、入れるためのコマンドはコピーできるようにする。
+ * まだ何も無いときの表示。何が無いか・どうすれば入るかを1か所で言う。
+ * 画面で入れられるものはボタン（actions）で、ターミナルでしか入れられないものはコマンド（command。コピーできる）で示す。
  */
 export function EmptyState({
   title,
   children,
   command,
+  actions,
   icon: Icon = Inbox,
   className,
 }: {
@@ -19,6 +36,8 @@ export function EmptyState({
   children?: ReactNode;
   /** ターミナルで打つコマンド（コピーのボタンを付ける） */
   command?: string;
+  /** 画面の中で入れるためのボタン */
+  actions?: ReactNode;
   icon?: LucideIcon;
   className?: string;
 }) {
@@ -40,6 +59,7 @@ export function EmptyState({
       </span>
       <h2 className="mt-4 font-serif text-[1.15rem] font-bold">{title}</h2>
       {children && <div className="mt-1.5 max-w-[52ch] text-[0.88rem] leading-[1.75] text-ink2">{children}</div>}
+      {actions && <div className="mt-5 flex flex-wrap justify-center gap-2">{actions}</div>}
       {command && (
         <div className="mt-5 inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-bg py-1 pr-1 pl-4">
           <code className="truncate font-mono text-[0.84rem] text-ink">{command}</code>

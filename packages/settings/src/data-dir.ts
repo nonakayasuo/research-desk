@@ -31,6 +31,7 @@ export function dataDirView(): DataDirView {
 
 /** 置き場所を確かめて、画面の設定に書く。無ければ作る。書いた絶対パスを返す */
 export function saveDataDir(input: string): string {
+  if (dataDirSource() === "demo") throw new Error("見本のデータを見ているあいだは、置き場所を変えられません。見本を閉じてから変えてください");
   if (dataDirSource() === "env") throw new Error("データの置き場所は環境変数（.env）の RESEARCH_DESK_DATA で決まっているので、ここでは変えられません");
   const raw = input.trim();
   if (!raw) throw new Error("場所を入れてください");

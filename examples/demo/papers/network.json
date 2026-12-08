@@ -1,0 +1,1355 @@
+{
+ "generatedAt": "2026-12-01T00:00:00.000Z",
+ "papers": [
+  {
+   "id": "demo-paper-3",
+   "label": "Specimen 2021",
+   "title": "Prebunking Messages in an Imaginary Coastal Town",
+   "year": 2021,
+   "venue": "Annals of Fictional Communication",
+   "cited": 95,
+   "status": "queued",
+   "category": "climate-misinformation",
+   "url": "https://example.org/papers/3",
+   "authors": [
+    {
+     "name": "Robin Specimen",
+     "institutions": [
+      "Example University"
+     ]
+    },
+    {
+     "name": "Alex Demo",
+     "institutions": [
+      "Institute of Demo Studies"
+     ]
+    },
+    {
+     "name": "Alex Placeholder",
+     "institutions": [
+      "Fictional College"
+     ]
+    }
+   ],
+   "matched": true
+  },
+  {
+   "id": "demo-paper-4",
+   "label": "Fiction 2022",
+   "title": "Who Shares Doubt? Network Positions in a Synthetic Climate Debate",
+   "year": 2022,
+   "venue": "Review of Illustrative Methods",
+   "cited": 119,
+   "status": "reviewed",
+   "category": "climate-misinformation",
+   "url": "https://example.org/papers/4",
+   "authors": [
+    {
+     "name": "Alex Fiction",
+     "institutions": [
+      "Institute of Demo Studies"
+     ]
+    }
+   ],
+   "matched": true
+  },
+  {
+   "id": "demo-paper-5",
+   "label": "Fiction 2023",
+   "title": "Example Corpus of Misleading Weather Headlines, 2020–2025",
+   "year": 2023,
+   "venue": "Journal of Example Studies",
+   "cited": 31,
+   "status": "queued",
+   "category": "climate-misinformation",
+   "url": "https://example.org/papers/5",
+   "authors": [
+    {
+     "name": "Noa Fiction",
+     "institutions": [
+      "Fictional College"
+     ]
+    },
+    {
+     "name": "Noa Fiction",
+     "institutions": [
+      "Example University"
+     ]
+    }
+   ],
+   "matched": true
+  },
+  {
+   "id": "demo-paper-7",
+   "label": "Specimen 2025",
+   "title": "Agent-Based Diffusion of Claims with Bounded Attention",
+   "year": 2025,
+   "venue": "Annals of Fictional Communication",
+   "cited": 75,
+   "status": "reviewed",
+   "category": "css-misinformation",
+   "url": "https://example.org/papers/7",
+   "authors": [
+    {
+     "name": "Ren Specimen",
+     "institutions": [
+      "Example University"
+     ]
+    }
+   ],
+   "matched": true
+  },
+  {
+   "id": "demo-paper-8",
+   "label": "Placeholder 2019",
+   "title": "Measuring Echo Chambers with Synthetic Repost Graphs",
+   "year": 2019,
+   "venue": "Review of Illustrative Methods",
+   "cited": 5,
+   "status": "queued",
+   "category": "css-misinformation",
+   "url": "https://example.org/papers/8",
+   "authors": [
+    {
+     "name": "Robin Placeholder",
+     "institutions": [
+      "Institute of Demo Studies"
+     ]
+    },
+    {
+     "name": "Alex Placeholder",
+     "institutions": [
+      "Fictional College"
+     ]
+    }
+   ],
+   "matched": true
+  },
+  {
+   "id": "demo-paper-11",
+   "label": "Specimen 2022",
+   "title": "Structural Virality in Small Example Cascades",
+   "year": 2022,
+   "venue": "Annals of Fictional Communication",
+   "cited": 76,
+   "status": "queued",
+   "category": "css-misinformation",
+   "url": "https://example.org/papers/11",
+   "authors": [
+    {
+     "name": "Ren Specimen",
+     "institutions": [
+      "Fictional College"
+     ]
+    },
+    {
+     "name": "Alex Placeholder",
+     "institutions": [
+      "Example University"
+     ]
+    }
+   ],
+   "matched": true
+  },
+  {
+   "id": "demo-paper-12",
+   "label": "Specimen 2023",
+   "title": "Sampling Bias When Search Is the Only Door",
+   "year": 2023,
+   "venue": "Review of Illustrative Methods",
+   "cited": 11,
+   "status": "reviewed",
+   "category": "css-misinformation",
+   "url": "https://example.org/papers/12",
+   "authors": [
+    {
+     "name": "Yu Specimen",
+     "institutions": [
+      "Example University"
+     ]
+    },
+    {
+     "name": "Kei Example",
+     "institutions": [
+      "Institute of Demo Studies"
+     ]
+    },
+    {
+     "name": "Sam Specimen",
+     "institutions": [
+      "Fictional College"
+     ]
+    }
+   ],
+   "matched": true
+  },
+  {
+   "id": "demo-paper-15",
+   "label": "Placeholder 2019",
+   "title": "Hope, Fear, and Attention: A Classroom Replication Exercise",
+   "year": 2019,
+   "venue": "Annals of Fictional Communication",
+   "cited": 77,
+   "status": "queued",
+   "category": "climate-affect",
+   "url": "https://example.org/papers/15",
+   "authors": [
+    {
+     "name": "Robin Placeholder",
+     "institutions": [
+      "Institute of Demo Studies"
+     ]
+    },
+    {
+     "name": "Sam Specimen",
+     "institutions": [
+      "Fictional College"
+     ]
+    },
+    {
+     "name": "Sam Specimen",
+     "institutions": [
+      "Example University"
+     ]
+    }
+   ],
+   "matched": true
+  },
+  {
+   "id": "demo-paper-16",
+   "label": "Example 2020",
+   "title": "Identifiable Victims in Example Heatwave Coverage",
+   "year": 2020,
+   "venue": "Review of Illustrative Methods",
+   "cited": 111,
+   "status": "reviewed",
+   "category": "climate-affect",
+   "url": "https://example.org/papers/16",
+   "authors": [
+    {
+     "name": "Alex Example",
+     "institutions": [
+      "Fictional College"
+     ]
+    }
+   ],
+   "matched": true
+  },
+  {
+   "id": "demo-paper-17",
+   "label": "Sample 2021",
+   "title": "Compassion Fade Under Repeated Exposure: Simulated Data",
+   "year": 2021,
+   "venue": "Journal of Example Studies",
+   "cited": 41,
+   "status": "queued",
+   "category": "climate-affect",
+   "url": "https://example.org/papers/17",
+   "authors": [
+    {
+     "name": "Alex Sample",
+     "institutions": [
+      "Example University"
+     ]
+    },
+    {
+     "name": "Alex Placeholder",
+     "institutions": [
+      "Institute of Demo Studies"
+     ]
+    }
+   ],
+   "matched": true
+  },
+  {
+   "id": "demo-paper-19",
+   "label": "Sample 2023",
+   "title": "How Example Newsrooms Cover Carbon Pricing",
+   "year": 2023,
+   "venue": "Annals of Fictional Communication",
+   "cited": 83,
+   "status": "reviewed",
+   "category": "climate-media",
+   "url": "https://example.org/papers/19",
+   "authors": [
+    {
+     "name": "Yu Sample",
+     "institutions": [
+      "Institute of Demo Studies"
+     ]
+    }
+   ],
+   "matched": true
+  },
+  {
+   "id": "demo-paper-20",
+   "label": "Placeholder 2024",
+   "title": "Visual Metaphors in Synthetic Climate Headlines",
+   "year": 2024,
+   "venue": "Review of Illustrative Methods",
+   "cited": 99,
+   "status": "queued",
+   "category": "climate-media",
+   "url": "https://example.org/papers/20",
+   "authors": [
+    {
+     "name": "Ren Placeholder",
+     "institutions": [
+      "Fictional College"
+     ]
+    },
+    {
+     "name": "Robin Specimen",
+     "institutions": [
+      "Example University"
+     ]
+    }
+   ],
+   "matched": true
+  },
+  {
+   "id": "demo-paper-23",
+   "label": "Sample 2020",
+   "title": "Balance as Bias Revisited with Toy Data",
+   "year": 2020,
+   "venue": "Annals of Fictional Communication",
+   "cited": 64,
+   "status": "queued",
+   "category": "climate-media",
+   "url": "https://example.org/papers/23",
+   "authors": [
+    {
+     "name": "Ren Sample",
+     "institutions": [
+      "Example University"
+     ]
+    },
+    {
+     "name": "Kei Mock",
+     "institutions": [
+      "Institute of Demo Studies"
+     ]
+    }
+   ],
+   "matched": true
+  },
+  {
+   "id": "demo-paper-24",
+   "label": "Demo 2021",
+   "title": "Podcasts and Climate Literacy: A Hypothetical Panel",
+   "year": 2021,
+   "venue": "Review of Illustrative Methods",
+   "cited": 39,
+   "status": "reviewed",
+   "category": "climate-media",
+   "url": "https://example.org/papers/24",
+   "authors": [
+    {
+     "name": "Noa Demo",
+     "institutions": [
+      "Institute of Demo Studies"
+     ]
+    },
+    {
+     "name": "Kei Mock",
+     "institutions": [
+      "Fictional College"
+     ]
+    },
+    {
+     "name": "Yu Specimen",
+     "institutions": [
+      "Example University"
+     ]
+    }
+   ],
+   "matched": true
+  }
+ ],
+ "institutions": [
+  {
+   "id": "I9000001",
+   "name": "Example University",
+   "country": "JP",
+   "n": 10
+  },
+  {
+   "id": "I9000003",
+   "name": "Fictional College",
+   "country": "GB",
+   "n": 9
+  },
+  {
+   "id": "I9000002",
+   "name": "Institute of Demo Studies",
+   "country": "US",
+   "n": 9
+  }
+ ],
+ "roots": [
+  {
+   "id": "W9900001",
+   "label": "Archetype 1995",
+   "title": "A Classic Fictional Study of Rumors",
+   "year": 1995,
+   "institution": "Example University",
+   "n": 11
+  },
+  {
+   "id": "W9900003",
+   "label": "Exemplar 2005",
+   "title": "An Invented Theory of Climate Attitudes",
+   "year": 2005,
+   "institution": "Fictional College",
+   "n": 9
+  },
+  {
+   "id": "W9900002",
+   "label": "Prototype 2000",
+   "title": "Foundations of Imaginary Network Science",
+   "year": 2000,
+   "institution": "Institute of Demo Studies",
+   "n": 8
+  }
+ ],
+ "links": [
+  {
+   "s": "demo-paper-3",
+   "t": "demo-paper-17",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-3",
+   "t": "demo-paper-20",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-4",
+   "t": "demo-paper-5",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-4",
+   "t": "demo-paper-11",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-4",
+   "t": "demo-paper-12",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-4",
+   "t": "demo-paper-15",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-4",
+   "t": "demo-paper-23",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-4",
+   "t": "demo-paper-24",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "demo-paper-7",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "demo-paper-17",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "demo-paper-20",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "demo-paper-24",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-7",
+   "t": "demo-paper-4",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-7",
+   "t": "demo-paper-5",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-7",
+   "t": "demo-paper-8",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-7",
+   "t": "demo-paper-23",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-8",
+   "t": "demo-paper-3",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-8",
+   "t": "demo-paper-17",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-8",
+   "t": "demo-paper-20",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-11",
+   "t": "demo-paper-17",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-11",
+   "t": "demo-paper-19",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-12",
+   "t": "demo-paper-11",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-12",
+   "t": "demo-paper-17",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-12",
+   "t": "demo-paper-24",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-15",
+   "t": "demo-paper-3",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-15",
+   "t": "demo-paper-12",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-15",
+   "t": "demo-paper-19",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-15",
+   "t": "demo-paper-20",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-16",
+   "t": "demo-paper-5",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-16",
+   "t": "demo-paper-8",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-16",
+   "t": "demo-paper-12",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-16",
+   "t": "demo-paper-19",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-16",
+   "t": "demo-paper-24",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-17",
+   "t": "demo-paper-7",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-17",
+   "t": "demo-paper-24",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-19",
+   "t": "demo-paper-5",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-19",
+   "t": "demo-paper-12",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-19",
+   "t": "demo-paper-17",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-19",
+   "t": "demo-paper-24",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-20",
+   "t": "demo-paper-7",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-23",
+   "t": "demo-paper-4",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-23",
+   "t": "demo-paper-7",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-23",
+   "t": "demo-paper-11",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-23",
+   "t": "demo-paper-12",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-23",
+   "t": "demo-paper-15",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-23",
+   "t": "demo-paper-17",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-24",
+   "t": "demo-paper-5",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-24",
+   "t": "demo-paper-8",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-24",
+   "t": "demo-paper-17",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-24",
+   "t": "demo-paper-20",
+   "k": "cite"
+  },
+  {
+   "s": "demo-paper-3",
+   "t": "demo-paper-5",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-3",
+   "t": "demo-paper-8",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-3",
+   "t": "demo-paper-12",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-3",
+   "t": "demo-paper-15",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-3",
+   "t": "demo-paper-19",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-3",
+   "t": "demo-paper-23",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-3",
+   "t": "demo-paper-24",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-4",
+   "t": "demo-paper-5",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-4",
+   "t": "demo-paper-7",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-4",
+   "t": "demo-paper-12",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-4",
+   "t": "demo-paper-15",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-4",
+   "t": "demo-paper-16",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-4",
+   "t": "demo-paper-17",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-4",
+   "t": "demo-paper-19",
+   "k": "share",
+   "w": 4
+  },
+  {
+   "s": "demo-paper-4",
+   "t": "demo-paper-23",
+   "k": "share",
+   "w": 4
+  },
+  {
+   "s": "demo-paper-4",
+   "t": "demo-paper-24",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "demo-paper-8",
+   "k": "share",
+   "w": 4
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "demo-paper-11",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "demo-paper-12",
+   "k": "share",
+   "w": 4
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "demo-paper-15",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "demo-paper-16",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "demo-paper-17",
+   "k": "share",
+   "w": 4
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "demo-paper-19",
+   "k": "share",
+   "w": 4
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "demo-paper-20",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "demo-paper-23",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "demo-paper-24",
+   "k": "share",
+   "w": 4
+  },
+  {
+   "s": "demo-paper-7",
+   "t": "demo-paper-8",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-7",
+   "t": "demo-paper-16",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-7",
+   "t": "demo-paper-17",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-7",
+   "t": "demo-paper-19",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-7",
+   "t": "demo-paper-23",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-7",
+   "t": "demo-paper-24",
+   "k": "share",
+   "w": 4
+  },
+  {
+   "s": "demo-paper-8",
+   "t": "demo-paper-11",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-8",
+   "t": "demo-paper-12",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-8",
+   "t": "demo-paper-15",
+   "k": "share",
+   "w": 4
+  },
+  {
+   "s": "demo-paper-8",
+   "t": "demo-paper-17",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-8",
+   "t": "demo-paper-19",
+   "k": "share",
+   "w": 4
+  },
+  {
+   "s": "demo-paper-8",
+   "t": "demo-paper-20",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-8",
+   "t": "demo-paper-23",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-8",
+   "t": "demo-paper-24",
+   "k": "share",
+   "w": 5
+  },
+  {
+   "s": "demo-paper-11",
+   "t": "demo-paper-12",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-11",
+   "t": "demo-paper-16",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-11",
+   "t": "demo-paper-19",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-11",
+   "t": "demo-paper-24",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-12",
+   "t": "demo-paper-16",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-12",
+   "t": "demo-paper-17",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-12",
+   "t": "demo-paper-19",
+   "k": "share",
+   "w": 4
+  },
+  {
+   "s": "demo-paper-12",
+   "t": "demo-paper-23",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-12",
+   "t": "demo-paper-24",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-15",
+   "t": "demo-paper-16",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-15",
+   "t": "demo-paper-17",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-15",
+   "t": "demo-paper-19",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-15",
+   "t": "demo-paper-20",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-15",
+   "t": "demo-paper-23",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-15",
+   "t": "demo-paper-24",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-16",
+   "t": "demo-paper-17",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-16",
+   "t": "demo-paper-19",
+   "k": "share",
+   "w": 4
+  },
+  {
+   "s": "demo-paper-16",
+   "t": "demo-paper-24",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-17",
+   "t": "demo-paper-19",
+   "k": "share",
+   "w": 4
+  },
+  {
+   "s": "demo-paper-17",
+   "t": "demo-paper-20",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-17",
+   "t": "demo-paper-23",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-17",
+   "t": "demo-paper-24",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-19",
+   "t": "demo-paper-20",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-19",
+   "t": "demo-paper-23",
+   "k": "share",
+   "w": 4
+  },
+  {
+   "s": "demo-paper-19",
+   "t": "demo-paper-24",
+   "k": "share",
+   "w": 5
+  },
+  {
+   "s": "demo-paper-20",
+   "t": "demo-paper-23",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-20",
+   "t": "demo-paper-24",
+   "k": "share",
+   "w": 2
+  },
+  {
+   "s": "demo-paper-23",
+   "t": "demo-paper-24",
+   "k": "share",
+   "w": 3
+  },
+  {
+   "s": "demo-paper-3",
+   "t": "I9000001",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "I9000001",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-7",
+   "t": "I9000001",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-11",
+   "t": "I9000001",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-12",
+   "t": "I9000001",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-15",
+   "t": "I9000001",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-17",
+   "t": "I9000001",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-20",
+   "t": "I9000001",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-23",
+   "t": "I9000001",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-24",
+   "t": "I9000001",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-3",
+   "t": "I9000002",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-4",
+   "t": "I9000002",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-8",
+   "t": "I9000002",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-12",
+   "t": "I9000002",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-15",
+   "t": "I9000002",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-17",
+   "t": "I9000002",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-19",
+   "t": "I9000002",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-23",
+   "t": "I9000002",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-24",
+   "t": "I9000002",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-3",
+   "t": "I9000003",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "I9000003",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-8",
+   "t": "I9000003",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-11",
+   "t": "I9000003",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-12",
+   "t": "I9000003",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-15",
+   "t": "I9000003",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-16",
+   "t": "I9000003",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-20",
+   "t": "I9000003",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-24",
+   "t": "I9000003",
+   "k": "inst"
+  },
+  {
+   "s": "demo-paper-3",
+   "t": "W9900001",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-4",
+   "t": "W9900001",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "W9900001",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-8",
+   "t": "W9900001",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-12",
+   "t": "W9900001",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-15",
+   "t": "W9900001",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-17",
+   "t": "W9900001",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-19",
+   "t": "W9900001",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-20",
+   "t": "W9900001",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-23",
+   "t": "W9900001",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-24",
+   "t": "W9900001",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-5",
+   "t": "W9900003",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-7",
+   "t": "W9900003",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-8",
+   "t": "W9900003",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-11",
+   "t": "W9900003",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-12",
+   "t": "W9900003",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-16",
+   "t": "W9900003",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-17",
+   "t": "W9900003",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-19",
+   "t": "W9900003",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-24",
+   "t": "W9900003",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-7",
+   "t": "W9900002",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-8",
+   "t": "W9900002",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-15",
+   "t": "W9900002",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-17",
+   "t": "W9900002",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-19",
+   "t": "W9900002",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-20",
+   "t": "W9900002",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-23",
+   "t": "W9900002",
+   "k": "root"
+  },
+  {
+   "s": "demo-paper-24",
+   "t": "W9900002",
+   "k": "root"
+  }
+ ]
+}

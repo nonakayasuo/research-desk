@@ -16,7 +16,7 @@ import { SettingsPanel } from "./PapersOverlays";
 import { useCategoryLabel } from "./CategoryLabels";
 import { BADGE, STATUS_LABEL, TABS, TIER_CLS, inTab, type Tab } from "./paper-view";
 import { Button } from "./ui/button";
-import { EmptyState } from "./ui/empty-state";
+import { EmptyState, StartActions } from "./ui/empty-state";
 import { isOwnedByControl } from "./ui/keys";
 import { detailMotion, rowVariants } from "./ui/motion";
 import { inboxEmptyText, inboxLeft, type InboxInfo } from "./inbox-view";
@@ -412,7 +412,7 @@ export function PapersApp({
       </div>
 
       {papers.length === 0 ? (
-        <EmptyState title="まだ論文がありません" command="bun run papers:collect">
+        <EmptyState title="まだ論文がありません" actions={<StartActions />}>
           OpenAlex と arXiv から、研究テーマ（画面の「設定」）に合う論文を集めます。
           {inbox.delivery === "app" ? "候補は週 1 回、ここの「未処理」に届きます。" : "候補は Discord に届き、👍 を付けたものが「採用」に入ります。"}
         </EmptyState>
@@ -481,7 +481,7 @@ export function PapersApp({
       <footer className="mt-8 flex flex-wrap gap-x-5 gap-y-1.5 border-t border-border pt-4 text-[0.78rem] text-ink3">
         <span className="hidden sm:inline">キーボード: j / k で移動 · 1 / 2 / 3 で操作 · z で元に戻す · / で検索 · ⌘K で探す</span>
         <span>
-          収集: <code>bun run papers:collect</code> ・ 候補を Discord へ: <code>bun run candidates</code>
+          集めるのは「仕事」の「候補を集めて届ける」から（毎週の予定も入れられます）
         </span>
       </footer>
     </div>

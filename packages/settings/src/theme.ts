@@ -3,7 +3,8 @@
 // YAML は注釈を保つ yaml パッケージの Document で書き直し、画面に出していない項目には触らない。
 
 import fs from "node:fs";
-import { configPath, writeFileAtomic } from "@research-desk/shared";
+import path from "node:path";
+import { configPath, EXAMPLES_CONFIG_DIR, writeFileAtomic } from "@research-desk/shared";
 import { parseConfig as parseSnsConfig } from "@research-desk/sns/config";
 import jsYaml from "js-yaml";
 import YAML, { isMap, isSeq, type Document } from "yaml";
@@ -84,6 +85,16 @@ export function loadTheme(): ThemeForm {
 const clean = (xs: string[]) => [...new Set(xs.map((x) => x.trim()).filter(Boolean))];
 
 /** 画面から来た値を整える（空白・重複・空の行を外す） */
+/** テーマが雛形（examples/config/papers.yaml）の文のままか。初めての案内で「まだ書いていない」と出すのに使う */
+export function isExampleTopic(topic: string): boolean {
+  try {
+    const y = jsYaml.load(fs.readFileSync(path.join(EXAMPLES_CONFIG_DIR, "papers.yaml"), "utf8")) as { topic?: string } | null;
+    return !topic.trim() || topic.trim() === (y?.topic ?? "").trim();
+  } catch {
+    return !topic.trim();
+  }
+}
+
 export function normalizeTheme(f: ThemeForm): ThemeForm {
   return {
     papers: {

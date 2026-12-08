@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "kind": "paper",
+      "key": "doi:10.5555/demo.1",
+      "id": "demo-paper-1",
+      "title": "Tracing a Fictional Climate Rumor Across Three Example Platforms",
+      "at": "2026-11-29T00:00:00.000Z"
+    },
+    {
+      "kind": "paper",
+      "key": "doi:10.5555/demo.2",
+      "id": "demo-paper-2",
+      "title": "Correction Timing and Belief Updating: A Simulated Survey Experiment",
+      "at": "2026-11-29T00:00:00.000Z"
+    },
+    {
+      "kind": "paper",
+      "key": "doi:10.5555/demo.6",
+      "id": "demo-paper-6",
+      "title": "Fact-Check Reach in a Toy Model of News Feeds",
+      "at": "2026-11-29T00:00:00.000Z"
+    },
+    {
+      "kind": "paper",
+      "key": "doi:10.5555/demo.10",
+      "id": "demo-paper-10",
+      "title": "Large Language Models as Annotators of Fictional Social Media Data",
+      "at": "2026-11-29T00:00:00.000Z"
+    },
+    {
+      "kind": "paper",
+      "key": "doi:10.5555/demo.13",
+      "id": "demo-paper-13",
+      "title": "Psychological Distance and an Imagined Flood",
+      "at": "2026-11-29T00:00:00.000Z"
+    },
+    {
+      "kind": "paper",
+      "key": "doi:10.5555/demo.14",
+      "id": "demo-paper-14",
+      "title": "Numbers Versus Stories in a Mock Donation Task",
+      "at": "2026-11-29T00:00:00.000Z"
+    },
+    {
+      "kind": "paper",
+      "key": "doi:10.5555/demo.18",
+      "id": "demo-paper-18",
+      "title": "Local Framing of Global Warming in a Fictional Prefecture",
+      "at": "2026-11-29T00:00:00.000Z"
+    },
+    {
+      "kind": "paper",
+      "key": "doi:10.5555/demo.22",
+      "id": "demo-paper-22",
+      "title": "Comment Sections Under Climate Stories: An Illustrative Coding Scheme",
+      "at": "2026-11-29T00:00:00.000Z"
+    },
+    {
+      "kind": "news",
+      "key": "https://example.org/news/1",
+      "id": "demo-news-1",
+      "title": "架空の市、猛暑日の記録を更新　専門家「心が追いつかない」",
+      "at": "2026-11-29T00:00:00.000Z"
+    },
+    {
+      "kind": "news",
+      "key": "https://example.org/news/3",
+      "id": "demo-news-3",
+      "title": "見本の大学が脱炭素の行動変容を研究",
+      "at": "2026-11-29T00:00:00.000Z"
+    },
+    {
+      "kind": "news",
+      "key": "https://example.org/news/6",
+      "id": "demo-news-6",
+      "title": "Demo Daily: A fictional study of heatwave coverage",
+      "at": "2026-11-29T00:00:00.000Z"
+    },
+    {
+      "kind": "news",
+      "key": "https://example.org/news/9",
+      "id": "demo-news-9",
+      "title": "Example Weekly: Prebunking campaign in an imaginary city",
+      "at": "2026-11-29T00:00:00.000Z"
+    },
+    {
+      "kind": "news",
+      "key": "https://example.org/news/11",
+      "id": "demo-news-11",
+      "title": "架空の研究所：共感の壁を越える伝え方",
+      "at": "2026-11-29T00:00:00.000Z"
+    },
+    {
+      "kind": "news",
+      "key": "https://example.org/news/13",
+      "id": "demo-news-13",
+      "title": "例示の自治体、脱炭素の住民説明会",
+      "at": "2026-11-29T00:00:00.000Z"
+    },
+    {
+      "kind": "news",
+      "key": "https://example.org/news/16",
+      "id": "demo-news-16",
+      "title": "見本の学会、気候コミュニケーションの分科会",
+      "at": "2026-11-29T00:00:00.000Z"
+    }
+  ]
+}

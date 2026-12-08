@@ -25,6 +25,7 @@
     "sns:check": "bun packages/sns/src/cli.ts check",
     "sns:keyword": "bun packages/sns/src/cli.ts keyword",
     "sns:article": "bun packages/sns/src/cli.ts article",
+    "sns:track": "bun packages/sns/src/cli.ts track",
     "sns:account": "bun packages/sns/src/cli.ts account",
     "sns:datasets": "bun packages/sns/src/cli.ts datasets",
     "sns:analyze": "bun packages/sns/src/cli.ts analyze",

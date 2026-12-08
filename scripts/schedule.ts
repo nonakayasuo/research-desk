@@ -2,7 +2,7 @@
  * 定期実行を macOS の launchd に登録する。
  *
  *   - 毎週の候補送信（bun run candidates）: 日曜 7:30（失敗時のため 12:30・18:30 にも）
- *   - SNS の毎日の保守（bun run sns:maintain）: 毎日 6:45。削除の確かめと保持の期限の処理。SNS のデータが無ければ何もしない
+ *   - SNS の毎日の保守（bun run sns:maintain）: 毎日 6:45。ニュースの追跡（track.enabled のとき）・削除の確かめ・保持の期限の処理。SNS のデータが無ければ何もしない
  *
  *   bun run schedule:install                  # 両方を登録
  *   bun run schedule:install --weekday 1      # 候補送信の曜日を変える（0=日 1=月 … 6=土）

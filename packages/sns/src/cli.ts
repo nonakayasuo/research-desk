@@ -12,6 +12,8 @@ import { expire } from "./lifecycle/expire.js";
 import { forget } from "./lifecycle/forget.js";
 import { maintain } from "./lifecycle/maintain.js";
 import { verify } from "./lifecycle/verify.js";
+import { isTerminal, loadTrack } from "./track/queue.js";
+import { articleFailed, runTrack } from "./track/run.js";
 import { accountPlan, articlePlan, keywordPlan, PlanError, type CollectPlan } from "./plan.js";
 import { datasetVersion, isQuarantined, listDatasetIds, loadDataset, readJson } from "./store/dataset.js";
 import { migrate } from "./store/migrate.js";
@@ -24,6 +26,9 @@ loadEnv();
 
 let cfgCache: SnsConfig | null = null;
 const cfg = () => (cfgCache ??= loadConfig());
+// 1 回の実行でアダプタを使い回す（X の要求の上限 max_requests_per_run を、追跡と保守で合わせて数える）
+let adaptersCache: Adapter[] | null = null;
+const adapters = () => (adaptersCache ??= createAdapters(cfg()));
 
 function parsePlatforms(value: string | undefined): Platform[] {
   if (!value) return PLATFORMS;
@@ -71,7 +76,7 @@ async function runAnalyze(id: string): Promise<void> {
 }
 
 const program = new Command();
-program.name("sns").description("SNS（いまは Bluesky）の投稿を集め、削除と保持の期限を守って保存する");
+program.name("sns").description("SNS（Bluesky・X）の投稿を集め、削除と保持の期限を守って保存する");
 
 program
   .command("check")
@@ -229,14 +234,68 @@ program
 
 program
   .command("maintain")
-  .description("毎日の保守（verify → expire）。SNS のデータが無ければ何もしない")
+  .description("毎日の保守（track → verify → expire）。追跡は track.enabled のときだけ。SNS のデータが無ければ何もしない")
   .action(async () => {
-    const r = await maintain(() => ({ cfg: cfg(), adapters: createAdapters(cfg()) }));
+    // 追跡は保守と同じ毎日の起動で動かす。失敗しても保守（削除の確かめ・期限）は続ける
+    let trackOk = true;
+    if (cfg().track.enabled) {
+      try {
+        trackOk = await trackOnce({});
+      } catch (e) {
+        trackOk = false;
+        console.error(`[maintain] 追跡に失敗（保守は続ける）: ${(e as Error).message}`);
+      }
+    }
+    if (!trackOk) process.exitCode = 1;
+    const r = await maintain(() => ({ cfg: cfg(), adapters: adapters() }));
     if (!r) return;
     for (const v of r.verify) console.log(`[maintain] verify ${v.platform}（${v.scope}）: 消えていた ${v.deleted}・確かめられず ${v.unknown}`);
     const e = r.expire;
     console.log(`[maintain] expire: 投稿 ${e.posts}・反応 ${e.engagements}・墓標 ${e.buried}・分類 ${e.coding}`);
     if (r.verify.some((v) => v.unknown > 0)) process.exitCode = 1;
+  });
+
+/** 追跡（§7）。maintain からも呼ぶ。全部の記事が失敗したときだけ失敗を返す */
+async function trackOnce(opts: { dryRun?: boolean; force?: boolean }): Promise<boolean> {
+  const c = cfg();
+  const r = await runTrack(
+    c,
+    {
+      adapters: adapters(),
+      loadArticles: () => loadArticlesFile(dataPath("news", "articles.json")).articles,
+      analyze: runAnalyze,
+    },
+    opts,
+  );
+  if (!r.enabled || opts.dryRun) return true;
+  if (r.results.length) {
+    // §5：track の最後にも期限の処理を走らせる
+    const e = await expire();
+    console.log(`[track] 記事 ${r.results.length} 件（失敗 ${r.results.filter(articleFailed).length}・追跡を終えた ${r.finished}）／expire: 投稿 ${e.posts}・反応 ${e.engagements}`);
+  }
+  return !(r.results.length > 0 && r.results.every(articleFailed));
+}
+
+program
+  .command("track")
+  .description("採用したニュース記事の SNS での広がりを、初回と取り直しの回に集める（sns.yaml の track.enabled が true のとき）")
+  .option("--dry-run", "外部に問い合わせず、選ぶ記事と検索の条件だけ出す")
+  .option("--force", "失敗した回（やり直し待ち）を、期限を待たずに今すぐやり直す。終わった回はやり直さない")
+  .option("--status", "待ち行列の状態を出すだけ")
+  .action(async (opts: { dryRun?: boolean; force?: boolean; status?: boolean }) => {
+    if (opts.status) {
+      const t = loadTrack();
+      const open = t.items.filter((i) => !i.doneAt);
+      console.log(`[track] 記事 ${t.items.length} 件（追跡中 ${open.length}・終えた ${t.items.length - open.length}）  最後の実行 ${t.lastRun?.slice(0, 16) ?? "なし"}`);
+      for (const i of open) {
+        const rounds = i.rounds
+          .filter((r) => !isTerminal(r.status))
+          .map((r) => `${r.platform}#${r.round} ${r.status} ${r.dueAt.slice(0, 10)}${r.reason ? `（${r.reason.slice(0, 40)}）` : ""}`);
+        console.log(`  ${i.articleId}  ${rounds.join(" / ")}`);
+      }
+      return;
+    }
+    if (!(await trackOnce(opts))) process.exitCode = 1;
   });
 
 program

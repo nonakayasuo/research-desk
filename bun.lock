@@ -48,6 +48,7 @@
         "@research-desk/news": "workspace:*",
         "@research-desk/papers": "workspace:*",
         "@research-desk/shared": "workspace:*",
+        "@research-desk/sns": "workspace:*",
       },
       "devDependencies": {
         "@types/node": "^22.13.10",

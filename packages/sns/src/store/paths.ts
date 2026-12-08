@@ -8,6 +8,8 @@ export const datasetsRoot = () => path.join(snsRoot(), "data");
 export const codingRoot = () => path.join(snsRoot(), "coding");
 export const tombstonesFile = () => path.join(snsRoot(), "tombstones.jsonl");
 export const stateFile = () => path.join(snsRoot(), "state.json");
+/** ニュースの追跡の待ち行列と回の状態（§7） */
+export const trackFile = () => path.join(snsRoot(), "track.json");
 
 /** データセット ID に使える文字（日本語の語も使う）。パスの区切りや .. は通さない */
 const ID_RE = /^[\p{L}\p{N}][\p{L}\p{N}._-]{0,119}$/u;

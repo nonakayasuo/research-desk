@@ -4,7 +4,7 @@
 import { randomUUID } from "node:crypto";
 import type { Adapter } from "./adapters/types.js";
 import { expiryFrom, type SnsConfig } from "./config.js";
-import { errorKind, sleep } from "./http.js";
+import { BudgetError, errorKind, sleep } from "./http.js";
 import type { CollectPlan } from "./plan.js";
 import { datasetVersion, loadDatasetChecked, mergeFetched, saveDataset, scrubRuns, V1DatasetError, type Dataset, type FetchedBatch } from "./store/dataset.js";
 import { withLock } from "./store/lock.js";
@@ -114,7 +114,7 @@ export async function collect(plan: CollectPlan, cfg: SnsConfig, opts: CollectOp
         .filter((p) => p.metrics.reposts + p.metrics.quotes + p.metrics.replies > 0)
         .sort((a, b) => engagementScore(b) - engagementScore(a) || a.id.localeCompare(b.id))
         .slice(0, opts.expandTop);
-      for (const seed of seeds) {
+      for (const [i, seed] of seeds.entries()) {
         try {
           const ex = await adapter.expand(seed, opts.expandLimit);
           for (const post of ex.posts) batch.posts.push({ post, method: "expand" });
@@ -123,6 +123,12 @@ export async function collect(plan: CollectPlan, cfg: SnsConfig, opts: CollectOp
           pr.runCounts.engagements += ex.engagements.length;
           if (ex.truncated) pr.expansionsTruncated++;
         } catch (e) {
+          if (e instanceof BudgetError) {
+            // 要求の上限に達した。残りの起点は次回に回す
+            pr.failedExpansions.push(...seeds.slice(i).map((x) => x.id));
+            log(`[${platform}] ${e.message}。残りの起点 ${seeds.length - i} 件は次回に広げる`);
+            break;
+          }
           pr.failedExpansions.push(seed.id);
           log(`[${platform}] 展開に失敗 ${seed.id}: ${(e as Error).message}`);
         }
@@ -134,7 +140,8 @@ export async function collect(plan: CollectPlan, cfg: SnsConfig, opts: CollectOp
       } else if (result.posts.length === 0) pr.status = "success_empty";
       log(`[${platform}] 検索 ${pr.runCounts.found} 件、展開 ${pr.runCounts.expanded} 件、反応 ${pr.runCounts.engagements} 件`);
     } catch (e) {
-      pr.status = errorKind(e);
+      // 要求の上限に達したのは失敗ではなく「飛ばした」。次回にやり直す（§7）
+      pr.status = e instanceof BudgetError ? "skipped" : errorKind(e);
       pr.reason = (e as Error).message;
       pr.effective = null;
       log(`[${platform}] 失敗: ${pr.reason}`);

@@ -80,6 +80,7 @@ $RESEARCH_DESK_DATA/
 | `RESEARCH_CANDIDATES_WEBHOOK_URL` | 候補の送り先（Discord の Webhook） | 送信できない |
 | `DISCORD_BOT_TOKEN` | 👍 を読む。Bot を送り先のチャンネルに入れ、「チャンネルを見る」「メッセージ履歴を読む」を許可する | 送信だけ行い、取り込みは飛ばす |
 | `BLUESKY_HANDLE`・`BLUESKY_APP_PASSWORD` | Bluesky の投稿の検索を深く取る（[アプリパスワード](https://bsky.app/settings/app-passwords)を使い、本人のパスワードは入れない） | 認証なしの検索で 1 回 100 件まで |
+| `X_BEARER_TOKEN` | X の投稿の検索・展開・ID での確かめ（有料。`sns.yaml` の `platforms.x.enabled: true` と両方そろったときだけ使う） | X は使わない |
 
 ## コマンド
 
@@ -94,10 +95,11 @@ $RESEARCH_DESK_DATA/
 | `bun run papers:network` | 「採用」「読了」の論文の引用・共著・所属を OpenAlex から引き、「つながり」の図（`/network`）のデータを作る（`candidates` の最後にも自動で走る。`--refresh` で取り置きを捨てて引き直す） |
 | `bun run news:collect` / `news:rank` | ニュースを集める／点数だけ付け直す |
 | `bun run candidates` | 👍 の取り込み → 収集 → Discord に送信 → 手元の未処理を外す（週 1 回。`--dry-run`・`--force`・`--no-collect`・`--clear`） |
-| `bun run sns:keyword` / `sns:article <記事 ID>` / `sns:account <handle>` | SNS（いまは Bluesky）の投稿を、キーワード・ニュース記事・アカウントを起点に集める |
+| `bun run sns:keyword` / `sns:article <記事 ID>` / `sns:account <handle>` | SNS（Bluesky と、有効にしたときは X）の投稿を、キーワード・ニュース記事・アカウントを起点に集める |
+| `bun run sns:track` | 採用したニュース記事の SNS での広がりを、初回と取り直しの回（既定は 7・28 日後）に集める（`track.enabled: true` のとき。`--dry-run`・`--force`・`--status`）。candidates が 👍 で採用した記事を積み、画面で採用した記事も拾う。毎日の `sns:maintain` からも動く |
 | `bun run sns:analyze [ID]` | 分析して、内部用の `analysis.json` と外に出せる集計 `public-summary.json` を作る（`--all` ですべて。収集のあとにも自動で走る） |
 | `bun run sns:datasets` / `sns:check` | 集めたデータセットの一覧／鍵とデータの置き場所の確かめ |
-| `bun run sns:verify` / `sns:expire` / `sns:maintain` | 保存している投稿を ID で確かめて消えたものを消す／保持の期限を過ぎたものを消す／その両方（毎日） |
+| `bun run sns:verify` / `sns:expire` / `sns:maintain` | 保存している投稿を ID で確かめて消えたものを消す／保持の期限を過ぎたものを消す／追跡とその両方（毎日） |
 | `bun run sns:forget <サービス>:<投稿 ID>` | 削除の依頼。`<サービス>:account:<アカウント ID>` でアカウントごと。すべての写しから消し、二度と取り込まない |
 | `bun run sns:migrate` | 古い形式（v1）の SNS のデータを今の形式に移す（`--apply` を付けるまで数えるだけ） |
 | `bun run sns:classify <sample\|run\|report\|subset\|drafts\|list>` | コードブックで投稿を分類する。標本を取る → 画面（`/sns/label`）で人がラベルを付ける → Jev で分類（`run`）→ 人のラベルを正解に採点（`report`）。今のコードブックの定義・本文で付けたラベルだけを採点に使う |
@@ -111,7 +113,7 @@ $RESEARCH_DESK_DATA/
 | `packages/papers` | 論文の収集（OpenAlex・arXiv）、関連度の判定、照合、優先度、和訳、書き出し |
 | `packages/news` | ニュースの収集（Google ニュースの RSS 検索・媒体の RSS）、重複のまとめ、並び順の点数 |
 | `packages/candidates` | Discord への送信と 👍 の取り込み |
-| `packages/sns` | SNS の投稿の収集（いまは Bluesky）、削除の確かめ・削除の依頼・保持の期限、旧形式からの移行、分析、分類（標本・ラベル・Jev・採点） |
+| `packages/sns` | SNS の投稿の収集（Bluesky・X）、ニュースの追跡、削除の確かめ・削除の依頼・保持の期限、旧形式からの移行、分析、分類（標本・ラベル・Jev・採点） |
 | `packages/jev` | 判断専用のモデル Jev の呼び出しと、人のラベルとの一致の指標（papers と sns が使う） |
 | `packages/shared` | データと設定の置き場所、`.env` の読み込み |
 | `app` | 画面（Next.js）。論文とニュースの一覧・詳細、状態の切り替え、メモ、カード画像、論文どうしのつながりの図（d3）、SNS の分析（`/sns`。外に出す画面は集計だけの「撮影用の表示」） |
@@ -128,7 +130,16 @@ $RESEARCH_DESK_DATA/
 - **arXiv**：Thank you to arXiv for use of its open access interoperability.（[arXiv API の案内](https://info.arxiv.org/help/api/index.html)）
 - **OpenRouter**：要旨の和訳と Discord の紹介文で、題名と要旨を送る。SNS の分類（`sns:classify run`）では、`classify.external_send` に入ったサービス（既定は Bluesky だけ）の投稿の本文を Jev に送り、送った日時・送り先・件数を `sns/coding/<コードブック>/sends.jsonl` に残す（投稿の ID は残さない）。鍵が無ければ使わない
 - **Bluesky**：公開の投稿を検索・展開し、ID で確かめる。消された投稿・非公開になった投稿・停止したアカウントは、すべての写し（投稿・反応・分析・分類の作業データ）から消し、墓標（platform・ID・理由・日時だけ）を残して二度と取り込まない。投稿と反応は `retention_days`（既定 365 日）を過ぎたら消す。削除の依頼は `sns:forget` でいつでも処理できる。集めた投稿は自分の PC の中だけで使い、本文・ハンドル・個人単位の図を外に出さない。[Bluesky の Developer Guidelines](https://docs.bsky.app/docs/support/developer-guidelines) に従う
-- **X・YouTube**：この版ではまだ使えない（設定は既定で無効）。使えるようにするときに、それぞれの規約（X は削除への 24 時間以内の対応、YouTube は保存の期限と独自の指標づくりの条件）をここに書き足す
+- **X**：既定で無効（有料）。有効にすると、公開の投稿を検索（投稿の日時が直近 7 日のものだけ）・展開し、ID で確かめる。消された投稿・非公開になった投稿は、毎日の `sns:maintain` で毎回確かめてすべての写しから消し、削除の依頼（`sns:forget`）にも 24 時間以内に対応できるようにする。保存は `retention_days`（既定 30 日）まで。本文を Jev などの外部に送らない（`classify.external_send` に入れられない）。[X Developer Agreement](https://docs.x.com/developer-terms/agreement)・[Developer Policy](https://docs.x.com/developer-terms/policy) に従う
+- **YouTube**：この版ではまだ使えない（設定は既定で無効）。保存の期限と独自の指標づくりの条件の確認が済んでから移す
+
+### X を使う
+
+1. X の開発者ポータルで、検索（`search/recent`）と投稿の lookup が使えるプランのアプリを作り、Bearer Token を `.env` の `X_BEARER_TOKEN` に入れる
+2. `sns.yaml` の `platforms.x.enabled` を `true` にし、`budget.max_requests_per_run`（1 回の実行で使う要求の数）を料金に合わせて決める
+3. `bun run sns:check` で「X OK」と出ることを確かめ、`bun run sns:keyword -- --platforms x 語` で少し試す
+4. 毎日の `sns:maintain` が動いていることを確かめる（X の削除の確かめは毎回行う。止まっていると削除への対応が遅れる）
+5. やめるときは `enabled: false` にする。保存した X の投稿は `retention_days` で消える（すぐ消すなら `sns:forget`）
 - このリポジトリの MIT ライセンスはコードだけに及ぶ。集めた論文・記事のデータは、それぞれの提供元の条件に従う
 
 ## ライセンス

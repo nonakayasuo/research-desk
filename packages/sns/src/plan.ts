@@ -139,7 +139,7 @@ export function articlePlan(a: ArticleInput, cfg: SnsConfig, now = new Date()): 
     articleUrl: original ? a.url : null,
     sourceDomain: a.sourceDomain,
     lang: a.lang,
-    // X・YouTube のアダプタは、それぞれを有効にする PR で移す（§10）
-    queries: { bluesky },
+    // X は同じ条件で、投稿の日時が直近 7 日の分だけを検索する（取れない期間は coverageGap に残る）。YouTube はまだ移していない
+    queries: { bluesky, x: bluesky },
   };
 }

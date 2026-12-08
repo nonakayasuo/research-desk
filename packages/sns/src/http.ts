@@ -34,8 +34,15 @@ export async function getJson<T>(url: string, init: RequestInit = {}, retries = 
   }
 }
 
+/** やり直しても同じになる失敗（X の検索で、取れる期間の外だけを求めた など） */
+export class PermanentError extends Error {}
+
+/** 1 回の実行で使ってよい要求の数を使い切った。次回にやり直す（§7 の skipped） */
+export class BudgetError extends Error {}
+
 /** 失敗をやり直せるものと、やり直しても同じになるものに分ける（§7 の状態） */
 export function errorKind(e: unknown): "retryable_error" | "permanent_error" {
+  if (e instanceof PermanentError) return "permanent_error";
   if (e instanceof HttpError) return e.status === 429 || e.status >= 500 ? "retryable_error" : "permanent_error";
   // 通信の失敗・時間切れ
   return "retryable_error";

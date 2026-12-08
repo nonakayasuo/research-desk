@@ -24,6 +24,8 @@ import type { Paper } from "@research-desk/papers/types";
 import { addDismissed as dismissNews, articleKey, loadArticlesFile, saveArticlesFile } from "@research-desk/news/store";
 import { ARTICLES_JSON } from "@research-desk/news/paths";
 import type { NewsArticle } from "@research-desk/news/types";
+import { loadConfig as loadSnsConfig } from "@research-desk/sns/config";
+import { enqueueTrack } from "@research-desk/sns/track/queue";
 
 const POSTED = dataPath("candidates", "posted.json");
 
@@ -143,6 +145,7 @@ async function pickUpReactions(posted: Posted, cfg: Config): Promise<{ papers: n
   const byKey = new Map(papersFile.papers.map((p) => [paperKey(p), p]));
   const articles = loadArticlesFile().articles;
   const byArticle = new Map(articles.map((a) => [articleKey(a), a]));
+  const adoptedNews: { articleId: string; adoptedAt: string }[] = [];
   for (const e of adopted) {
     if (e.kind === "paper") {
       const rec = e.record as Paper;
@@ -157,6 +160,7 @@ async function pickUpReactions(posted: Posted, cfg: Config): Promise<{ papers: n
       if (cur) {
         if (cur.status === "new") cur.status = "queued";
       } else articles.push({ ...rec, status: "queued" });
+      adoptedNews.push({ articleId: (cur ?? rec).id, adoptedAt: now });
       done.news++;
     }
     e.adoptedAt = now;
@@ -165,6 +169,16 @@ async function pickUpReactions(posted: Posted, cfg: Config): Promise<{ papers: n
   if (!dryRun) {
     if (done.papers) savePapersFile(PAPERS_JSON, papersFile.papers);
     if (done.news) saveArticlesFile(ARTICLES_JSON, articles);
+    // 採用した記事を SNS の追跡に積む（sns.yaml の track.enabled のときだけ。追うのは sns:track）。
+    // このあとの収集・送信が失敗しても、積むところまでは済ませる。積めなくても、sns:track が採用済みの記事から拾う
+    if (adoptedNews.length) {
+      try {
+        const n = await enqueueTrack(adoptedNews, loadSnsConfig());
+        if (n) console.log(`SNS の追跡に ${n} 件を積んだ`);
+      } catch (e) {
+        console.warn(`SNS の追跡に積めませんでした（sns:track が採用済みの記事から拾います）: ${(e as Error).message}`);
+      }
+    }
   }
   return done;
 }

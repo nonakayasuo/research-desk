@@ -389,7 +389,24 @@ function ThemePanel({ initial }: { initial: ThemeForm }) {
         </Field>
       </Block>
 
-      <Block title="候補を届ける" lead="1 回に届ける候補の数（優先度の高い順）。">
+      <Block title="候補を届ける" lead="週 1 回の「候補を集めて届ける」で、どこに届けるか。1 回に届ける候補の数（優先度の高い順）。">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-[0.86rem] text-ink2">届け先</span>
+          <Segmented
+            label="候補の届け先"
+            value={form.candidates.delivery}
+            onValueChange={(v) => set((d) => ({ ...d, candidates: { ...d.candidates, delivery: v } }))}
+            options={[
+              { value: "app", label: "この画面の受信箱" },
+              { value: "discord", label: "Discord" },
+            ]}
+          />
+        </div>
+        <p className="-mt-2 text-[0.78rem] leading-[1.6] text-ink3">
+          {form.candidates.delivery === "app"
+            ? "候補は論文・ニュースの「未処理」に入ります。届いてから一定の日数（candidates.json の adopt_window_days、既定は 28 日）のうちに採用・却下しなかった候補は外します。"
+            : "候補を Discord に 1 件 1 通で送り、👍 を付けたものを次の実行で「採用」に入れます。鍵の設定で、送り先の Webhook と 👍 を読む Bot のトークンが要ります。"}
+        </p>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="論文" htmlFor="max-papers">
             <input id="max-papers" type="number" min={0} max={50} value={form.candidates.maxPapers} onChange={(e) => set((d) => ({ ...d, candidates: { ...d.candidates, maxPapers: Number(e.target.value) } }))} className={inputCls} />

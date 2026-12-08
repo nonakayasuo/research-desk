@@ -36,7 +36,7 @@
     "sns:migrate": "bun packages/sns/src/cli.ts migrate",
     "sns:classify": "bun packages/sns/src/cli.ts classify",
     "candidates": "bun packages/candidates/src/send.ts",
-    "test": "bun test packages/shared && bun run --cwd packages/jobs test && bun run --cwd packages/settings test && bun run --cwd packages/jev test && bun run --cwd packages/papers test && bun run --cwd packages/news test && bun run --cwd packages/sns test",
+    "test": "bun test packages/shared && bun run --cwd packages/jobs test && bun run --cwd packages/settings test && bun run --cwd packages/candidates test && bun run --cwd packages/jev test && bun run --cwd packages/papers test && bun run --cwd packages/news test && bun run --cwd packages/sns test",
     "typecheck": "bun run --cwd app typecheck && tsc -p packages/jev --noEmit && tsc -p packages/papers --noEmit && tsc -p packages/news --noEmit && tsc -p packages/sns --noEmit && tsc -p packages/candidates --noEmit && tsc -p packages/jobs --noEmit && tsc -p packages/settings --noEmit",
     "papers:jev-compare": "bun run --cwd packages/papers jev-compare",
     "papers:jev-screen": "bun run --cwd packages/papers jev-screen",

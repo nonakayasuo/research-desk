@@ -1,4 +1,7 @@
-// 論文とニュースの候補を、研究アプリに溜める前に Discord へ送る。詳しいルールは README.md。
+// 論文とニュースの候補を、研究アプリに溜める前に届ける。届け先は candidates.json の delivery で選ぶ：
+//   "app"     … 画面の受信箱（論文・ニュースの「未処理」）に残す。画面で採用・却下する（docs/gui-design.md §2.4）
+//   "discord" … Discord に 1 件 1 通で送り、👍 を付けたものを次の実行で「採用」に入れる（書いていなければこちら）
+// 詳しいルールは README.md。
 //
 //   bun run candidates                # 取り込み → 収集 → 送信 → 手元の未処理を外す（週 1 回）
 //   bun run candidates --dry-run      # 何も書き換えず、送る内容と件数だけ表示（外部の API も呼ばない。日本語の紹介は作らない）
@@ -9,9 +12,9 @@
 // 流れ:
 //   1. 前回までに送った候補のうち、👍 が付いたものを研究アプリの「採用」に入れる（DISCORD_BOT_TOKEN が要る）
 //   2. 論文とニュースを収集する（papers:collect / news:collect）
-//   3. 未処理（status: new）を優先度順に、論文・ニュースそれぞれ上限まで 1 件 1 通で送る
-//   4. 未処理は送ったものも送らなかったものも手元から外し、dismissed.json に記録して二度と取り込まない
-//      （手で papers.manual.json に入れた論文は外さない）
+//   3. 未処理（status: new）を優先度順に、論文・ニュースそれぞれ上限まで、Discord に 1 件 1 通で送る（app なら受信箱に入れる）
+//   4. 未処理は手元から外し、dismissed.json に記録して二度と取り込まない
+//      （手で papers.manual.json に入れた論文と、app で受信箱に入れて adopt_window_days 日以内のものは外さない）
 
 import fs from "node:fs";
 import { configPath, dataPath, loadEnv, REPO_ROOT, writeFileAtomic } from "@research-desk/shared";
@@ -26,6 +29,7 @@ import { ARTICLES_JSON } from "@research-desk/news/paths";
 import type { NewsArticle } from "@research-desk/news/types";
 import { loadConfig as loadSnsConfig } from "@research-desk/sns/config";
 import { enqueueTrack } from "@research-desk/sns/track/queue";
+import { activeRefs, addToInbox, deliveryOf, inboxRef, loadInbox, pruneInbox, saveInbox, shouldDrop, type Delivery } from "./inbox.js";
 
 const POSTED = dataPath("candidates", "posted.json");
 
@@ -38,6 +42,8 @@ type Config = {
   min_days_between_runs: number;
   /** 👍 を数える Discord のユーザー ID。空なら Bot 以外の誰の 👍 でも採用する */
   adopt_user_ids?: string[];
+  /** 届け先。書いていなければ Discord */
+  delivery?: Delivery;
 };
 type Entry = {
   kind: "paper" | "news";
@@ -276,12 +282,23 @@ async function post(webhook: string, payload: unknown): Promise<{ id: string; ch
 
 // ---------- 4. 手元の未処理を外す ----------
 
-function clearLocal(): { papers: number; news: number } {
+/** 手元の未処理を外す。受信箱（app）に入れて期限の内にある候補は残し、受信箱の記録も片付ける */
+function clearLocal(cfg: Config): { papers: number; news: number } {
+  const now = new Date();
+  const inbox = loadInbox();
+  const active = deliveryOf(cfg) === "app" ? activeRefs(inbox, cfg.adopt_window_days, now) : new Set<string>();
   const papersFile = loadPapersFile(PAPERS_JSON);
-  const dropP = papersFile.papers.filter((p) => p.status === "new" && p.source !== "manual");
+  const dropP = papersFile.papers.filter((p) => p.status === "new" && p.source !== "manual" && shouldDrop("paper", paperKey(p), active));
   const articles = loadArticlesFile().articles;
-  const dropN = articles.filter((a) => a.status === "new");
+  const dropN = articles.filter((a) => a.status === "new" && shouldDrop("news", articleKey(a), active));
   if (!dryRun) {
+    const stillNew = new Set([
+      ...papersFile.papers.filter((p) => p.status === "new" && !dropP.includes(p)).map((p) => inboxRef("paper", paperKey(p))),
+      ...articles.filter((a) => a.status === "new" && !dropN.includes(a)).map((a) => inboxRef("news", articleKey(a))),
+    ]);
+    const before = inbox.entries.length;
+    pruneInbox(inbox, stillNew, cfg.adopt_window_days, now);
+    if (inbox.entries.length !== before) saveInbox(inbox);
     if (dropP.length) {
       dismissPapers(dropP);
       savePapersFile(PAPERS_JSON, papersFile.papers.filter((p) => !dropP.includes(p)));
@@ -300,8 +317,10 @@ async function main() {
   const posted = loadPosted();
   const date = todayJST();
 
+  const delivery = deliveryOf(cfg);
+
   if (clearOnly) {
-    const c = clearLocal();
+    const c = clearLocal(cfg);
     console.log(`${date} 手元の未処理を外した: 論文 ${c.papers} 本・ニュース ${c.news} 本${dryRun ? "（dry-run）" : ""}`);
     return;
   }
@@ -312,7 +331,10 @@ async function main() {
     return;
   }
 
-  const adopted = await pickUpReactions(posted, cfg);
+  // Discord に送った候補の 👍 を読む。受信箱（app）に切り替えたあとも、Discord に送った分は期限まで読む
+  const windowStart = Date.now() - cfg.adopt_window_days * 86400_000;
+  const openOnDiscord = posted.entries.some((e) => !e.adoptedAt && Date.parse(e.postedAt) >= windowStart);
+  const adopted = delivery === "discord" || openOnDiscord ? await pickUpReactions(posted, cfg) : { papers: 0, news: 0 };
   savePosted(posted);
 
   let collectFailed = false;
@@ -323,18 +345,33 @@ async function main() {
 
   // 途中で落ちて昼に再実行したとき、送り済みのものを二度送らない
   const sent = new Set(posted.entries.map((e) => `${e.kind}:${e.id}`));
+  // 受信箱に入っている候補は選び直さない（同じ候補が二度入らないように）
+  const inbox = loadInbox();
+  const inInbox = activeRefs(inbox, cfg.adopt_window_days, new Date());
   const guard = loadGuardrails();
   const papers = loadPapersFile(PAPERS_JSON)
-    .papers.filter((p) => p.status === "new" && p.source !== "manual" && !isBlocklisted(p, guard) && !sent.has(`paper:${p.id}`))
+    .papers.filter((p) => p.status === "new" && p.source !== "manual" && !isBlocklisted(p, guard) && !sent.has(`paper:${p.id}`) && !inInbox.has(inboxRef("paper", paperKey(p))))
     .sort((a, b) => (b.priorityScore ?? 0) - (a.priorityScore ?? 0))
     .slice(0, cfg.max_papers);
   const news = loadArticlesFile()
-    .articles.filter((a) => a.status === "new" && !sent.has(`news:${a.id}`))
+    .articles.filter((a) => a.status === "new" && !sent.has(`news:${a.id}`) && !inInbox.has(inboxRef("news", articleKey(a))))
     .sort((a, b) => (b.priorityScore ?? 0) - (a.priorityScore ?? 0))
     .slice(0, cfg.max_news);
 
+  if (delivery === "app") {
+    const added = addToInbox(
+      inbox,
+      [...papers.map((p) => ({ kind: "paper" as const, key: paperKey(p), id: p.id, title: p.title })), ...news.map((a) => ({ kind: "news" as const, key: articleKey(a), id: a.id, title: a.title }))],
+      new Date(),
+    );
+    if (!dryRun) saveInbox(inbox);
+    for (const p of papers) console.log(`- [paper] ${p.title}`);
+    for (const a of news) console.log(`- [news] ${a.title}`);
+    return finish(cfg, posted, date, collectFailed, adopted, { papers: papers.length, news: news.length }, `受信箱に入れた（${added} 件。${cfg.adopt_window_days} 日のうちに画面で採用・却下する）`);
+  }
+
   const webhook = process.env.RESEARCH_CANDIDATES_WEBHOOK_URL;
-  if (!dryRun && !webhook) throw new Error("RESEARCH_CANDIDATES_WEBHOOK_URL が .env に無い");
+  if (!dryRun && !webhook) throw new Error("RESEARCH_CANDIDATES_WEBHOOK_URL が .env に無い（Discord に送らず画面で選ぶなら、candidates.json の delivery を \"app\" にする）");
 
   const header = {
     content: [
@@ -365,21 +402,34 @@ async function main() {
     await sleep(1200);
   }
 
-  const cleared = clearLocal();
+  return finish(cfg, posted, date, collectFailed, adopted, { papers: papers.length, news: news.length }, "送信");
+}
+
+/** 手元の未処理を外し、書き出しとつながりの図を作り直して、今週の実行を記録する */
+function finish(
+  cfg: Config,
+  posted: Posted,
+  date: string,
+  collectFailed: boolean,
+  adopted: { papers: number; news: number },
+  delivered: { papers: number; news: number },
+  verb: string,
+) {
+  const cleared = clearLocal(cfg);
   if (!dryRun) {
     run("papers:export");
     // 👍 で採用が増えたら「つながり」の図も更新する（新しく入った論文の分だけ OpenAlex に問い合わせる）
     run("papers:network");
-    // 収集に失敗して何も送れなかった週は、送り済みにしない（昼・夕方の起動で取り直す）
-    if (collectFailed && papers.length + news.length === 0) {
-      console.error("収集に失敗し、送る候補もなかった。次の起動で取り直す");
+    // 収集に失敗して何も届けられなかった週は、届け済みにしない（昼・夕方の起動で取り直す）
+    if (collectFailed && delivered.papers + delivered.news === 0) {
+      console.error("収集に失敗し、届ける候補もなかった。次の起動で取り直す");
     } else {
       posted.lastRun = date;
     }
     savePosted(posted);
   }
   console.log(
-    `${date} 送信: 論文 ${papers.length}・ニュース ${news.length} / 採用に入れた: 論文 ${adopted.papers}・ニュース ${adopted.news} / 手元から外した: 論文 ${cleared.papers}・ニュース ${cleared.news}${dryRun ? "（dry-run）" : ""}`,
+    `${date} ${verb}: 論文 ${delivered.papers}・ニュース ${delivered.news} / 採用に入れた: 論文 ${adopted.papers}・ニュース ${adopted.news} / 手元から外した: 論文 ${cleared.papers}・ニュース ${cleared.news}${dryRun ? "（dry-run）" : ""}`,
   );
 }
 

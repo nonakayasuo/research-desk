@@ -64,7 +64,11 @@ export function parseConfig(raw: unknown): SnsConfig {
     if (!PLATFORMS.includes(p)) throw new Error(`sns.yaml: classify.external_send に知らないサービスがあります（${p}）`);
     if (NEVER_SEND.includes(p)) throw new Error(`sns.yaml: ${p} の本文は外部に送れません（classify.external_send から外してください）`);
   }
+  if (!Array.isArray(cfg.frameworks)) throw new Error("sns.yaml: frameworks はリストにしてください");
   for (const f of cfg.frameworks) {
+    if (!f || typeof f.id !== "string" || typeof f.label !== "string" || !f.id || !f.label) throw new Error("sns.yaml: frameworks の各項目には id と label を書いてください");
+    f.papers ??= [];
+    if (!Array.isArray(f.papers) || f.papers.some((p) => typeof p !== "string")) throw new Error(`sns.yaml: frameworks の ${f.id} の papers は DOI か URL のリストにしてください`);
     if (!METRIC_NAMES.has(f.metric)) throw new Error(`sns.yaml: frameworks の ${f.id} の metric「${f.metric}」は指標の登録表にありません（analysis/metrics.ts）`);
   }
   return cfg;

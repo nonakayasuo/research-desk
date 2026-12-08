@@ -7,7 +7,7 @@ import type { AnalysisResult, PlatformAnalysis } from "@research-desk/sns/analys
 import type { RelationScope } from "@research-desk/sns/analysis/network";
 import type { TermCount } from "@research-desk/sns/analysis/text";
 import type { Platform } from "@research-desk/sns/types";
-import type { MetricInfo } from "@research-desk/sns/view";
+import type { FrameworkInfo, MetricInfo } from "@research-desk/sns/view";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import "../graph/palette.css";
@@ -17,9 +17,17 @@ import { DailyChart } from "./DailyChart";
 import { fmtDate, fmtDateTime, fmtMetric, fmtWindow, hue, KIND_LABEL, PLATFORM_LABEL, RELATION_LABEL, TRUNCATE_LABEL } from "./format";
 import { SnsGraph } from "./SnsGraph";
 
-type Props = { analysis: AnalysisResult; version: 1 | 2; saved: boolean; metrics: MetricInfo[]; captureHref: string; articleHref: string | null };
+type Props = {
+  analysis: AnalysisResult;
+  version: 1 | 2;
+  saved: boolean;
+  metrics: MetricInfo[];
+  frameworks: { frameworks: FrameworkInfo[]; error: string | null };
+  captureHref: string;
+  articleHref: string | null;
+};
 
-export function SnsDataset({ analysis, version, saved, metrics, captureHref, articleHref }: Props) {
+export function SnsDataset({ analysis, version, saved, metrics, frameworks, captureHref, articleHref }: Props) {
   const platforms = Object.keys(analysis.platforms) as Platform[];
   const [platform, setPlatform] = useState<Platform | null>(platforms[0] ?? null);
   const a = platform ? analysis.platforms[platform] : undefined;
@@ -75,7 +83,7 @@ export function SnsDataset({ analysis, version, saved, metrics, captureHref, art
       ) : null}
 
       <Excluded analysis={analysis} />
-      {a && platform ? <PlatformView key={platform} platform={platform} a={a} metrics={metrics} /> : <p className="mt-8 text-ink2">分析できる投稿がありません。</p>}
+      {a && platform ? <PlatformView key={platform} platform={platform} a={a} metrics={metrics} frameworks={frameworks} /> : <p className="mt-8 text-ink2">分析できる投稿がありません。</p>}
     </main>
   );
 }
@@ -103,7 +111,7 @@ function Excluded({ analysis }: { analysis: AnalysisResult }) {
 
 type PA = PlatformAnalysis & { metrics: Record<string, number | null> };
 
-function PlatformView({ platform, a, metrics }: { platform: Platform; a: PA; metrics: MetricInfo[] }) {
+function PlatformView({ platform, a, metrics, frameworks }: { platform: Platform; a: PA; metrics: MetricInfo[]; frameworks: Props["frameworks"] }) {
   const info = useMemo(() => new Map(metrics.map((m) => [m.name, m])), [metrics]);
   const m = (name: string) => fmtMetric(a.metrics[name], info.get(name)?.unit ?? "count");
   const d = a.diffusion;
@@ -153,6 +161,7 @@ function PlatformView({ platform, a, metrics }: { platform: Platform; a: PA; met
 
       <Section title="指標の一覧" note="値の意味と、読み違えやすいところ">
         <MetricsTable a={a} metrics={metrics} />
+        <Frameworks a={a} metrics={metrics} {...frameworks} />
       </Section>
 
       <Section title="よく反応された投稿" note={`${PLATFORM_LABEL[platform]} の表示上の反応の数（リポスト・いいね・返信・引用）で並べています`}>
@@ -245,6 +254,43 @@ function Terms({ title, items }: { title: string; items: TermCount[] }) {
       ) : (
         <p className="text-[0.84rem] text-ink3">なし</p>
       )}
+    </div>
+  );
+}
+
+/** sns.yaml の frameworks：指標の考え方の出どころの論文。案内で、論文の結果を再現したという主張ではない */
+function Frameworks({ a, metrics, frameworks, error }: { a: PA; metrics: MetricInfo[]; frameworks: FrameworkInfo[]; error: string | null }) {
+  if (error) return <p className="mt-4 text-[0.8rem] text-warn-ink">関連する論文を出せません（{error}）</p>;
+  if (!frameworks.length) return null;
+  const byName = new Map(metrics.map((m) => [m.name, m]));
+  return (
+    <div className="mt-6">
+      <h3 className="text-[0.88rem] font-bold">関連する論文</h3>
+      <p className="mt-0.5 text-[0.78rem] text-ink3">指標の考え方の出どころの案内です。ここでの値は論文の結果を再現したものではありません。</p>
+      <ul className="mt-2 divide-y divide-border border-y border-border text-[0.86rem]">
+        {frameworks.map((f) => {
+          const m = byName.get(f.metric);
+          return (
+            <li key={f.id} className="grid gap-x-3 py-1.5 sm:grid-cols-[minmax(0,14rem)_auto_minmax(0,1fr)]">
+              <span className="font-semibold">{f.label}</span>
+              <span className="text-ink2 tabular-nums">
+                {m?.label ?? f.metric} {m ? fmtMetric(a.metrics[f.metric], m.unit) : "—"}
+              </span>
+              <span className="flex flex-wrap gap-x-3">
+                {f.papers.length ? (
+                  f.papers.map((p) => (
+                    <a key={p.ref} href={p.url} target="_blank" rel="noopener noreferrer" className="text-accent break-all">
+                      {p.ref}
+                    </a>
+                  ))
+                ) : (
+                  <span className="text-ink3">論文はまだ書いていません</span>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

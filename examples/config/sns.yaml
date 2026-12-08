@@ -10,9 +10,11 @@ platforms:
     search_api: https://api.bsky.app
     retention_days: 365            # 保存してよい日数。そのレコード自体を取り直せたときだけ延びる。過ぎたら消す
   x:
-    enabled: false                 # この版ではまだ使えない（有料。有効にする手順は後の版で足す）
+    enabled: false                 # 有料。使うときは X_BEARER_TOKEN を .env に入れ、ここを true にする（README の「X を使う」）
     api: https://api.x.com/2
-    retention_days: 30
+    retention_days: 30             # 保存してよい日数。削除は毎日の sns:maintain が毎回 ID で確かめる
+    budget:
+      max_requests_per_run: 50     # 1 回の実行で使ってよい要求の数。使い切った回は次回にやり直す
   youtube:
     enabled: false                 # この版ではまだ使えない（規約上の条件の確認が済むまで無効）
     api: https://www.googleapis.com/youtube/v3
@@ -29,3 +31,24 @@ defaults:
 keywords:
   - 気候変動
   - 脱炭素
+
+# 採用したニュース記事の SNS での広がりを追う（bun run sns:track。毎日の sns:maintain からも動く）
+track:
+  enabled: false
+  max_new_per_run: 5               # 1 回に新しく追い始める記事の数
+  recheck_after_days: [7, 28]      # 初回が取れた日から何日後に取り直すか
+
+classify:
+  external_send: [bluesky]         # 本文を Jev（OpenRouter 経由）に送ってよいサービス。X と YouTube は入れられない
+
+# 指標の横に出す関連論文（考え方の出どころの案内。論文の結果を再現したという主張ではない）。
+# metric には analysis/metrics.ts の登録表にある名前だけを書ける。papers は DOI か URL
+frameworks:
+  - id: echo-chamber
+    label: エコーチェンバー
+    metric: network.modularity
+    papers: ["10.1073/pnas.1517441113"]
+  - id: virality
+    label: 構造的バイラリティ
+    metric: diffusion.largestCascade.structuralVirality
+    papers: ["10.1287/mnsc.2015.2158"]

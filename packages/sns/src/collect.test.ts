@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
 import { collect, coverageGap, runFailed } from "./collect.js";
-import { HttpError } from "./http.js";
+import { BudgetError, HttpError } from "./http.js";
 import { keywordPlan } from "./plan.js";
 import { loadDataset, V1DatasetError } from "./store/dataset.js";
 import { datasetDir } from "./store/paths.js";
@@ -82,6 +82,31 @@ describe("collect", () => {
       }),
     ]);
     expect(partial.run.platforms.bluesky).toMatchObject({ status: "partial", failedExpansions: [seed.id] });
+
+    // 要求の上限：検索でも展開の途中でも skipped（失敗ではない。取れた分は保存し、次回にやり直す）
+    const budgetSearch = await collect(plan(), cfg, opts(T0), [
+      fakeAdapter({
+        search: () => {
+          throw new BudgetError("上限");
+        },
+      }),
+    ]);
+    expect(budgetSearch.run.platforms.bluesky).toMatchObject({ status: "skipped", reason: "上限" });
+    expect(runFailed(budgetSearch.run)).toBe(false);
+    const seeds = ["7", "8"].map((n) => post(n, { metrics: { reposts: Number(n), likes: 0, replies: 0, quotes: 0, views: null } }));
+    let expands = 0;
+    const budgetExpand = await collect(plan(), cfg, opts(T0), [
+      fakeAdapter({
+        search: (q) => ({ posts: seeds, truncated: null, effective: { since: q.since, until: T0.toISOString() } }),
+        expand: () => {
+          expands++;
+          throw new BudgetError("上限");
+        },
+      }),
+    ]);
+    expect(expands).toBe(1);
+    expect(budgetExpand.run.platforms.bluesky).toMatchObject({ status: "skipped", failedExpansions: [seeds[1].id, seeds[0].id] });
+    expect(seeds.every((x) => budgetExpand.dataset.posts.some((p) => p.id === x.id))).toBe(true); // 取れた分は保存する
 
     const fail = (status: number) =>
       fakeAdapter({

@@ -84,6 +84,10 @@ export async function verify(
         const r = await adapter.lookup(chunk);
         pFound.push(...r.found);
         pMissing.push(...r.missing);
+        if (r.unknown?.length) {
+          report.unknown += r.unknown.length;
+          log(`[verify] ${platform}: ${r.unknown.length} 件は答えが分からなかったので、消さずに次回へ`);
+        }
       } catch (e) {
         report.unknown += chunk.length;
         log(`[verify] ${platform}: ${chunk.length} 件を確かめられませんでした（消さずに次回へ）: ${(e as Error).message}`);

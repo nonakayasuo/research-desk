@@ -16,8 +16,10 @@ const MAX_WAIT_MS = 60_000;
  * JSON を取る。429（レート制限）と 5xx は Retry-After か指数バックオフで再試行する。
  * それ以外の失敗は本文の先頭を添えて HttpError にする
  */
-export async function getJson<T>(url: string, init: RequestInit = {}, retries = 3): Promise<T> {
+export async function getJson<T>(url: string, init: RequestInit = {}, retries = 3, onAttempt?: () => void): Promise<T> {
   for (let attempt = 0; ; attempt++) {
+    // 実際に送る要求ごとに呼ぶ（再試行も 1 回と数える。X の要求の上限に使う）
+    onAttempt?.();
     const res = await fetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
     if (res.ok) return (await res.json()) as T;
     const retryable = res.status === 429 || res.status >= 500;
@@ -34,8 +36,15 @@ export async function getJson<T>(url: string, init: RequestInit = {}, retries = 
   }
 }
 
+/** やり直しても同じになる失敗（X の検索で、取れる期間の外だけを求めた など） */
+export class PermanentError extends Error {}
+
+/** 1 回の実行で使ってよい要求の数を使い切った。次回にやり直す（§7 の skipped） */
+export class BudgetError extends Error {}
+
 /** 失敗をやり直せるものと、やり直しても同じになるものに分ける（§7 の状態） */
 export function errorKind(e: unknown): "retryable_error" | "permanent_error" {
+  if (e instanceof PermanentError) return "permanent_error";
   if (e instanceof HttpError) return e.status === 429 || e.status >= 500 ? "retryable_error" : "permanent_error";
   // 通信の失敗・時間切れ
   return "retryable_error";

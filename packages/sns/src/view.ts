@@ -12,6 +12,7 @@ import { buildPublicSummary, type PublicSummary } from "./public/summary.js";
 import { datasetVersion, listDatasetIds, loadDataset, readJson, type Dataset } from "./store/dataset.js";
 import { datasetDir } from "./store/paths.js";
 import { loadTombstones } from "./store/tombstones.js";
+import { loadConfig } from "./config.js";
 import { readV1Dataset } from "./store/v1.js";
 import type { DatasetKind, DatasetMeta, Platform } from "./types.js";
 
@@ -95,6 +96,21 @@ export function articleDatasets(): Record<string, string> {
   const out: Record<string, string> = {};
   for (const d of listDatasetsForView()) if (d.articleId && !out[d.articleId]) out[d.articleId] = d.id;
   return out;
+}
+
+/** 指標の横に出す関連論文（sns.yaml の frameworks）。考え方の出どころの案内で、論文の結果を再現したという主張ではない */
+export type FrameworkInfo = { id: string; label: string; metric: string; papers: { ref: string; url: string }[] };
+
+export const paperUrl = (ref: string) => (/^https?:\/\//.test(ref) ? ref : `https://doi.org/${ref.replace(/^doi:/i, "")}`);
+
+export function frameworksForView(): { frameworks: FrameworkInfo[]; error: string | null } {
+  try {
+    const frameworks = loadConfig().frameworks.map((f) => ({ id: f.id, label: f.label, metric: f.metric, papers: f.papers.map((ref) => ({ ref, url: paperUrl(ref) })) }));
+    return { frameworks, error: null };
+  } catch (e) {
+    // 設定の誤りで分析の画面ごと開けなくなるのは困るので、理由を出して frameworks だけ外す
+    return { frameworks: [], error: (e as Error).message };
+  }
 }
 
 export function metricInfo(): MetricInfo[] {

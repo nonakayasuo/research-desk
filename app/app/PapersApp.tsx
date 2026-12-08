@@ -54,10 +54,13 @@ export function PapersApp({
   initialState,
   initialTab,
   initialId,
+  initialCategory = "all",
 }: {
   initialState: PapersState;
   initialTab: Tab;
   initialId: string | null;
+  /** 分野の絞り込み（⌘K の「分野で絞る」から URL の cat で渡る） */
+  initialCategory?: string;
 }) {
   const catLabel = useCategoryLabel();
   const [papers, setPapers] = useState<PaperView[]>(initialState.papers);
@@ -65,7 +68,7 @@ export function PapersApp({
   const [tab, setTab] = useState<Tab>(initialTab);
   const [query, setQuery] = useState("");
   const [tier, setTier] = useState<TierFilter>("all");
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState(initialCategory);
   const [sort, setSort] = useState<SortKey>("priority");
   const [selectedId, setSelectedId] = useState<string | null>(initialId);
   // スマホは一覧と詳細を切り替えて出す（デスクトップは常に両方）
@@ -154,9 +157,10 @@ export function PapersApp({
     const params = new URLSearchParams();
     if (tab !== "new") params.set("tab", tab);
     if (selectedId) params.set("id", selectedId);
+    if (category !== "all") params.set("cat", category);
     const qs = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
-  }, [tab, selectedId]);
+  }, [tab, selectedId, category]);
 
   function changeTab(t: Tab) {
     setTab(t);
@@ -470,7 +474,7 @@ export function PapersApp({
       )}
 
       <footer className="mt-8 flex flex-wrap gap-x-5 gap-y-1.5 border-t border-border pt-4 text-[0.78rem] text-ink3">
-        <span className="hidden sm:inline">キーボード: j / k で移動 · 1 / 2 / 3 で操作 · z で元に戻す · / で検索</span>
+        <span className="hidden sm:inline">キーボード: j / k で移動 · 1 / 2 / 3 で操作 · z で元に戻す · / で検索 · ⌘K で探す</span>
         <span>
           収集: <code>bun run papers:collect</code> ・ 候補を Discord へ: <code>bun run candidates</code>
         </span>

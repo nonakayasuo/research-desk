@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DM_Sans, Source_Serif_4 } from "next/font/google";
 import { CategoryLabelsProvider } from "./CategoryLabels";
 import { loadCategoryInfo } from "./categories";
+import { CommandPalette } from "./command/CommandPalette";
 import { ResearchTabs } from "./ResearchTabs";
 import { Providers } from "./ui/Providers";
 import { THEME_SCRIPT } from "./ui/theme-toggle";
@@ -39,7 +40,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="theme-papers min-h-screen bg-bg text-ink">
         <Providers>
           <ResearchTabs />
-          <CategoryLabelsProvider value={loadCategoryInfo()}>{children}</CategoryLabelsProvider>
+          <CategoryLabelsProvider value={loadCategoryInfo()}>
+            {children}
+            <CommandPalette />
+          </CategoryLabelsProvider>
         </Providers>
       </body>
     </html>

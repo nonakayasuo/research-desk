@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 export default async function NewsPage({ searchParams }: { searchParams: Promise<{ tab?: string; id?: string }> }) {
   const { tab, id } = await searchParams;
-  return <NewsApp initialState={buildNewsState()} initialTab={parseNewsTab(tab)} initialId={id || null} snsDatasets={snsLinks()} />;
+  // ⌘K から別の記事を開いたら（URL が変わったら）作り直し、選択を URL に合わせる
+  return <NewsApp key={`${tab ?? ""}|${id ?? ""}`} initialState={buildNewsState()} initialTab={parseNewsTab(tab)} initialId={id || null} snsDatasets={snsLinks()} />;
 }
 
 /** SNS のデータが読めなくても、ニュースの画面は出す */

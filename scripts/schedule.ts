@@ -9,6 +9,9 @@
  *   bun run schedule:uninstall                # 両方を外す
  *
  * 送信済みかどうかは posted.json の lastRun で判定するので、同じ週に何度起動しても二重には送らない。
+ *
+ * どちらも packages/jobs/src/run-job.ts で包んで動かす。画面の「仕事」に結果とログが出て、画面の中の予定と重なっても同時に一つだけ動く。
+ * 画面の中の予定（「仕事」の画面）だけで足りるなら、launchd は入れなくてよい（Windows はそちら）。
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -18,6 +21,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const uid = process.getuid?.() ?? 501;
+const RUN_JOB = path.join(ROOT, "packages", "jobs", "src", "run-job.ts");
 const WEEKDAY_NAMES = ["日", "月", "火", "水", "木", "金", "土"];
 const wdArg = process.argv.indexOf("--weekday");
 const WEEKDAY = wdArg >= 0 ? Number(process.argv[wdArg + 1]) : 0;
@@ -36,14 +40,14 @@ type Job = { label: string; args: string[]; times: { weekday?: number; hour: num
 const JOBS: Job[] = [
   {
     label: "dev.research-desk.candidates",
-    args: [path.join(ROOT, "packages", "candidates", "src", "send.ts")],
+    args: [RUN_JOB, "candidates", "--trigger", "launchd"],
     times: [7, 12, 18].map((hour) => ({ weekday: WEEKDAY, hour, minute: 30 })),
     log: path.join(ROOT, "candidates.log"),
     describe: `毎週${WEEKDAY_NAMES[WEEKDAY]}曜 7:30（12:30・18:30 は失敗時の再試行）`,
   },
   {
     label: "dev.research-desk.sns-maintain",
-    args: [path.join(ROOT, "packages", "sns", "src", "cli.ts"), "maintain"],
+    args: [RUN_JOB, "sns-maintain", "--trigger", "launchd"],
     times: [{ hour: 6, minute: 45 }],
     log: path.join(ROOT, "sns-maintain.log"),
     describe: "毎日 6:45（SNS の削除の確かめと保持の期限。データが無ければ何もしない）",

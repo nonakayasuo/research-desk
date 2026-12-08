@@ -14,6 +14,7 @@ import {
   Search,
   Sun,
   Tags,
+  Timer,
   type LucideIcon,
 } from "lucide-react";
 import { Dialog, VisuallyHidden } from "radix-ui";
@@ -37,6 +38,7 @@ const PAGES: { href: string; label: string; icon: LucideIcon; keywords: string[]
   { href: "/network", label: "つながり（論文どうしの図）", icon: Network, keywords: ["network", "graph", "引用"] },
   { href: "/sns", label: "SNS のデータセット", icon: MessagesSquare, keywords: ["sns", "bluesky"] },
   { href: "/sns/label", label: "分類のラベル付け", icon: Tags, keywords: ["label", "codebook", "ラベル"] },
+  { href: "/jobs", label: "仕事（収集・保守・予定）", icon: Timer, keywords: ["jobs", "schedule", "予定", "実行"] },
 ];
 
 const PAPER_TABS: { tab: string; label: string }[] = [

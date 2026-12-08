@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@research-desk/jobs": "workspace:*",
     "@research-desk/news": "workspace:*",
     "@research-desk/papers": "workspace:*",
     "@research-desk/shared": "workspace:*",

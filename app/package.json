@@ -12,6 +12,7 @@
     "@research-desk/jobs": "workspace:*",
     "@research-desk/news": "workspace:*",
     "@research-desk/papers": "workspace:*",
+    "@research-desk/settings": "workspace:*",
     "@research-desk/shared": "workspace:*",
     "@research-desk/sns": "workspace:*",
     "class-variance-authority": "^0.7.1",

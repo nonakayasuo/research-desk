@@ -12,6 +12,7 @@ import {
   Network,
   Newspaper,
   Search,
+  Settings,
   Sun,
   Tags,
   Timer,
@@ -39,6 +40,7 @@ const PAGES: { href: string; label: string; icon: LucideIcon; keywords: string[]
   { href: "/sns", label: "SNS のデータセット", icon: MessagesSquare, keywords: ["sns", "bluesky"] },
   { href: "/sns/label", label: "分類のラベル付け", icon: Tags, keywords: ["label", "codebook", "ラベル"] },
   { href: "/jobs", label: "仕事（収集・保守・予定）", icon: Timer, keywords: ["jobs", "schedule", "予定", "実行"] },
+  { href: "/settings", label: "設定（鍵・研究テーマ・データの置き場所）", icon: Settings, keywords: ["settings", "鍵", "api key", "テーマ", "設定"] },
 ];
 
 const PAPER_TABS: { tab: string; label: string }[] = [

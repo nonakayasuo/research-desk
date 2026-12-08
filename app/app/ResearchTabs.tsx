@@ -1,5 +1,6 @@
 "use client";
 
+import { Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CommandButton } from "./command/CommandButton";
@@ -36,6 +37,17 @@ export function ResearchTabs() {
         })}
         <span className="ml-auto flex items-center gap-1.5 self-center">
           <CommandButton />
+          <Link
+            href="/settings"
+            aria-label="設定"
+            title="設定"
+            aria-current={pathname.startsWith("/settings") ? "page" : undefined}
+            className={`grid size-9 place-items-center rounded-full border no-underline transition-colors hover:border-accent hover:text-accent ${
+              pathname.startsWith("/settings") ? "border-accent text-accent" : "border-border text-ink2"
+            }`}
+          >
+            <Settings className="size-4" aria-hidden />
+          </Link>
           <ThemeToggle />
         </span>
       </div>

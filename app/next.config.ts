@@ -7,7 +7,7 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   // packages/ の TypeScript をそのまま読み込む（ビルド済みの JS は置いていない）
-  transpilePackages: ["@research-desk/jobs", "@research-desk/shared", "@research-desk/papers", "@research-desk/news", "@research-desk/sns"],
+  transpilePackages: ["@research-desk/jobs", "@research-desk/settings", "@research-desk/shared", "@research-desk/papers", "@research-desk/news", "@research-desk/sns"],
   // SNS の分析（graphology）はサーバー側だけで使う。束ねずに Node から読む
   serverExternalPackages: ["graphology", "graphology-communities-louvain", "graphology-metrics"],
   // データは app/ の外（RESEARCH_DESK_DATA）にあり、Server Component から fs で読む

@@ -25,7 +25,7 @@ Discord に候補を 1 件 1 通で送る（日本語の紹介つき）
    cp .env.example .env
    ```
 2. **設定の雛形を写す**：`bun run init` で [examples/config/](./examples/config/) が `data/config/` に写される（既にあるファイルは触らない）
-3. **研究テーマに合わせて書き換える**：雛形は作者のテーマ（気候変動 × 偽情報）になっている。最低限、次の 3 つを自分のものにする
+3. **研究テーマに合わせて書き換える**：雛形は作者のテーマ（気候変動 × 偽情報）になっている。画面の「設定」（右上の歯車、`/settings`）の「研究テーマ」で直せる（鍵とデータの置き場所もここで入れられる）。ファイルを直接直すなら、最低限、次の 3 つを自分のものにする
    - `papers.yaml` の `topic`・`queries`（検索語と分類）・`categories`（分類の名前と、関係あるとみなす条件）
    - `news.yaml` の `queries`・`outlets`（使わないなら `google_news.enabled: false` と `outlets: []`）
    - `candidates.json` の `adopt_user_ids`（自分の Discord ユーザー ID）

@@ -39,7 +39,7 @@ Discord に候補を 1 件 1 通で送る（日本語の紹介つき）
    bun run dev                    # 画面 http://localhost:8770
    ```
    読みたい候補に 👍 を付けると、**次の実行**（`bun run candidates --force --no-collect` でもよい）で画面の「採用」に入る
-6. **毎週動かす**（macOS）：`bun run schedule:install`
+6. **毎週動かす**：画面の「仕事」（`/jobs`）で、決まった時刻に動かす予定を入れる（画面のサーバーが動いているあいだに動く。逃した回は次に起動したときに取り戻す）。macOS で画面を開いていないときも動かすなら `bun run schedule:install`（launchd）
 
 | 設定ファイル | 中身 |
 | --- | --- |
@@ -103,7 +103,7 @@ $RESEARCH_DESK_DATA/
 | `bun run sns:forget <サービス>:<投稿 ID>` | 削除の依頼。`<サービス>:account:<アカウント ID>` でアカウントごと。すべての写しから消し、二度と取り込まない |
 | `bun run sns:migrate` | 古い形式（v1）の SNS のデータを今の形式に移す（`--apply` を付けるまで数えるだけ） |
 | `bun run sns:classify <sample\|run\|report\|subset\|drafts\|list>` | コードブックで投稿を分類する。標本を取る → 画面（`/sns/label`）で人がラベルを付ける → Jev で分類（`run`）→ 人のラベルを正解に採点（`report`）。今のコードブックの定義・本文で付けたラベルだけを採点に使う |
-| `bun run schedule:install` | `candidates` を毎週日曜 7:30、`sns:maintain` を毎日 6:45 に動かす（macOS の launchd。曜日は `-- --weekday 1` のように 0=日〜6=土 で変える。`schedule:uninstall` で外す） |
+| `bun run schedule:install` | `candidates` を毎週日曜 7:30、`sns:maintain` を毎日 6:45 に動かす（macOS の launchd。曜日は `-- --weekday 1` のように 0=日〜6=土 で変える。`schedule:uninstall` で外す）。画面の「仕事」に結果とログが出る。画面の中の予定と両方入れても、同じ仕事は同時に一つだけ動く |
 | `bun run test` / `bun run typecheck` | テストと型チェック |
 
 ## 構成

@@ -7,5 +7,7 @@ next-env.d.ts
 .DS_Store
 # 既定のデータ置き場（自分のデータは RESEARCH_DESK_DATA で別の場所を指してもよい）
 data/
+# 見本のデータ（すべて架空）の SNS は入れる
+!/examples/demo/sns/data/
 *.log
 .test-data/

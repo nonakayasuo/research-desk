@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { dataDir, REPO_ROOT } from "@research-desk/shared";
+import { dataDir, envKeysFromFiles, REPO_ROOT } from "@research-desk/shared";
 import { JOBS, jobDef, type JobDef, type JobId } from "./registry.js";
 import { dueSlot, loadSchedule, scheduleFor, type JobSchedule } from "./schedule.js";
 import { emptyJob, isRunning, loadState, settleInterrupted, updateState, type JobState, type RunRecord } from "./state.js";
@@ -34,10 +34,13 @@ export function resolveBun(): string | null {
 function spawnRunJob(id: JobId, trigger: "manual" | "schedule"): void {
   const bun = resolveBun();
   if (!bun) throw new Error("Bun が見つかりません。Bun を入れてから、画面を起動し直してください");
+  // .env から読んだ鍵は渡さず、仕事の側で .env を読み直させる（画面の設定で鍵を直したあとも、古い値を引き継がない）
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const k of envKeysFromFiles()) delete env[k];
   const child = spawn(bun, [RUN_JOB, id, "--trigger", trigger], {
     cwd: REPO_ROOT,
     // 画面と同じデータを使う
-    env: { ...process.env, RESEARCH_DESK_DATA: dataDir() },
+    env: { ...env, RESEARCH_DESK_DATA: dataDir() },
     detached: true,
     stdio: "ignore",
     windowsHide: true,

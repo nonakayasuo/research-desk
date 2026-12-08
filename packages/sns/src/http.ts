@@ -16,8 +16,10 @@ const MAX_WAIT_MS = 60_000;
  * JSON を取る。429（レート制限）と 5xx は Retry-After か指数バックオフで再試行する。
  * それ以外の失敗は本文の先頭を添えて HttpError にする
  */
-export async function getJson<T>(url: string, init: RequestInit = {}, retries = 3): Promise<T> {
+export async function getJson<T>(url: string, init: RequestInit = {}, retries = 3, onAttempt?: () => void): Promise<T> {
   for (let attempt = 0; ; attempt++) {
+    // 実際に送る要求ごとに呼ぶ（再試行も 1 回と数える。X の要求の上限に使う）
+    onAttempt?.();
     const res = await fetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
     if (res.ok) return (await res.json()) as T;
     const retryable = res.status === 429 || res.status >= 500;

@@ -10,6 +10,8 @@ import type { FetchedEngagement, FetchedPost, PostRef, TruncateReason } from "..
 import type { Adapter, Expansion, SearchQuery } from "./types.js";
 
 export const X_LOOKUP_MAX = 100;
+/** lookup の部分エラーのうち、投稿が消えた・見られない（非公開・停止）ことを示すもの */
+const GONE_ERRORS = ["/problems/resource-not-found", "/problems/not-authorized-for-resource"];
 const DAY = 24 * 60 * 60 * 1000;
 /** search/recent が受け付ける範囲：開始は 7 日前より後、終わりは今より少し前 */
 const RECENT_WINDOW_MS = 7 * DAY - 60_000;
@@ -95,10 +97,12 @@ export function xAdapter(
   const max = cfg.budget?.max_requests_per_run ?? 50;
   let used = 0;
 
+  // 再試行も含め、実際に送る要求ごとに数える
   async function call<T>(pathAndQuery: string): Promise<T> {
-    if (used >= max) throw new BudgetError(`X の要求の上限（max_requests_per_run=${max}）に達しました`);
-    used++;
-    return getJson<T>(`${cfg.api}${pathAndQuery}`, { headers: { authorization: `Bearer ${token}` } });
+    return getJson<T>(`${cfg.api}${pathAndQuery}`, { headers: { authorization: `Bearer ${token}` } }, 3, () => {
+      if (used >= max) throw new BudgetError(`X の要求の上限（max_requests_per_run=${max}）に達しました`);
+      used++;
+    });
   }
 
   async function searchPages(query: string, win: { since: string; until: string }, limit: number) {
@@ -119,7 +123,8 @@ export function xAdapter(
       const page = await call<XPage>(`/tweets/search/recent?${p}`);
       posts.push(...(page.data ?? []).map((t) => toXPost(t, page.includes)));
       next = page.meta?.next_token;
-      if (!next || !(page.data ?? []).length) break;
+      // 空のページでも次がある限りたどる（取り切らずに止めると、残りを「該当なし」と取り違える）
+      if (!next) break;
       if (posts.length >= limit) {
         truncated = "limit";
         break;
@@ -167,12 +172,12 @@ export function xAdapter(
       // 引用
       const qt = await call<XPage>(`/tweets/${post.id}/quote_tweets?max_results=100&tweet.fields=${TWEET_FIELDS}&expansions=${EXPANSIONS}&user.fields=username,name`);
       posts.push(...(qt.data ?? []).slice(0, limit).map((t) => toXPost(t, qt.includes)));
-      if (qt.meta?.next_token) truncated = true;
+      if (qt.meta?.next_token || (qt.data ?? []).length > limit) truncated = true;
 
-      // 返信（同じ会話の投稿。検索と同じく直近 7 日だけ）
+      // 直接の返信（検索と同じく直近 7 日だけ）。会話 ID は根の投稿の ID なので、起点が返信のときに使えない
       try {
         const win = xWindow({ since: post.createdAt || new Date(0).toISOString() }, now());
-        const r = await searchPages(`conversation_id:${post.id} is:reply`, win, limit);
+        const r = await searchPages(`in_reply_to_tweet_id:${post.id}`, win, limit);
         posts.push(...r.posts);
         if (r.truncated) truncated = true;
       } catch (e) {
@@ -186,10 +191,18 @@ export function xAdapter(
       if (ids.length > X_LOOKUP_MAX) throw new Error(`X の lookup は ${X_LOOKUP_MAX} 件まで（${ids.length} 件）`);
       if (!ids.length) return { found: [], missing: [] };
       const p = new URLSearchParams({ ids: ids.join(","), "tweet.fields": TWEET_FIELDS, expansions: EXPANSIONS, "user.fields": "username,name" });
-      const page = await call<XPage>(`/tweets?${p}`);
+      const page = await call<XPage & { errors?: { resource_id?: string; value?: string; type?: string }[] }>(`/tweets?${p}`);
       const found = (page.data ?? []).map((t) => toXPost(t, page.includes));
       const got = new Set(found.map((x) => x.id));
-      return { found, missing: ids.filter((id) => !got.has(id)) };
+      // 消えた・見られないと答えがあった ID だけを missing にする。答えの無い ID・ほかのエラーは unknown（消さない）
+      const gone = new Set(
+        (page.errors ?? [])
+          .filter((e) => GONE_ERRORS.some((g) => e.type?.endsWith(g)))
+          .map((e) => e.resource_id ?? e.value)
+          .filter((id): id is string => Boolean(id)),
+      );
+      const rest = ids.filter((id) => !got.has(id));
+      return { found, missing: rest.filter((id) => gone.has(id)), unknown: rest.filter((id) => !gone.has(id)) };
     },
   };
 }

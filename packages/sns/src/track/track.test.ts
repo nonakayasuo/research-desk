@@ -7,7 +7,7 @@ import { BudgetError, HttpError } from "../http.js";
 import { loadDataset } from "../store/dataset.js";
 import { trackFile } from "../store/paths.js";
 import { fakeAdapter, post, resetSns } from "../test-helpers.js";
-import { enqueueTrack, loadTrack, NO_KEY_GIVE_UP_DAYS, selectWork, type TrackFile } from "./queue.js";
+import { applyResult, claimWork, enqueueTrack, loadTrack, NO_KEY_GIVE_UP_DAYS, saveTrack, selectWork, type TrackFile } from "./queue.js";
 import { articleFailed, runTrack, type TrackDeps } from "./run.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -178,5 +178,61 @@ describe("sns:track", () => {
     expect(b.calls.search).toBe(0);
     expect(fs.existsSync(trackFile())).toBe(false);
     expect(logs.join("\n")).toContain("fake?q=https://news.example.test/a/a1");
+  });
+});
+
+describe("レビューで見つかった抜け", () => {
+  test("同時に動いた実行は、ほかの実行が選んだ回を選ばず、選んでいない回に結果を書けない", async () => {
+    const cfg = on();
+    await enqueueTrack([{ articleId: "a1", adoptedAt: T0.toISOString() }], cfg, T0);
+    const t = loadTrack();
+    const w = selectWork(t, cfg, at(0));
+    claimWork(t, w, "first", at(0));
+    saveTrack(t);
+    // もう一つの実行からは、印の付いた回は見えない
+    expect(selectWork(loadTrack(), cfg, at(0, 1))).toHaveLength(0);
+    // 先の実行が初回を終えたあと、遅れて来た結果は 7 日後の回に入らない
+    const t2 = loadTrack();
+    expect(applyResult(t2, "a1", { platform: "bluesky", round: 0, token: "first" }, { status: "success" }, cfg, at(0), at(0))).toBe(true);
+    expect(applyResult(t2, "a1", { platform: "bluesky", round: 0, token: "second" }, { status: "success" }, cfg, at(0), at(0))).toBe(false);
+    expect(applyResult(t2, "a1", { platform: "bluesky", round: 1, token: "second" }, { status: "success" }, cfg, at(0), at(0))).toBe(false);
+    expect(rounds(t2, "a1")).toEqual(["bluesky#0:success", "bluesky#1:pending", "bluesky#2:pending"]);
+    // 止まった実行の印は 6 時間で無視する
+    const t3 = loadTrack();
+    expect(selectWork(t3, cfg, at(0, 7))).toHaveLength(1);
+  });
+
+  test("記事一覧を読んだあとで積まれた記事は、読み直してから判断する（外されたとして終えない）", async () => {
+    const cfg = on();
+    await enqueueTrack([{ articleId: "late", adoptedAt: T0.toISOString() }], cfg, T0);
+    let calls = 0;
+    const d = { ...deps([bluesky()], [], at(0)), loadArticles: () => (calls++ === 0 ? [] : [article("late")]) };
+    await runTrack(cfg, d);
+    expect(rounds(loadTrack(), "late")[0]).toBe("bluesky#0:success");
+  });
+
+  test("partial の打ち切りは partial の回数で数え、鍵が無い期間はほかの結果が来たら数え直す", () => {
+    const cfg = on();
+    const t: TrackFile = { schemaVersion: 1, lastRun: null, items: [] };
+    const tok = (n: number) => ({ platform: "bluesky" as const, round: 0, token: `t${n}` });
+    const claim = (n: number) => (t.items[0].rounds[0].claim = { token: `t${n}`, at: at(n).toISOString() });
+    t.items.push({ articleId: "a1", adoptedAt: T0.toISOString(), source: "articles", platforms: ["bluesky"], rounds: [{ platform: "bluesky", round: 0, dueAt: T0.toISOString(), status: "pending", attempts: 0, lastAttemptAt: null }], doneAt: null });
+    const seq: { status: "skipped" | "retryable_error" | "partial" | "no_key"; reason: string }[] = [
+      { status: "skipped", reason: "予算" },
+      { status: "retryable_error", reason: "5xx" },
+      { status: "partial", reason: "展開" },
+    ];
+    seq.forEach((r, i) => {
+      claim(i);
+      applyResult(t, "a1", tok(i), r, cfg, at(i), at(i));
+    });
+    expect(t.items[0].rounds[0].status).toBe("partial");
+    claim(3);
+    applyResult(t, "a1", tok(3), { status: "no_key", reason: "鍵" }, cfg, at(3), at(3));
+    claim(4);
+    applyResult(t, "a1", tok(4), { status: "retryable_error", reason: "5xx" }, cfg, at(4), at(4));
+    claim(20);
+    applyResult(t, "a1", tok(20), { status: "no_key", reason: "鍵" }, cfg, at(20), at(20));
+    expect(t.items[0].rounds[0].status).toBe("skipped"); // 鍵が無いのは 20 日目からなので、まだ終えない
   });
 });

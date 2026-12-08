@@ -120,3 +120,46 @@ describe("xAdapter", () => {
     expect(ex.posts.map((p) => p.id)).toEqual(["q1", "r1"]);
   });
 });
+
+describe("レビューで見つかった抜け", () => {
+  test("lookup は、消えた・見られないと答えがあった ID だけを missing にし、ほかは unknown（消さない）", async () => {
+    stubFetch(() => ({
+      data: [tweet("t1")],
+      includes,
+      errors: [
+        { resource_id: "t2", type: "https://api.twitter.com/2/problems/resource-not-found" },
+        { resource_id: "t3", type: "https://api.twitter.com/2/problems/not-authorized-for-resource" },
+        { resource_id: "t4", type: "https://api.twitter.com/2/problems/service-unavailable" },
+      ],
+    }));
+    const a = xAdapter(cfg(), env, { now: () => NOW });
+    const r = await a.lookup(["t1", "t2", "t3", "t4", "t5"]);
+    expect(r.missing).toEqual(["t2", "t3"]);
+    expect(r.unknown).toEqual(["t4", "t5"]);
+  });
+
+  test("要求の上限は、再試行を含む実際の要求ごとに数える", async () => {
+    let n = 0;
+    globalThis.fetch = (async () => {
+      n++;
+      return new Response("busy", { status: 503 });
+    }) as unknown as typeof fetch;
+    const a = xAdapter(cfg({ budget: { max_requests_per_run: 1 } }), env, { now: () => NOW });
+    await expect(a.lookup(["t1"])).rejects.toBeInstanceOf(BudgetError);
+    expect(n).toBe(1);
+  });
+
+  test("空のページでも次があればたどる。返信は起点への直接の返信で探す", async () => {
+    const calls = stubFetch((u): XPage => {
+      if (u.searchParams.get("next_token") === "n2") return { data: [tweet("t9")], includes };
+      if (u.searchParams.get("next_token") === "n1") return { meta: { next_token: "n2", result_count: 0 } };
+      if (u.pathname.endsWith("/retweeted_by") || u.pathname.endsWith("/quote_tweets")) return {};
+      return { data: [], meta: { next_token: "n1", result_count: 0 } };
+    });
+    const a = xAdapter(cfg(), env, { now: () => NOW });
+    const r = await a.search({ text: "脱炭素", since: new Date(NOW.getTime() - DAY).toISOString(), limit: 300 });
+    expect(r.posts.map((p) => p.id)).toEqual(["t9"]);
+    await a.expand(toXPost(tweet("t5", { conversation_id: "t0" }), includes), 100);
+    expect(calls.at(-1)!.url.searchParams.get("query")).toBe("in_reply_to_tweet_id:t5");
+  });
+});

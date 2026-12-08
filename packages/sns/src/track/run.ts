@@ -2,6 +2,7 @@
 // candidates とは別に動く（自分の lastRun を持ち、candidates が止まっていても待ち行列のやり直しは進む）。
 // 通信はロックの外、待ち行列の読み書きはロックの中。1 記事ごとに結果を書くので、途中で止まっても進んだ分は残る
 
+import { randomUUID } from "node:crypto";
 import type { NewsArticle } from "@research-desk/news/types";
 import type { Adapter } from "../adapters/types.js";
 import { collect } from "../collect.js";
@@ -10,7 +11,7 @@ import { errorKind } from "../http.js";
 import { articlePlan, PlanError, type CollectPlan } from "../plan.js";
 import { withLock } from "../store/lock.js";
 import type { Platform } from "../types.js";
-import { addToTrack, applyResult, loadTrack, saveTrack, selectWork, type RoundResult, type Work } from "./queue.js";
+import { addToTrack, applyResult, claimWork, loadTrack, saveTrack, selectWork, type RoundResult, type Work } from "./queue.js";
 
 export type TrackDeps = {
   adapters: Adapter[];
@@ -52,16 +53,31 @@ export async function runTrack(cfg: SnsConfig, deps: TrackDeps, opts: { dryRun?:
     return report;
   }
   const startedAt = clock();
-  const articles = new Map(deps.loadArticles().map((a) => [a.id, a]));
+  const token = randomUUID();
+  let articles = new Map(deps.loadArticles().map((a) => [a.id, a]));
+  let reloaded = false;
+  /** 積んだあとで記事一覧に入った記事もあるので、見つからなければ一度だけ読み直してから「外された」とする */
+  const findArticle = (id: string) => {
+    if (!articles.has(id) && !reloaded) {
+      articles = new Map(deps.loadArticles().map((a) => [a.id, a]));
+      reloaded = true;
+    }
+    return articles.get(id);
+  };
   const adopted = [...articles.values()].filter((a) => ADOPTED.includes(a.status)).map((a) => ({ articleId: a.id, adoptedAt: startedAt.toISOString() }));
 
-  // 画面で手で採用にした記事も拾って積み、今回の分を選ぶ
-  const { work, picked } = await withLock(() => {
+  // 画面で手で採用にした記事も拾って積み、今回の分を選んで印を付ける（--dry-run は読むだけで、ロックも取らない）
+  const choose = () => {
     const t = loadTrack();
     const picked = addToTrack(t, adopted, "articles", cfg, startedAt);
-    if (!opts.dryRun && picked) saveTrack(t);
-    return { work: selectWork(t, cfg, startedAt, { force: opts.force }), picked };
-  });
+    const work = selectWork(t, cfg, startedAt, { force: opts.force });
+    if (!opts.dryRun) {
+      claimWork(t, work, token, startedAt);
+      if (picked || work.length) saveTrack(t);
+    }
+    return { work, picked };
+  };
+  const { work, picked } = opts.dryRun ? choose() : await withLock(choose);
   report.picked = picked;
   report.work = work;
   if (picked) log(`[track] 採用済みの記事から ${picked} 件を${opts.dryRun ? "積みます（--dry-run なので書かない）" : "積みました"}`);
@@ -74,7 +90,7 @@ export async function runTrack(cfg: SnsConfig, deps: TrackDeps, opts: { dryRun?:
     const result: TrackReport["results"][number] = { articleId: w.articleId, platforms: {} };
     report.results.push(result);
     const set = (p: Platform, r: RoundResult) => (result.platforms[p] = r);
-    const article = articles.get(w.articleId);
+    const article = findArticle(w.articleId);
     let plan: CollectPlan | null = null;
     if (!article) for (const p of w.platforms) set(p, { status: "permanent_error", reason: "ニュースの一覧に記事がありません（外された）" });
     else {
@@ -133,7 +149,10 @@ export async function runTrack(cfg: SnsConfig, deps: TrackDeps, opts: { dryRun?:
     // 結果を書く（読み直して書くので、そのあいだに積まれた記事も消さない）
     const finished = await withLock(() => {
       const t = loadTrack();
-      for (const [p, r] of Object.entries(result.platforms)) applyResult(t, w.articleId, p as Platform, r!, cfg, startedAt, clock());
+      for (const { platform, round } of w.rounds) {
+        const r = result.platforms[platform];
+        if (r) applyResult(t, w.articleId, { platform, round, token }, r, cfg, startedAt, clock());
+      }
       saveTrack(t);
       return Boolean(t.items.find((i) => i.articleId === w.articleId)?.doneAt);
     });

@@ -83,7 +83,7 @@ describe("collect", () => {
     ]);
     expect(partial.run.platforms.bluesky).toMatchObject({ status: "partial", failedExpansions: [seed.id] });
 
-    // 要求の上限：検索で当たれば skipped（失敗ではない）、展開の途中なら残りの起点を次回に回して partial
+    // 要求の上限：検索でも展開の途中でも skipped（失敗ではない。取れた分は保存し、次回にやり直す）
     const budgetSearch = await collect(plan(), cfg, opts(T0), [
       fakeAdapter({
         search: () => {
@@ -105,7 +105,8 @@ describe("collect", () => {
       }),
     ]);
     expect(expands).toBe(1);
-    expect(budgetExpand.run.platforms.bluesky).toMatchObject({ status: "partial", failedExpansions: [seeds[1].id, seeds[0].id] });
+    expect(budgetExpand.run.platforms.bluesky).toMatchObject({ status: "skipped", failedExpansions: [seeds[1].id, seeds[0].id] });
+    expect(seeds.every((x) => budgetExpand.dataset.posts.some((p) => p.id === x.id))).toBe(true); // 取れた分は保存する
 
     const fail = (status: number) =>
       fakeAdapter({

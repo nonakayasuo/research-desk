@@ -23,8 +23,11 @@ export type SearchResult = { posts: FetchedPost[]; effective: Window; truncated:
 /** truncated: 上限に当たって取り切れなかった反応がある */
 export type Expansion = { posts: FetchedPost[]; engagements: FetchedEngagement[]; truncated: boolean };
 
-/** ID で確かめた結果。missing は「見つからない・非公開・停止」（要求そのものの失敗は例外になる） */
-export type LookupResult = { found: FetchedPost[]; missing: string[] };
+/**
+ * ID で確かめた結果。missing は「見つからない・非公開・停止」と確かめられたもの（要求そのものの失敗は例外になる）。
+ * unknown は、要求は通ったがその ID についての答えが分からなかったもの（消さずに次回へ）
+ */
+export type LookupResult = { found: FetchedPost[]; missing: string[]; unknown?: string[] };
 
 /** サービスごとの違いをここで吸収する。収集・保守はこのインターフェースだけを見る */
 export interface Adapter {

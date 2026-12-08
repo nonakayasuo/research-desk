@@ -19,9 +19,13 @@ export type TrackRound = {
   attempts: number;
   lastAttemptAt: string | null;
   reason?: string;
-  /** 鍵が無くて飛ばし始めた日時（14 日続いたら permanent_error） */
+  /** 鍵が無くて飛ばし始めた日時（14 日続いたら permanent_error。ほかの結果が来たら数え直す） */
   skippedSince?: string;
+  /** partial になった回数（PARTIAL_MAX_ATTEMPTS で打ち切る） */
+  partialAttempts?: number;
   succeededAt?: string;
+  /** 実行中の印。同時に動いた sns:track と sns:maintain が同じ回を二重に行わないよう、選んだ実行だけが結果を書ける */
+  claim?: { token: string; at: string };
 };
 
 export type TrackItem = {
@@ -46,6 +50,8 @@ export const RETRY_AFTER_MS = 20 * HOUR;
 export const NO_KEY_GIVE_UP_DAYS = 14;
 /** 展開の一部の失敗（partial）は、この回数まで回をやり直す。それでも残れば、取れた分で終える */
 export const PARTIAL_MAX_ATTEMPTS = 3;
+/** 実行中の印の有効時間。止まった実行の印は、これを過ぎたら無視する */
+export const CLAIM_TTL_MS = 6 * HOUR;
 
 const TERMINAL: TrackStatus[] = ["success", "success_empty", "permanent_error"];
 export const isTerminal = (s: TrackStatus) => TERMINAL.includes(s);
@@ -97,22 +103,28 @@ export async function enqueueTrack(articles: { articleId: string; adoptedAt: str
 
 const FAILED: TrackStatus[] = ["retryable_error", "partial", "skipped"];
 
-export type Work = { articleId: string; platforms: Platform[]; isNew: boolean };
+/** 今回行う回。サービスごとに、期限の来たいちばん古い回を 1 つ */
+export type Work = { articleId: string; platforms: Platform[]; rounds: { platform: Platform; round: number }[]; isNew: boolean };
+
+const claimedByOther = (r: TrackRound, now: Date) => r.claim !== undefined && Date.parse(r.claim.at) > now.getTime() - CLAIM_TTL_MS;
 
 /**
  * 今回行う回を選ぶ。期限を過ぎた取り直し・やり直し（古い順）を先に、そのあと新しく追い始める記事を max_new_per_run まで。
  * force：失敗した回（やり直し待ち）だけ、期限を待たずに今すぐ行う。終わった回はやり直さない
  */
 export function selectWork(t: TrackFile, cfg: SnsConfig, now: Date, opts: { force?: boolean } = {}): Work[] {
-  const due = (r: TrackRound) => !isTerminal(r.status) && (Date.parse(r.dueAt) <= now.getTime() || (opts.force === true && FAILED.includes(r.status)));
+  const due = (r: TrackRound) =>
+    !isTerminal(r.status) && !claimedByOther(r, now) && (Date.parse(r.dueAt) <= now.getTime() || (opts.force === true && FAILED.includes(r.status)));
   const old: { w: Work; at: number }[] = [];
   const fresh: { w: Work; at: number }[] = [];
   for (const item of t.items) {
     if (item.doneAt) continue;
-    const rounds = item.rounds.filter(due);
+    const rounds = item.platforms
+      .map((p) => item.rounds.filter((r) => r.platform === p && due(r)).sort((a, b) => a.round - b.round)[0])
+      .filter((r): r is TrackRound => r !== undefined);
     if (!rounds.length) continue;
     const isNew = item.rounds.every((r) => r.attempts === 0);
-    const w: Work = { articleId: item.articleId, platforms: [...new Set(rounds.map((r) => r.platform))], isNew };
+    const w: Work = { articleId: item.articleId, platforms: rounds.map((r) => r.platform), rounds: rounds.map((r) => ({ platform: r.platform, round: r.round })), isNew };
     if (isNew) fresh.push({ w, at: Date.parse(item.adoptedAt) });
     else old.push({ w, at: Math.min(...rounds.map((r) => Date.parse(r.dueAt))) });
   }
@@ -121,22 +133,40 @@ export function selectWork(t: TrackFile, cfg: SnsConfig, now: Date, opts: { forc
   return [...old.map((x) => x.w), ...fresh.slice(0, cfg.track.max_new_per_run).map((x) => x.w)];
 }
 
-/** 結果 1 件を、その記事・サービスの「いま期限の来ている回」に書く */
+/** 選んだ回に、この実行の印を付ける（ロックの中で呼ぶ） */
+export function claimWork(t: TrackFile, work: Work[], token: string, now: Date): void {
+  for (const w of work) {
+    const item = t.items.find((i) => i.articleId === w.articleId);
+    for (const { platform, round } of w.rounds) {
+      const r = item?.rounds.find((x) => x.platform === platform && x.round === round);
+      if (r) r.claim = { token, at: now.toISOString() };
+    }
+  }
+}
+
+/** 結果 1 件を、選んだ回に書く。印が今回の実行のものでなければ書かない（ほかの実行が先に選び直した） */
 export type RoundResult =
   | { status: RunStatus; reason?: string }
   /** 鍵が無い・設定で無効になった（アダプタが使えない） */
   | { status: "no_key"; reason: string };
 
-export function applyResult(t: TrackFile, articleId: string, platform: Platform, result: RoundResult, cfg: SnsConfig, startedAt: Date, now: Date): void {
+export function applyResult(
+  t: TrackFile,
+  articleId: string,
+  target: { platform: Platform; round: number; token: string },
+  result: RoundResult,
+  cfg: SnsConfig,
+  startedAt: Date,
+  now: Date,
+): boolean {
+  const { platform } = target;
   const item = t.items.find((i) => i.articleId === articleId);
-  if (!item) return;
-  // 期限が来ていて終わっていない回のうち、いちばん古いもの
-  const round = item.rounds
-    .filter((r) => r.platform === platform && !isTerminal(r.status))
-    .sort((a, b) => a.round - b.round)
-    .find(() => true);
-  if (!round) return;
+  const round = item?.rounds.find((r) => r.platform === platform && r.round === target.round);
+  if (!item || !round || isTerminal(round.status) || round.claim?.token !== target.token) return false;
+  delete round.claim;
   const at = now.toISOString();
+  // 鍵が無い状態が続いているかは、鍵が無い結果が続いたときだけ数える
+  if (result.status !== "no_key") delete round.skippedSince;
   round.attempts++;
   round.lastAttemptAt = at;
   const retryAt = new Date(now.getTime() + RETRY_AFTER_MS).toISOString();
@@ -161,7 +191,8 @@ export function applyResult(t: TrackFile, articleId: string, platform: Platform,
       succeed(result.status);
       break;
     case "partial":
-      if (round.attempts >= PARTIAL_MAX_ATTEMPTS) succeed("success", `展開の一部が ${round.attempts} 回とも取れなかったので、取れた分で終えた（${result.reason ?? ""}）`);
+      round.partialAttempts = (round.partialAttempts ?? 0) + 1;
+      if (round.partialAttempts >= PARTIAL_MAX_ATTEMPTS) succeed("success", `展開の一部が ${round.partialAttempts} 回とも取れなかったので、取れた分で終えた（${result.reason ?? ""}）`);
       else {
         round.status = "partial";
         round.reason = result.reason;
@@ -192,4 +223,5 @@ export function applyResult(t: TrackFile, articleId: string, platform: Platform,
       break;
   }
   if (item.rounds.every((r) => isTerminal(r.status))) item.doneAt = at;
+  return true;
 }

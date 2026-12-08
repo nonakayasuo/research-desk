@@ -126,7 +126,9 @@ export async function collect(plan: CollectPlan, cfg: SnsConfig, opts: CollectOp
           if (e instanceof BudgetError) {
             // 要求の上限に達した。残りの起点は次回に回す
             pr.failedExpansions.push(...seeds.slice(i).map((x) => x.id));
-            log(`[${platform}] ${e.message}。残りの起点 ${seeds.length - i} 件は次回に広げる`);
+            pr.status = "skipped";
+            pr.reason = `${e.message}（展開の途中。残りの起点 ${seeds.length - i} 件は次回）`;
+            log(`[${platform}] ${pr.reason}`);
             break;
           }
           pr.failedExpansions.push(seed.id);
@@ -134,7 +136,9 @@ export async function collect(plan: CollectPlan, cfg: SnsConfig, opts: CollectOp
         }
         if (opts.pauseMs !== 0) await sleep(opts.pauseMs ?? 300);
       }
-      if (pr.failedExpansions.length) {
+      if (pr.status === "skipped") {
+        // 要求の上限で展開を途中でやめた。取れた分は保存し、回は次回にやり直す
+      } else if (pr.failedExpansions.length) {
         pr.status = "partial";
         pr.reason = `展開に失敗した起点 ${pr.failedExpansions.length} 件`;
       } else if (result.posts.length === 0) pr.status = "success_empty";

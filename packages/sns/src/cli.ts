@@ -234,25 +234,25 @@ program
 
 program
   .command("maintain")
-  .description("毎日の保守（track → verify → expire）。追跡は track.enabled のときだけ。SNS のデータが無ければ何もしない")
+  .description("毎日の保守（verify → expire → track）。追跡は track.enabled のときだけ。SNS のデータが無ければ確かめも期限もしない")
   .action(async () => {
-    // 追跡は保守と同じ毎日の起動で動かす。失敗しても保守（削除の確かめ・期限）は続ける
-    let trackOk = true;
+    // 削除の確かめを先に行う（X の要求の上限を追跡が使い切って、削除への対応が止まらないように）
+    const r = await maintain(() => ({ cfg: cfg(), adapters: adapters() }));
+    if (r) {
+      for (const v of r.verify) console.log(`[maintain] verify ${v.platform}（${v.scope}）: 消えていた ${v.deleted}・確かめられず ${v.unknown}`);
+      const e = r.expire;
+      console.log(`[maintain] expire: 投稿 ${e.posts}・反応 ${e.engagements}・墓標 ${e.buried}・分類 ${e.coding}`);
+      if (r.verify.some((v) => v.unknown > 0)) process.exitCode = 1;
+    }
+    // 追跡は保守と同じ毎日の起動で、保守のあとに動かす
     if (cfg().track.enabled) {
       try {
-        trackOk = await trackOnce({});
+        if (!(await trackOnce({}))) process.exitCode = 1;
       } catch (e) {
-        trackOk = false;
-        console.error(`[maintain] 追跡に失敗（保守は続ける）: ${(e as Error).message}`);
+        process.exitCode = 1;
+        console.error(`[maintain] 追跡に失敗: ${(e as Error).message}`);
       }
     }
-    if (!trackOk) process.exitCode = 1;
-    const r = await maintain(() => ({ cfg: cfg(), adapters: adapters() }));
-    if (!r) return;
-    for (const v of r.verify) console.log(`[maintain] verify ${v.platform}（${v.scope}）: 消えていた ${v.deleted}・確かめられず ${v.unknown}`);
-    const e = r.expire;
-    console.log(`[maintain] expire: 投稿 ${e.posts}・反応 ${e.engagements}・墓標 ${e.buried}・分類 ${e.coding}`);
-    if (r.verify.some((v) => v.unknown > 0)) process.exitCode = 1;
   });
 
 /** 追跡（§7）。maintain からも呼ぶ。全部の記事が失敗したときだけ失敗を返す */
@@ -268,11 +268,9 @@ async function trackOnce(opts: { dryRun?: boolean; force?: boolean }): Promise<b
     opts,
   );
   if (!r.enabled || opts.dryRun) return true;
-  if (r.results.length) {
-    // §5：track の最後にも期限の処理を走らせる
-    const e = await expire();
-    console.log(`[track] 記事 ${r.results.length} 件（失敗 ${r.results.filter(articleFailed).length}・追跡を終えた ${r.finished}）／expire: 投稿 ${e.posts}・反応 ${e.engagements}`);
-  }
+  // §5：track の最後にも期限の処理を走らせる（集めた記事が無くても）
+  const e = await expire();
+  console.log(`[track] 記事 ${r.results.length} 件（失敗 ${r.results.filter(articleFailed).length}・追跡を終えた ${r.finished}）／expire: 投稿 ${e.posts}・反応 ${e.engagements}`);
   return !(r.results.length > 0 && r.results.every(articleFailed));
 }
 

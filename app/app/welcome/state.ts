@@ -28,10 +28,12 @@ export type WelcomeStep = { key: string; title: string; status: string; done: bo
 export function welcomeSteps(): WelcomeStep[] {
   const source = dataDirSource();
   let topic = "";
+  let queries = 0;
   let delivery: "app" | "discord" = "app";
   try {
     const t = loadTheme();
     topic = t.papers.topic;
+    queries = t.papers.queries.reduce((n, q) => n + q.openalex.length + q.arxiv.length, 0);
     delivery = t.candidates.delivery;
   } catch {
     // 設定がまだ読めない
@@ -54,15 +56,19 @@ export function welcomeSteps(): WelcomeStep[] {
     {
       key: "theme",
       title: "研究テーマを書く",
-      status: isExampleTopic(topic) ? "まだ雛形のまま（気候変動と偽情報のテーマ）です" : `テーマ：${topic}`,
-      done: !isExampleTopic(topic),
+      status: isExampleTopic(topic)
+        ? "まだ書いていません。研究テーマ（英語で 1〜2 文）と、論文の検索語を書きます"
+        : queries === 0
+          ? `テーマ：${topic}（論文の検索語がまだありません）`
+          : `テーマ：${topic}（論文の検索語 ${queries} 個）`,
+      done: !isExampleTopic(topic) && queries > 0,
       href: "/settings?tab=theme",
       linkLabel: "テーマ・分類・検索語を書く",
     },
     {
       key: "keys",
       title: "鍵を入れる",
-      status: keys ? `入れた鍵：${keys} 個` : "鍵が無くても、論文とニュースは集められます",
+      status: keys ? `入れた鍵：${keys} 個` : "鍵が無くても、論文は集められます",
       done: keys > 0,
       optional: true,
       href: "/settings",

@@ -2,25 +2,27 @@
 
 import { Settings } from "lucide-react";
 import Link from "next/link";
+import type { Modules } from "@research-desk/shared";
 import { usePathname } from "next/navigation";
 import { CommandButton } from "./command/CommandButton";
 import { ThemeToggle } from "./ui/theme-toggle";
 
-// 論文とニュースの受信箱、採用した論文どうしのつながりの図、SNS の投稿の分析、収集や保守を動かす仕事
-const TABS = [
+// 論文とニュースの受信箱、採用した論文どうしのつながりの図、SNS の投稿の分析、収集や保守を動かす仕事。
+// ニュースと SNS は追加の機能で、切っていればタブを出さない（docs/library-design.md §2）
+const TABS: { href: string; label: string; match: (p: string) => boolean; module?: keyof Modules }[] = [
   { href: "/", label: "論文", match: (p: string) => p === "/" || p.startsWith("/card") },
-  { href: "/news", label: "ニュース", match: (p: string) => p.startsWith("/news") },
+  { href: "/news", label: "ニュース", match: (p: string) => p.startsWith("/news"), module: "news" },
   { href: "/network", label: "つながり", match: (p: string) => p.startsWith("/network") },
-  { href: "/sns", label: "SNS", match: (p: string) => p.startsWith("/sns") },
+  { href: "/sns", label: "SNS", match: (p: string) => p.startsWith("/sns"), module: "sns" },
   { href: "/jobs", label: "仕事", match: (p: string) => p.startsWith("/jobs") },
 ];
 
-export function ResearchTabs() {
+export function ResearchTabs({ modules }: { modules: Modules }) {
   const pathname = usePathname();
   return (
     <nav aria-label="研究" className="border-b border-border bg-surface">
       <div className="mx-auto flex max-w-[1280px] gap-1 px-5">
-        {TABS.map((t) => {
+        {TABS.filter((t) => !t.module || modules[t.module]).map((t) => {
           const active = t.match(pathname);
           return (
             <Link

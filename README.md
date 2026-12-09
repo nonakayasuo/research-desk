@@ -80,7 +80,7 @@ RESEARCH_DESK_ENV_FILE=~/my-notes/.env   # 鍵を別の .env にまとめてい�
 
 ```
 $RESEARCH_DESK_DATA/
-  papers/      papers.json（本体）・papers.manual.json（手で足す論文）・dismissed.json・bibliography.md・network.json（つながりの図）など
+  papers/      papers.json（本体）・papers.manual.json（手で足す論文）・library.json（コレクションとタグ）・dismissed.json・bibliography.md・network.json（つながりの図）など
   news/        articles.json・dismissed.json
   candidates/  posted.json（Discord に送った候補の記録）
   sns/         集めた SNS の投稿（data/）・消した投稿の記録（tombstones.jsonl）・分類の作業データ（coding/）
@@ -108,7 +108,7 @@ $RESEARCH_DESK_DATA/
 | `bun run demo:make` | 見本のデータ（`examples/demo/`、すべて架空）を作り直す。データの形を変えたら走らせる（テストが古い見本を見つける） |
 | `bun run dev` / `bun run open` | 画面を起動する（`open` は起動してブラウザで開く） |
 | `bun run papers:collect` | 論文を集め、検証し、`bibliography.md` を書き出す |
-| `bun run papers:import <ファイル・DOI・arXiv ID>…` | 文献庫に入れる（RIS・BibTeX のファイル、DOI・arXiv ID。`-c <分類>`）。入れた論文は「採用」に入り、手で足した論文（`papers.manual.json`）として次の収集でも残る。画面の論文の「取り込む」でも同じ |
+| `bun run papers:import <ファイル・DOI・arXiv ID>…` | 文献庫に入れる（RIS・BibTeX のファイル、DOI・arXiv ID。`-c <分類>`・`--collection <名前>`。RIS の KW・BibTeX の keywords はタグになる）。入れた論文は「採用」に入り、手で足した論文（`papers.manual.json`）として次の収集でも残る。画面の論文の「取り込む」でも同じ |
 | `bun run papers:enrich` | 被引用数・掲載誌などを取り直す |
 | `bun run papers:translate` | 要旨を和訳する（訳済みは飛ばす） |
 | `bun run papers:validate` | 照合の検査とレポート |

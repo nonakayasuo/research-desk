@@ -18,6 +18,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { enabledJobs, type JobId } from "../packages/jobs/src/registry.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const uid = process.getuid?.() ?? 501;
@@ -35,10 +36,11 @@ if (process.platform !== "darwin") {
   process.exit(1);
 }
 
-type Job = { label: string; args: string[]; times: { weekday?: number; hour: number; minute: number }[]; log: string; describe: string };
+type Job = { id: JobId; label: string; args: string[]; times: { weekday?: number; hour: number; minute: number }[]; log: string; describe: string };
 
 const JOBS: Job[] = [
   {
+    id: "candidates",
     label: "dev.research-desk.candidates",
     args: [RUN_JOB, "candidates", "--trigger", "launchd"],
     times: [7, 12, 18].map((hour) => ({ weekday: WEEKDAY, hour, minute: 30 })),
@@ -46,6 +48,7 @@ const JOBS: Job[] = [
     describe: `毎週${WEEKDAY_NAMES[WEEKDAY]}曜 7:30（12:30・18:30 は失敗時の再試行）`,
   },
   {
+    id: "sns-maintain",
     label: "dev.research-desk.sns-maintain",
     args: [RUN_JOB, "sns-maintain", "--trigger", "launchd"],
     times: [{ hour: 6, minute: 45 }],
@@ -96,12 +99,16 @@ ${times}
 `;
 }
 
+// 切った機能の仕事（SNS を切っていれば sns-maintain）は登録しない。登録済みなら外す
+const enabled = new Set(enabledJobs().map((j) => j.id));
 for (const job of JOBS) {
   const file = plistPath(job);
-  if (process.argv.includes("--uninstall")) {
+  if (process.argv.includes("--uninstall") || !enabled.has(job.id)) {
     bootout(job);
-    if (fs.existsSync(file)) fs.unlinkSync(file);
-    console.log(`外しました: ${file}`);
+    if (fs.existsSync(file)) {
+      fs.unlinkSync(file);
+      console.log(`外しました: ${file}${enabled.has(job.id) ? "" : "（機能を切っているため）"}`);
+    }
     continue;
   }
   fs.mkdirSync(path.dirname(file), { recursive: true });

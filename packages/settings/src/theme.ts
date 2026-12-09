@@ -85,14 +85,27 @@ export function loadTheme(): ThemeForm {
 const clean = (xs: string[]) => [...new Set(xs.map((x) => x.trim()).filter(Boolean))];
 
 /** 画面から来た値を整える（空白・重複・空の行を外す） */
-/** テーマが雛形（examples/config/papers.yaml）の文のままか。初めての案内で「まだ書いていない」と出すのに使う */
+/**
+ * テーマが空か、雛形・書き方の例（examples/config・examples/themes/*）の文のままか。初めての案内で「まだ書いていない」と出すのに使う。
+ * 雛形が中立になる前に写した人（例のテーマのまま）も「まだ」とみなす
+ */
 export function isExampleTopic(topic: string): boolean {
+  const t = topic.trim();
+  if (!t) return true;
+  const themesDir = path.join(EXAMPLES_CONFIG_DIR, "..", "themes");
+  const files = [path.join(EXAMPLES_CONFIG_DIR, "papers.yaml")];
   try {
-    const y = jsYaml.load(fs.readFileSync(path.join(EXAMPLES_CONFIG_DIR, "papers.yaml"), "utf8")) as { topic?: string } | null;
-    return !topic.trim() || topic.trim() === (y?.topic ?? "").trim();
+    for (const d of fs.readdirSync(themesDir)) files.push(path.join(themesDir, d, "papers.yaml"));
   } catch {
-    return !topic.trim();
+    // 例のテーマが無い
   }
+  return files.some((f) => {
+    try {
+      return t === ((jsYaml.load(fs.readFileSync(f, "utf8")) as { topic?: string } | null)?.topic ?? "").trim();
+    } catch {
+      return false;
+    }
+  });
 }
 
 export function normalizeTheme(f: ThemeForm): ThemeForm {

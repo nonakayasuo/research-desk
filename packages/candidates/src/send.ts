@@ -17,8 +17,8 @@
 //      （手で papers.manual.json に入れた論文と、app で受信箱に入れて adopt_window_days 日以内のものは外さない）
 
 import fs from "node:fs";
-import { configPath, dataPath, loadEnv, REPO_ROOT, writeFileAtomic } from "@research-desk/shared";
-import { loadGuardrails } from "@research-desk/papers/config";
+import { configPath, dataPath, loadEnv, loadModules, REPO_ROOT, writeFileAtomic } from "@research-desk/shared";
+import { hasPaperQueries, loadGuardrails, loadConfig as loadPapersConfig } from "@research-desk/papers/config";
 import { addDismissed as dismissPapers } from "@research-desk/papers/store/dismissed";
 import { loadPapersFile, paperKey, savePapersFile } from "@research-desk/papers/store/merge";
 import { isBlocklisted } from "@research-desk/papers/validate/preprint";
@@ -177,7 +177,7 @@ async function pickUpReactions(posted: Posted, cfg: Config): Promise<{ papers: n
     if (done.news) saveArticlesFile(ARTICLES_JSON, articles);
     // 採用した記事を SNS の追跡に積む（sns.yaml の track.enabled のときだけ。追うのは sns:track）。
     // このあとの収集・送信が失敗しても、積むところまでは済ませる。積めなくても、sns:track が採用済みの記事から拾う
-    if (adoptedNews.length) {
+    if (adoptedNews.length && loadModules().sns) {
       try {
         const n = await enqueueTrack(adoptedNews, loadSnsConfig());
         if (n) console.log(`SNS の追跡に ${n} 件を積んだ`);
@@ -337,10 +337,17 @@ async function main() {
   const adopted = delivery === "discord" || openOnDiscord ? await pickUpReactions(posted, cfg) : { papers: 0, news: 0 };
   savePosted(posted);
 
+  // ニュースは追加の機能。切っていれば集めず、候補にもしない（docs/library-design.md §2）
+  const modules = loadModules();
   let collectFailed = false;
   if (!args.has("--no-collect") && !dryRun) {
+    // 検索語がまだ無いまま集めると、何も集まらずに失敗したように見えるので、先に言う
+    if (!hasPaperQueries(loadPapersConfig())) {
+      console.error("論文の検索語がまだありません。画面の「設定 → 研究テーマ」で、研究テーマと論文の検索語を書いてから動かしてください");
+      process.exit(1);
+    }
     if (!run("papers:collect")) collectFailed = true;
-    if (!run("news:collect")) collectFailed = true;
+    if (modules.news && !run("news:collect")) collectFailed = true;
   }
 
   // 途中で落ちて昼に再実行したとき、送り済みのものを二度送らない
@@ -353,8 +360,8 @@ async function main() {
     .papers.filter((p) => p.status === "new" && p.source !== "manual" && !isBlocklisted(p, guard) && !sent.has(`paper:${p.id}`) && !inInbox.has(inboxRef("paper", paperKey(p))))
     .sort((a, b) => (b.priorityScore ?? 0) - (a.priorityScore ?? 0))
     .slice(0, cfg.max_papers);
-  const news = loadArticlesFile()
-    .articles.filter((a) => a.status === "new" && !sent.has(`news:${a.id}`) && !inInbox.has(inboxRef("news", articleKey(a))))
+  const news = (modules.news ? loadArticlesFile().articles : [])
+    .filter((a) => a.status === "new" && !sent.has(`news:${a.id}`) && !inInbox.has(inboxRef("news", articleKey(a))))
     .sort((a, b) => (b.priorityScore ?? 0) - (a.priorityScore ?? 0))
     .slice(0, cfg.max_news);
 

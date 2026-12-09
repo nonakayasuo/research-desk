@@ -28,9 +28,7 @@ defaults:
   expand_limit: 100  # 起点 1 件あたりに取る反応の上限
 
 # bun run sns:keyword を検索語なしで実行したときに回すキーワード
-keywords:
-  - 気候変動
-  - 脱炭素
+keywords: []
 
 # 採用したニュース記事の SNS での広がりを追う（bun run sns:track。毎日の sns:maintain からも動く）
 track:

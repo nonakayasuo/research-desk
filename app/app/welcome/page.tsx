@@ -12,7 +12,7 @@ export default function WelcomePage() {
       <PageHeader
         section="welcome"
         title="research desk へようこそ"
-        lead="研究テーマに合う論文とニュースを毎週集め、読みたいものを選んで、読んだ記録とメモを残す道具です。集めたデータはこのパソコンの中に置きます。"
+        lead="研究テーマに合う論文を毎週集め、読みたいものを選んで文献庫に溜め、論文どうしのつながりを分析する道具です。集めたデータはこのパソコンの中に置きます。"
       />
       <WelcomeApp steps={welcomeSteps()} demo={isDemo()} />
     </main>

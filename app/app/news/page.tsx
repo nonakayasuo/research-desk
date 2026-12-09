@@ -1,3 +1,4 @@
+import { loadModules } from "@research-desk/shared";
 import { articleDatasets } from "@research-desk/sns/view";
 import { loadInboxInfo } from "../inbox-server";
 import { redirect } from "next/navigation";
@@ -18,6 +19,8 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
 
 /** SNS のデータが読めなくても、ニュースの画面は出す */
 function snsLinks(): Record<string, string> {
+  // SNS の機能を切っていれば、記事から SNS のデータセットへのリンクも出さない
+  if (!loadModules().sns) return {};
   try {
     return articleDatasets();
   } catch (e) {

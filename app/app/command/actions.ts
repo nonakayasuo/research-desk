@@ -3,6 +3,7 @@
 import { buildNewsState } from "../news/state";
 import { buildPapersState } from "@research-desk/papers/store/inbox";
 import { listDatasetsForView } from "@research-desk/sns/view";
+import { loadModules } from "@research-desk/shared";
 import { inTab, TABS, type Tab } from "../paper-view";
 
 /** ⌘K で探す相手。画面に出す最小限の欄だけを渡す */
@@ -23,15 +24,17 @@ export async function getCommandIndexAction(): Promise<CommandIndex> {
       tab: TABS.find((t) => t.key !== "all" && inTab(t.key, p))?.key ?? ("all" as Tab),
     })),
   );
+  // 切った機能（ニュース・SNS）のものは探さない
+  const modules = loadModules();
   const news = safe(() =>
-    buildNewsState().articles.map((a) => ({
+    (modules.news ? buildNewsState() : { articles: [] }).articles.map((a) => ({
       id: a.id,
       title: a.title,
       status: a.status,
       source: a.sourceName ?? a.sourceDomain ?? "媒体不明",
     })),
   );
-  const datasets = safe(() => listDatasetsForView().map((d) => ({ id: d.id, label: d.label })));
+  const datasets = safe(() => (modules.sns ? listDatasetsForView() : []).map((d) => ({ id: d.id, label: d.label })));
   return { papers, news, datasets };
 }
 

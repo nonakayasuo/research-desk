@@ -6,7 +6,7 @@ import { configPath, dataDir, envSource, EXAMPLES_CONFIG_DIR, REPO_ROOT } from "
 import { formatEnvValue, setEnvLine, targetEnvFile, writeEnvKey } from "./env-file.js";
 import { testService } from "./keys.js";
 import { saveDataDir } from "./data-dir.js";
-import { loadTheme, saveTheme } from "./theme.js";
+import { isExampleTopic, loadTheme, saveTheme, validateTheme } from "./theme.js";
 
 describe(".env の書き直し", () => {
   test("ほかの行とコメントを残して値だけ置き換え、無ければ足す。2 行目以降の同じ鍵は空にする", () => {
@@ -127,15 +127,16 @@ describe("研究テーマ", () => {
     for (const n of ["papers.yaml", "news.yaml", "sns.yaml", "candidates.json"]) fs.rmSync(path.join(dataDir(), "config", n), { force: true });
   });
 
-  test("雛形を読める", () => {
+  test("雛形（中立）を読める。テーマと検索語は空なので、そのままでは保存できない", () => {
     const t = loadTheme();
-    expect(t.papers.topic).toContain("climate");
-    expect(t.papers.categories.find((c) => c.id === "css-misinformation")?.groups).toHaveLength(2);
-    expect(t.papers.categories.find((c) => c.id === "climate-affect")?.preset).toBe("climate-affect");
-    expect(t.news.queries[0].ja.length).toBeGreaterThan(0);
-    expect(t.sns.keywords).toEqual(["気候変動", "脱炭素"]);
+    expect(t.papers.topic).toBe("");
+    expect(t.papers.categories.map((c) => c.id)).toEqual(["main"]);
+    expect(t.papers.queries).toEqual([{ id: "main", category: "main", openalex: [], arxiv: [] }]);
+    expect(t.news.queries).toEqual([]);
+    expect(t.sns.keywords).toEqual([]);
     expect(t.candidates.maxPapers).toBe(10);
     expect(t.candidates.delivery).toBe("app");
+    expect(validateTheme(t)).toEqual(["研究テーマを書いてください", "論文の検索語 1 に、OpenAlex か arXiv の検索語を 1 つ以上書いてください"]);
   });
 
   test("直したところだけを書き、注釈と画面に出していない項目を残す", () => {
@@ -143,7 +144,7 @@ describe("研究テーマ", () => {
     t.papers.topic = "how cancer screening information spreads";
     t.papers.categories = [
       { id: "", label: "がん", labelEn: "Oncology", preset: null, groups: [["cancer", "tumor"], ["screening"]] },
-      ...t.papers.categories.filter((c) => c.id === "climate-media"),
+      ...t.papers.categories.filter((c) => c.id === "main"),
     ];
     t.papers.queries = [{ id: "", category: "#0", openalex: ["cancer screening", " cancer screening ", ""], arxiv: [] }];
     t.news.queries = [{ id: "", category: "#0", ja: ["がん検診"], en: [] }];
@@ -155,7 +156,7 @@ describe("研究テーマ", () => {
     const papers = fs.readFileSync(configPath("papers.yaml"), "utf8");
     expect(papers).toContain("# 研究テーマ（英語で 1〜2 文）");
     expect(papers).toContain("oncology:\n    label: がん\n    label_en: Oncology\n    relevance:\n      groups:\n        - [ cancer, tumor ]");
-    expect(papers).not.toContain("climate-affect:");
+    expect(papers).toContain("main:\n    label: メイン");
     expect(papers).toContain("per_query: 40"); // sources は触らない
     expect(papers).toContain("oncology:\n    openalex:\n      - cancer screening\n    category: oncology");
     const news = fs.readFileSync(configPath("news.yaml"), "utf8");
@@ -166,7 +167,7 @@ describe("研究テーマ", () => {
     expect(Object.keys(c)[0]).toBe("_comment");
     expect(c.adopt_user_ids).toEqual(["123456789012345678"]);
     expect(c.delivery).toBe("app");
-    if (r.ok) expect(r.theme.papers.categories.map((x) => x.id)).toEqual(["oncology", "climate-media"]);
+    if (r.ok) expect(r.theme.papers.categories.map((x) => x.id)).toEqual(["oncology", "main"]);
   });
 
   test("足りないところがあれば書かずに理由を返す", () => {
@@ -182,7 +183,15 @@ describe("研究テーマ", () => {
     expect(fs.readFileSync(configPath("papers.yaml"), "utf8")).toBe(before);
   });
 
+  test("空のテーマと、例のテーマの文のままは「まだ書いていない」", () => {
+    expect(isExampleTopic("  ")).toBe(true);
+    const example = fs.readFileSync(path.join(EXAMPLES_CONFIG_DIR, "..", "themes", "climate-misinformation", "papers.yaml"), "utf8").match(/^topic: (.+)$/m)?.[1] ?? "";
+    expect(example.length).toBeGreaterThan(10);
+    expect(isExampleTopic(example.replace(/^['"]|['"]$/g, ""))).toBe(true);
+    expect(isExampleTopic("how cancer screening information spreads")).toBe(false);
+  });
+
   test("雛形は変えていない", () => {
-    expect(fs.readFileSync(path.join(EXAMPLES_CONFIG_DIR, "papers.yaml"), "utf8")).toContain("climate-affect:");
+    expect(fs.readFileSync(path.join(EXAMPLES_CONFIG_DIR, "papers.yaml"), "utf8")).toContain('topic: ""');
   });
 });

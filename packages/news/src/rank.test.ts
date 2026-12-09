@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
+import path from "node:path";
+import { REPO_ROOT } from "@research-desk/shared";
 import { loadConfig } from "./config.js";
 import { containsTerm, learnedTerms, rankArticles, scoreArticle } from "./rank.js";
 import type { NewsArticle } from "./types.js";
 
-// 実際の config.yaml の重みで確かめる（重みを変えたらこのテストで並びの意図が崩れていないかを見る）
-const cfg = loadConfig().ranking!;
+// 書き方の例のテーマ（examples/themes/climate-misinformation）の重みで確かめる。
+// 雛形（examples/config）は中立で重みが空なので、例のテーマの並びの意図が崩れていないかをここで見る
+const cfg = loadConfig(path.join(REPO_ROOT, "examples", "themes", "climate-misinformation", "news.yaml")).ranking!;
 const NOW = Date.parse("2026-09-13T12:00:00+09:00");
 
 function article(over: Partial<NewsArticle>): NewsArticle {

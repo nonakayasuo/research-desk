@@ -2,17 +2,19 @@
 
 import type { DataDirView } from "@research-desk/settings/data-dir";
 import type { CategoryForm, NewsQueryForm, PaperQueryForm, ThemeForm } from "@research-desk/settings/theme";
+import type { Modules } from "@research-desk/shared";
 import { ExternalLink, Plus, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { Segmented } from "../ui/segmented";
 import { FilterSelect } from "../ui/select";
-import { clearKeysAction, getSettingsAction, saveDataDirAction, saveKeysAction, saveThemeAction, testKeysAction } from "./actions";
+import { clearKeysAction, getSettingsAction, saveDataDirAction, saveKeysAction, saveModulesAction, saveThemeAction, testKeysAction } from "./actions";
 import type { ServiceView, SettingsView } from "./view";
 
-export type SettingsTab = "keys" | "theme" | "data";
+export type SettingsTab = "keys" | "theme" | "modules" | "data";
 
 const inputCls = "min-h-10 w-full rounded-card-sm border border-border bg-surface px-3 text-[0.88rem] text-ink outline-none focus:border-accent disabled:opacity-60";
 const areaCls = "w-full rounded-card-sm border border-border bg-surface px-3 py-2 text-[0.86rem] leading-[1.7] text-ink outline-none focus:border-accent";
@@ -37,6 +39,7 @@ export function SettingsApp({ initial, initialTab }: { initial: SettingsView; in
         options={[
           { value: "keys", label: "鍵" },
           { value: "theme", label: "研究テーマ" },
+          { value: "modules", label: "機能" },
           { value: "data", label: "データの置き場所" },
         ]}
       />
@@ -44,12 +47,75 @@ export function SettingsApp({ initial, initialTab }: { initial: SettingsView; in
         {tab === "keys" ? <KeysPanel services={view.services} onChanged={reload} /> : null}
         {tab === "theme" ? (
           view.theme.ok ? (
-            <ThemePanel initial={view.theme.form} />
+            <ThemePanel initial={view.theme.form} modules={view.modules} />
           ) : (
             <p className="rounded-card border border-danger p-4 text-[0.88rem] text-danger">研究テーマの設定を読めませんでした：{view.theme.error}</p>
           )
         ) : null}
+        {tab === "modules" ? <ModulesPanel initial={view.modules} onChanged={reload} /> : null}
         {tab === "data" ? <DataDirPanel view={view.dataDir} onChanged={reload} /> : null}
+      </div>
+    </div>
+  );
+}
+
+/* ───────── 機能 ───────── */
+
+const MODULE_INFO: { id: keyof Modules; label: string; body: string }[] = [
+  {
+    id: "news",
+    label: "ニュース",
+    body: "Google ニュースと媒体の RSS から、研究テーマに合う記事を集め、論文と同じように受信箱で選びます。検索語は「研究テーマ」に、媒体の RSS は config/news.yaml に書きます。",
+  },
+  {
+    id: "sns",
+    label: "SNS",
+    body: "Bluesky（と、有効にしたときは X）の投稿を集め、広がり方（だれがだれに反応したか・日ごとの件数）を分析します。計算社会科学の研究向け。集めた投稿は第三者のものなので、外に出さずに使います。",
+  },
+];
+
+/** 追加の機能の入り切り（docs/library-design.md §2）。論文・文献庫・つながりは常に使う */
+function ModulesPanel({ initial, onChanged }: { initial: Modules; onChanged: () => Promise<void> }) {
+  const [modules, setModules] = useState(initial);
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  const dirty = modules.news !== initial.news || modules.sns !== initial.sns;
+  const save = () =>
+    start(async () => {
+      const r = await saveModulesAction(modules);
+      (r.ok ? toast.success : toast.error)(r.message);
+      if (r.ok) {
+        await onChanged();
+        // タブと ⌘K（画面の枠）も描き直す
+        router.refresh();
+      }
+    });
+  return (
+    <div className="grid gap-4">
+      <p className="text-[0.86rem] leading-[1.75] text-ink2">
+        論文の収集・受信箱・文献庫・つながりの図は、いつでも使えます。ここでは、研究に合わせて足す機能を選びます。切った機能は、タブ・⌘K・仕事に出ず、候補の仕事でも集めません（集めたデータは消しません）。
+      </p>
+      {MODULE_INFO.map((m) => (
+        <section key={m.id} className="rounded-card border border-border bg-surface p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-serif text-[1.1rem] font-bold">{m.label}</h2>
+            <Segmented
+              label={`${m.label}の機能`}
+              value={modules[m.id] ? "on" : "off"}
+              onValueChange={(v) => setModules((x) => ({ ...x, [m.id]: v === "on" }))}
+              options={[
+                { value: "on", label: "使う" },
+                { value: "off", label: "使わない" },
+              ]}
+            />
+          </div>
+          <p className="mt-2 text-[0.84rem] leading-[1.75] text-ink2">{m.body}</p>
+        </section>
+      ))}
+      <div>
+        <Button variant="primary" size="md" onClick={save} disabled={!dirty || pending}>
+          機能を保存
+        </Button>
       </div>
     </div>
   );
@@ -236,7 +302,7 @@ function Row({ children, onRemove, removeLabel }: { children: ReactNode; onRemov
   );
 }
 
-function ThemePanel({ initial }: { initial: ThemeForm }) {
+function ThemePanel({ initial, modules }: { initial: ThemeForm; modules: Modules }) {
   const [form, setForm] = useState(initial);
   // 保存したら欄を作り直す（打った途中の形ではなく、整えた値を出す）
   const [rev, setRev] = useState(0);
@@ -340,55 +406,57 @@ function ThemePanel({ initial }: { initial: ThemeForm }) {
         </div>
       </Block>
 
-      <Block title="ニュース" lead={<>媒体の RSS と並び順の重みは、設定ファイル（config/news.yaml）で直します。</>}>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-[0.86rem] text-ink2">Google ニュースで探す</span>
-          <Segmented
-            label="Google ニュースで探す"
-            value={form.news.googleNews ? "on" : "off"}
-            onValueChange={(v) => set((d) => ({ ...d, news: { ...d.news, googleNews: v === "on" } }))}
-            options={[
-              { value: "on", label: "探す" },
-              { value: "off", label: "探さない" },
-            ]}
-          />
-        </div>
-        <p className="-mt-2 text-[0.78rem] leading-[1.6] text-ink3">Google ニュースの RSS は個人で読む用途に限られます。集めた見出しを公開・再配布しないでください。</p>
-        {form.news.queries.map((q, i) => (
-          <Row key={q.id || `new-${i}`} onRemove={() => set((d) => ({ ...d, news: { ...d.news, queries: d.news.queries.filter((_, j) => j !== i) } }))} removeLabel="この検索語を消す">
-            <FilterSelect label={`ニュースの検索語 ${i + 1} の分類`} prefix="分類: " value={q.category} onValueChange={(v) => setNq(i, { category: v })} options={catOptions} className="justify-self-start" />
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="日本語" htmlFor={`nq-${i}-ja`}>
-                <ListArea id={`nq-${i}-ja`} value={q.ja} onChange={(v: string[]) => setNq(i, { ja: v })} rows={4} />
-              </Field>
-              <Field label="英語" htmlFor={`nq-${i}-en`}>
-                <ListArea id={`nq-${i}-en`} value={q.en} onChange={(v: string[]) => setNq(i, { en: v })} rows={4} />
-              </Field>
-            </div>
-          </Row>
-        ))}
-        <div>
-          <Button onClick={() => set((d) => ({ ...d, news: { ...d.news, queries: [...d.news.queries, { id: "", category: "", ja: [], en: [] }] } }))}>
-            <Plus aria-hidden />
-            検索語を足す
-          </Button>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="総合媒体から拾う語（日本語）" htmlFor="ok-ja" hint="NHK などの総合媒体は、この語に当たる記事だけを残します">
-            <ListArea id="ok-ja" value={form.news.outletKeywords.ja} onChange={(v: string[]) => set((d) => ({ ...d, news: { ...d.news, outletKeywords: { ...d.news.outletKeywords, ja: v } } }))} rows={4} />
+      {modules.news ? (
+        <Block title="ニュース" lead={<>媒体の RSS と並び順の重みは、設定ファイル（config/news.yaml）で直します。</>}>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-[0.86rem] text-ink2">Google ニュースで探す</span>
+            <Segmented
+              label="Google ニュースで探す"
+              value={form.news.googleNews ? "on" : "off"}
+              onValueChange={(v) => set((d) => ({ ...d, news: { ...d.news, googleNews: v === "on" } }))}
+              options={[
+                { value: "on", label: "探す" },
+                { value: "off", label: "探さない" },
+              ]}
+            />
+          </div>
+          <p className="-mt-2 text-[0.78rem] leading-[1.6] text-ink3">Google ニュースの RSS は個人で読む用途に限られます。集めた見出しを公開・再配布しないでください。</p>
+          {form.news.queries.map((q, i) => (
+            <Row key={q.id || `new-${i}`} onRemove={() => set((d) => ({ ...d, news: { ...d.news, queries: d.news.queries.filter((_, j) => j !== i) } }))} removeLabel="この検索語を消す">
+              <FilterSelect label={`ニュースの検索語 ${i + 1} の分類`} prefix="分類: " value={q.category} onValueChange={(v) => setNq(i, { category: v })} options={catOptions} className="justify-self-start" />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="日本語" htmlFor={`nq-${i}-ja`}>
+                  <ListArea id={`nq-${i}-ja`} value={q.ja} onChange={(v: string[]) => setNq(i, { ja: v })} rows={4} />
+                </Field>
+                <Field label="英語" htmlFor={`nq-${i}-en`}>
+                  <ListArea id={`nq-${i}-en`} value={q.en} onChange={(v: string[]) => setNq(i, { en: v })} rows={4} />
+                </Field>
+              </div>
+            </Row>
+          ))}
+          <div>
+            <Button onClick={() => set((d) => ({ ...d, news: { ...d.news, queries: [...d.news.queries, { id: "", category: "", ja: [], en: [] }] } }))}>
+              <Plus aria-hidden />
+              検索語を足す
+            </Button>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="総合媒体から拾う語（日本語）" htmlFor="ok-ja" hint="NHK などの総合媒体は、この語に当たる記事だけを残します">
+              <ListArea id="ok-ja" value={form.news.outletKeywords.ja} onChange={(v: string[]) => set((d) => ({ ...d, news: { ...d.news, outletKeywords: { ...d.news.outletKeywords, ja: v } } }))} rows={4} />
+            </Field>
+            <Field label="総合媒体から拾う語（英語）" htmlFor="ok-en">
+              <ListArea id="ok-en" value={form.news.outletKeywords.en} onChange={(v: string[]) => set((d) => ({ ...d, news: { ...d.news, outletKeywords: { ...d.news.outletKeywords, en: v } } }))} rows={4} />
+            </Field>
+          </div>
+        </Block>
+      ) : null}
+      {modules.sns ? (
+        <Block title="SNS" lead="キーワードで投稿を集めるときの既定の語。1 行に 1 つ。">
+          <Field label="キーワード" htmlFor="sns-kw">
+            <ListArea id="sns-kw" value={form.sns.keywords} onChange={(v: string[]) => set((d) => ({ ...d, sns: { keywords: v } }))} />
           </Field>
-          <Field label="総合媒体から拾う語（英語）" htmlFor="ok-en">
-            <ListArea id="ok-en" value={form.news.outletKeywords.en} onChange={(v: string[]) => set((d) => ({ ...d, news: { ...d.news, outletKeywords: { ...d.news.outletKeywords, en: v } } }))} rows={4} />
-          </Field>
-        </div>
-      </Block>
-
-      <Block title="SNS" lead="キーワードで投稿を集めるときの既定の語。1 行に 1 つ。">
-        <Field label="キーワード" htmlFor="sns-kw">
-          <ListArea id="sns-kw" value={form.sns.keywords} onChange={(v: string[]) => set((d) => ({ ...d, sns: { keywords: v } }))} />
-        </Field>
-      </Block>
-
+        </Block>
+      ) : null}
       <Block title="候補を届ける" lead="週 1 回の「候補を集めて届ける」で、どこに届けるか。1 回に届ける候補の数（優先度の高い順）。">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-[0.86rem] text-ink2">届け先</span>
@@ -411,9 +479,11 @@ function ThemePanel({ initial }: { initial: ThemeForm }) {
           <Field label="論文" htmlFor="max-papers">
             <input id="max-papers" type="number" min={0} max={50} value={form.candidates.maxPapers} onChange={(e) => set((d) => ({ ...d, candidates: { ...d.candidates, maxPapers: Number(e.target.value) } }))} className={inputCls} />
           </Field>
-          <Field label="ニュース" htmlFor="max-news">
-            <input id="max-news" type="number" min={0} max={50} value={form.candidates.maxNews} onChange={(e) => set((d) => ({ ...d, candidates: { ...d.candidates, maxNews: Number(e.target.value) } }))} className={inputCls} />
-          </Field>
+          {modules.news ? (
+            <Field label="ニュース" htmlFor="max-news">
+              <input id="max-news" type="number" min={0} max={50} value={form.candidates.maxNews} onChange={(e) => set((d) => ({ ...d, candidates: { ...d.candidates, maxNews: Number(e.target.value) } }))} className={inputCls} />
+            </Field>
+          ) : null}
         </div>
         <Field label="👍 を数える人（Discord で届けるとき）" htmlFor="adopt-ids" hint="Discord のユーザー ID を 1 行に 1 つ。空なら Bot 以外の誰の 👍 でも採用します（共有のチャンネルで使うなら必ず書く）">
           <ListArea id="adopt-ids" value={form.candidates.adoptUserIds} onChange={(v: string[]) => set((d) => ({ ...d, candidates: { ...d.candidates, adoptUserIds: v } }))} rows={2} />

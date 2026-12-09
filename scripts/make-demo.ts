@@ -32,7 +32,10 @@ const pick = <T>(xs: T[]): T => xs[Math.floor(rand() * xs.length)];
 
 // ---------- 設定 ----------
 const configDir = path.join(OUT, "config");
+// 雛形（中立）に、書き方の例のテーマ（作者のテーマ：気候変動と偽情報）を重ねる。見本では全部の機能を見せる
 fs.cpSync(path.join(ROOT, "examples", "config"), configDir, { recursive: true });
+fs.cpSync(path.join(ROOT, "examples", "themes", "climate-misinformation"), configDir, { recursive: true });
+fs.writeFileSync(path.join(configDir, "modules.json"), `${JSON.stringify({ news: true, sns: true }, null, 2)}\n`);
 const cand = JSON.parse(fs.readFileSync(path.join(configDir, "candidates.json"), "utf8"));
 cand.delivery = "app";
 fs.writeFileSync(path.join(configDir, "candidates.json"), `${JSON.stringify(cand, null, 2)}\n`);

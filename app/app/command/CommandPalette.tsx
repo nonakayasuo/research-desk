@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Dialog, VisuallyHidden } from "radix-ui";
+import type { Modules } from "@research-desk/shared";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useCategoryLabel, useCategoryOrder } from "../CategoryLabels";
@@ -34,15 +35,15 @@ export function openCommandPalette() {
   window.dispatchEvent(new Event(OPEN_EVENT));
 }
 
-const PAGES: { href: string; label: string; icon: LucideIcon; keywords: string[] }[] = [
+const PAGES: { href: string; label: string; icon: LucideIcon; keywords: string[]; module?: keyof Modules }[] = [
   { href: "/", label: "論文", icon: FileText, keywords: ["papers", "ronbun"] },
-  { href: "/news", label: "ニュース", icon: Newspaper, keywords: ["news"] },
+  { href: "/news", label: "ニュース", icon: Newspaper, keywords: ["news"], module: "news" },
   { href: "/network", label: "つながり（論文どうしの図）", icon: Network, keywords: ["network", "graph", "引用"] },
-  { href: "/sns", label: "SNS のデータセット", icon: MessagesSquare, keywords: ["sns", "bluesky"] },
-  { href: "/sns/label", label: "分類のラベル付け", icon: Tags, keywords: ["label", "codebook", "ラベル"] },
+  { href: "/sns", label: "SNS のデータセット", icon: MessagesSquare, keywords: ["sns", "bluesky"], module: "sns" },
+  { href: "/sns/label", label: "分類のラベル付け", icon: Tags, keywords: ["label", "codebook", "ラベル"], module: "sns" },
   { href: "/jobs", label: "仕事（収集・保守・予定）", icon: Timer, keywords: ["jobs", "schedule", "予定", "実行"] },
   { href: "/welcome", label: "はじめかた（見本のデータ・最初の手順）", icon: Sprout, keywords: ["welcome", "demo", "見本", "はじめ"] },
-  { href: "/settings", label: "設定（鍵・研究テーマ・データの置き場所）", icon: Settings, keywords: ["settings", "鍵", "api key", "テーマ", "設定"] },
+  { href: "/settings", label: "設定（鍵・研究テーマ・機能・データの置き場所）", icon: Settings, keywords: ["settings", "鍵", "api key", "テーマ", "設定"] },
 ];
 
 const PAPER_TABS: { tab: string; label: string }[] = [
@@ -74,7 +75,7 @@ function filterItems(_value: string, search: string, keywords?: string[]): numbe
  * 画面の移動・論文のタブ・分野で絞る・配色はいつでも出し、論文・記事・データセットの名前は何か打ったときだけ出す
  * （空のまま何百件も並べると、目当ての操作が埋もれるため）。
  */
-export function CommandPalette() {
+export function CommandPalette({ modules }: { modules: Modules }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [index, setIndex] = useState<CommandIndex | null>(null);
@@ -159,7 +160,7 @@ export function CommandPalette() {
               <Command.Empty className="px-3 py-8 text-center text-[0.86rem] text-ink3">見つかりません</Command.Empty>
 
               <Command.Group heading="画面">
-                {PAGES.map((p) => (
+                {PAGES.filter((p) => !p.module || modules[p.module]).map((p) => (
                   <Item key={p.href} value={`page ${p.label}`} keywords={[p.label, ...p.keywords]} icon={p.icon} onSelect={() => go(p.href)}>
                     {p.label}
                   </Item>

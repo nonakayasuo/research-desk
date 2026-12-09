@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { dataDir, envKeysFromFiles, isDemo, REPO_ROOT } from "@research-desk/shared";
-import { JOBS, jobDef, type JobDef, type JobId } from "./registry.js";
+import { enabledJobs, jobDef, type JobDef, type JobId } from "./registry.js";
 import { dueSlot, loadSchedule, scheduleFor, type JobSchedule } from "./schedule.js";
 import { emptyJob, isRunning, loadState, settleInterrupted, updateState, type JobState, type RunRecord } from "./state.js";
 
@@ -56,6 +56,7 @@ export type StartResult = { ok: boolean; message: string };
 export function startJob(id: string): StartResult {
   const def = jobDef(id);
   if (!def) return { ok: false, message: "その仕事はありません" };
+  if (!enabledJobs().includes(def)) return { ok: false, message: "この仕事の機能（SNS など）は切っています。設定の「機能」で入れてから動かしてください" };
   // 見本のあいだは外に問い合わせない（見本の写しに本物の収集を混ぜない）
   if (isDemo()) return { ok: false, message: "見本のデータを見ているあいだは、仕事を動かしません。見本を閉じてから動かしてください" };
   const running = updateState((f) => {
@@ -77,7 +78,7 @@ export function tick(now = new Date(), spawnFn: (id: JobId) => void = (id) => sp
   if (isDemo()) return [];
   const sched = loadSchedule();
   const started: JobId[] = [];
-  for (const def of JOBS) {
+  for (const def of enabledJobs()) {
     const s = scheduleFor(def, sched);
     if (!s.enabled) continue;
     const go = updateState((f) => {
@@ -162,7 +163,7 @@ export function jobsView(): JobView[] {
     return f;
   });
   const sched = loadSchedule();
-  return JOBS.map((def) => {
+  return enabledJobs().map((def) => {
     const j: JobState = state.jobs[def.id] ?? emptyJob();
     return {
       id: def.id,

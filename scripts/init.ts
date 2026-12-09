@@ -6,7 +6,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { dataPath, EXAMPLES_CONFIG_DIR } from "@research-desk/shared";
+import { dataPath, EXAMPLES_CONFIG_DIR, writeNewUserModules } from "@research-desk/shared";
 
 function copyMissing(from: string, to: string): void {
   fs.mkdirSync(to, { recursive: true });
@@ -26,5 +26,7 @@ function copyMissing(from: string, to: string): void {
   }
 }
 
+// 新しく始めるとき（papers.yaml がまだ無い）は、機能の入り切りを「論文だけ」にしておく（画面の「設定 → 機能」で入れられる）
+writeNewUserModules();
 copyMissing(EXAMPLES_CONFIG_DIR, dataPath("config"));
-console.log("\n次は papers.yaml・news.yaml・candidates.json を自分の研究テーマに合わせて書き換える（README の「はじめかた」）");
+console.log("\n次は画面の「設定 → 研究テーマ」（または papers.yaml）で、研究テーマ・分類・検索語を書く（README の「はじめかた」）");

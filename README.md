@@ -2,11 +2,17 @@
 
 [![CI](https://github.com/nonakayasuo/research-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/nonakayasuo/research-desk/actions/workflows/ci.yml)
 
-研究テーマに合う論文とニュースを集め、候補を画面の受信箱（または Discord）に届け、選んだものだけを読む一覧に入れる道具。
-A small research inbox: collect papers (OpenAlex / arXiv) and news (Google News / RSS), push candidates to Discord, and pull back only what you 👍.
+研究テーマに合う論文を集め、候補を画面の受信箱（または Discord）に届け、選んだものだけを文献庫に溜めて、論文どうしのつながりを分析する道具。分野は問いません。
+A small research inbox for any field: collect papers (OpenAlex / arXiv), pick what to read, keep a library, and map how papers connect. News and social media analysis are optional modules.
+
+| いつでも使う（核） | 研究に合わせて足す（設定 → 機能） |
+| --- | --- |
+| 論文の収集（OpenAlex・arXiv）・受信箱・文献庫（読了・メモ・カード画像）・つながりの図・書き出し（RIS・BibTeX・CSV） | **ニュース**（Google ニュース・媒体の RSS）／ **SNS**（Bluesky・X の投稿の収集と広がりの分析。計算社会科学向け） |
+
+新しく始めると論文だけで動き、ニュースと SNS は「設定 → 機能」で入れたときだけ出ます（今までのデータで使っている人は、全部入りのまま）。これからの計画（論文の取り込み・Zotero との行き来・引用をたどる発見・関係の分析）は [docs/library-design.md](./docs/library-design.md)。
 
 ```
-収集（OpenAlex・arXiv・Google ニュース・RSS）
+収集（OpenAlex・arXiv。ニュースを入れていれば Google ニュース・RSS も）
    ↓ 週 1 回
 画面の受信箱（論文／ニュースの「未処理」）に届く ─ または ─ Discord に 1 件 1 通で送る（日本語の紹介つき）
    ↓ 画面で「採用」を押す                                ↓ 読みたいものに 👍
@@ -26,10 +32,10 @@ A small research inbox: collect papers (OpenAlex / arXiv) and news (Google News 
    bun install
    cp .env.example .env
    ```
-2. **設定の雛形を写す**：`bun run init` で [examples/config/](./examples/config/) が `data/config/` に写される（既にあるファイルは触らない）
-3. **研究テーマに合わせて書き換える**：雛形は作者のテーマ（気候変動 × 偽情報）になっている。画面の「設定」（右上の歯車、`/settings`）の「研究テーマ」で直せる（鍵とデータの置き場所もここで入れられる）。ファイルを直接直すなら、最低限、次の 3 つを自分のものにする
+2. **設定の雛形を写す**：`bun run init` で [examples/config/](./examples/config/) が `data/config/` に写される（既にあるファイルは触らない）。雛形は分野を問わない空の形で、新しく始めるときは機能を「論文だけ」にする（`config/modules.json`）
+3. **研究テーマを書く**：画面の「設定」（右上の歯車、`/settings`）の「研究テーマ」で、研究テーマ（英語で 1〜2 文）・分類・論文の検索語を書く（鍵・機能・データの置き場所もここで入れられる）。検索語が無いまま「候補を集める」を動かすと、集めずに止まって、書くように言う。書き方の例は [examples/themes/](./examples/themes/)（作者のテーマ：気候変動 × 偽情報）。ファイルを直接直すなら
    - `papers.yaml` の `topic`・`queries`（検索語と分類）・`categories`（分類の名前と、関係あるとみなす条件）
-   - `news.yaml` の `queries`・`outlets`（使わないなら `google_news.enabled: false` と `outlets: []`）
+   - ニュースを入れたら、`news.yaml` の `queries`・`outlets`（媒体の RSS）
    - Discord に届けるなら、`candidates.json` の `adopt_user_ids`（自分の Discord ユーザー ID）
 4. **届け先を選ぶ**：既定は画面の受信箱（`candidates.json` の `"delivery": "app"`）。届いた候補は論文・ニュースの「未処理」に入り、`adopt_window_days` 日（既定 28 日）のうちに採用・却下しなかったものは外れる。Discord に届けるなら「設定 → 研究テーマ → 候補を届ける」で Discord を選び（`"delivery": "discord"`）、次を用意する。`delivery` を書いていない設定ファイルは Discord として動く
    **Discord を使うとき**
@@ -46,12 +52,13 @@ A small research inbox: collect papers (OpenAlex / arXiv) and news (Google News 
 
 | 設定ファイル | 中身 |
 | --- | --- |
+| `modules.json` | 使う機能（`news`・`sns` の入り切り）。画面の「設定 → 機能」で変える。無いときは、`papers.yaml` があれば全部入り、無ければ論文だけ |
 | `papers.yaml` | 研究テーマ（`topic`）、分類の名前と関連度の条件（`categories`）、OpenAlex・arXiv の検索語と分野、取得上限、和訳のモデル |
-| `guardrails.yaml` | 照合の厳しさ、スコアの上限、除外する論文（blocklist） |
-| `news.yaml` | Google ニュースを使うか、検索語、媒体の RSS、並び順の重み |
+| `guardrails.yaml` | 照合の厳しさ、スコアの上限、除外する論文（blocklist）、「査読あり・上位」と表示する掲載先の名簿（自分の分野の上位誌を足す） |
+| `news.yaml` | ニュース（機能を入れたとき）：Google ニュースを使うか、検索語、媒体の RSS、並び順の重み |
 | `candidates.json` | 1 回に送る本数、取り込みに使う絵文字、取り込む期間、👍 を数える人（`adopt_user_ids`） |
 | `jev-labels.yaml` | 関連度判定の検証（Jev）で使う正解ラベル（任意） |
-| `sns.yaml` | SNS の投稿の収集：使うサービス、保存してよい日数（`retention_days`）、検索の上限、既定のキーワード、本文を Jev に送ってよいサービス（`classify.external_send`）（任意） |
+| `sns.yaml` | SNS（機能を入れたとき）の投稿の収集：使うサービス、保存してよい日数（`retention_days`）、検索の上限、既定のキーワード、本文を Jev に送ってよいサービス（`classify.external_send`）（任意） |
 | `codebooks/*.yaml` | SNS の投稿の分類の問いと定義（コードブック）。雛形は `codebooks/example.yaml`（任意） |
 
 ## 書き出す
@@ -130,7 +137,7 @@ $RESEARCH_DESK_DATA/
 | `packages/shared` | データと設定の置き場所、`.env` の読み込み |
 | `app` | 画面（Next.js）。論文とニュースの一覧・詳細、状態の切り替え、メモ、カード画像、論文どうしのつながりの図（d3）、SNS の分析（`/sns`。外に出す画面は集計だけの「撮影用の表示」） |
 
-収集の方針と設定の詳細は [docs/papers.md](./docs/papers.md)（関連度判定・査読論文の比率・Jev との比較・和訳）と [docs/news.md](./docs/news.md)（取得元・並び順の点数）。SNS は [docs/sns-design.md](./docs/sns-design.md)（設計と進め方。分析・画面・分類・ニュースの追跡は順に足していく）。画面だけで使えるようにする計画（Zotero のようなアプリ）は [docs/gui-design.md](./docs/gui-design.md)。
+収集の方針と設定の詳細は [docs/papers.md](./docs/papers.md)（関連度判定・査読論文の比率・Jev との比較・和訳）と [docs/news.md](./docs/news.md)（取得元・並び順の点数）。SNS は [docs/sns-design.md](./docs/sns-design.md)（設計と進め方。分析・画面・分類・ニュースの追跡は順に足していく）。画面だけで使えるようにする計画（Zotero のようなアプリ）は [docs/gui-design.md](./docs/gui-design.md)。どの分野でも使える文献庫（Zotero ＋ カスタマイズ）に広げる計画は [docs/library-design.md](./docs/library-design.md)。
 
 ## 外部サービスと注意
 

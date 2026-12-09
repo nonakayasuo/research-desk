@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
-import { configPath } from "@research-desk/shared";
+import { configPath, saveModules } from "@research-desk/shared";
 import { explainFailure, explainSuccess } from "./explain.js";
-import { plistRunsHere, tick } from "./launch.js";
-import { jobDef, type JobDef } from "./registry.js";
+import { plistRunsHere, startJob, tick } from "./launch.js";
+import { enabledJobs, jobDef, type JobDef } from "./registry.js";
 import { runJob } from "./run-job.js";
 import { dueSlot, latestSlot, MAX_ATTEMPTS, RETRY_AFTER_MS, saveSchedule, scheduleFile, type JobSchedule } from "./schedule.js";
 import { emptyJob, jobsDir, loadState, logFile, LOGS_MAX, readLogTail, saveState, settleInterrupted, type JobsFile, type JobState } from "./state.js";
@@ -64,6 +64,10 @@ describe("予定の起動（tick）", () => {
     const started: string[] = [];
     expect(tick(WED, (id) => started.push(id))).toEqual([]);
     saveSchedule({ schemaVersion: 1, jobs: { "sns-maintain": { enabled: true, since: new Date(2026, 0, 1).toISOString(), hour: 6, minute: 45 } } });
+    // SNS を切っていれば（新しく始めた人の既定）、予定があっても動かさない
+    saveModules({ news: false, sns: false });
+    expect(tick(WED, (id) => started.push(id))).toEqual([]);
+    saveModules({ news: false, sns: true });
     expect(tick(WED, (id) => started.push(id))).toEqual(["sns-maintain"]);
     expect(tick(at(WED, 60_000), (id) => started.push(id))).toEqual([]);
     expect(started).toEqual(["sns-maintain"]);
@@ -128,6 +132,7 @@ describe("結果の一言", () => {
   test("よくある失敗は言い換え、それ以外は最後の行", () => {
     expect(explainFailure("…\nHTTP 401 Unauthorized")).toContain("鍵が違う");
     expect(explainFailure("TypeError: fetch failed\n  at x")).toContain("インターネット");
+    expect(explainFailure("論文の検索語がまだありません。画面の…\nerror: script \"candidates\" exited with code 1")).toContain("設定の「研究テーマ」");
     expect(explainFailure("\u001b[31m何かが壊れた\u001b[0m\n")).toBe("何かが壊れた");
     expect(explainSuccess("a\n\n2026-12-09 送信: 論文 5・ニュース 5\n")).toBe("2026-12-09 送信: 論文 5・ニュース 5");
   });
@@ -158,5 +163,16 @@ describe("候補の仕事の説明", () => {
     expect(describe()).toContain("👍");
     fs.rmSync(file);
     expect(describe()).toContain("受信箱");
+  });
+});
+
+describe("機能を切った仕事", () => {
+  test("SNS を切っていれば、SNS の保守は一覧に出ず、動かせない", () => {
+    expect(enabledJobs({ news: false, sns: false }).map((j) => j.id)).toEqual(["candidates"]);
+    expect(enabledJobs({ news: false, sns: true }).map((j) => j.id)).toEqual(["candidates", "sns-maintain"]);
+    saveModules({ news: false, sns: false });
+    const r = startJob("sns-maintain");
+    expect(r.ok).toBe(false);
+    expect(r.message).toContain("機能");
   });
 });

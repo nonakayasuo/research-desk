@@ -4,6 +4,7 @@ import { dataDirView, saveDataDir, type DataDirView } from "@research-desk/setti
 import { writeEnvKey } from "@research-desk/settings/env-file";
 import { service, testService, type TestResult } from "@research-desk/settings/keys";
 import { saveTheme, type SaveThemeResult, type ThemeForm } from "@research-desk/settings/theme";
+import { saveModules, type Modules } from "@research-desk/shared";
 import { settingsView, type SettingsView } from "./view";
 
 export async function getSettingsAction(): Promise<SettingsView> {
@@ -53,6 +54,16 @@ export async function saveDataDirAction(dir: string): Promise<Result & { view?: 
   try {
     const saved = saveDataDir(dir);
     return { ok: true, message: `保存しました。画面を起動し直すと ${saved} を使います`, view: dataDirView() };
+  } catch (e) {
+    return { ok: false, message: (e as Error).message };
+  }
+}
+
+/** 機能（ニュース・SNS）の入り切り（docs/library-design.md §2） */
+export async function saveModulesAction(m: Modules): Promise<Result> {
+  try {
+    saveModules({ news: !!m.news, sns: !!m.sns });
+    return { ok: true, message: "保存しました" };
   } catch (e) {
     return { ok: false, message: (e as Error).message };
   }

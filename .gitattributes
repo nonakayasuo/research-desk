@@ -1,0 +1,2 @@
+# 見本のデータは作り直したものと 1 バイトずつ比べる（test/demo.test.ts）。Windows でも改行を LF のまま checkout する
+examples/demo/** text eol=lf

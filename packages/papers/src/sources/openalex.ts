@@ -29,6 +29,20 @@ type OpenAlexWork = {
 
 type OpenAlexResponse = { results?: OpenAlexWork[] };
 
+/**
+ * DOI で 1 本引く（文献庫への取り込み）。見つからなければ null。
+ * arXiv の論文は DOI（10.48550/arXiv.xxxx）で引ける
+ */
+export async function fetchOpenAlexByDoi(doi: string, category: string, mailto: string): Promise<Paper | null> {
+  const key = doiKey(doi);
+  if (!key) return null;
+  const params = mailto ? `?${new URLSearchParams({ mailto })}` : "";
+  const res = await openAlexFetch(`${OPENALEX_ROOT}/works/https://doi.org/${encodeURIComponent(key)}${params}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`OpenAlex error ${res.status}: ${key}`);
+  return mapOpenAlexWork((await res.json()) as OpenAlexWork, category, new Date().toISOString());
+}
+
 function decodeAbstract(index: Record<string, number[]> | null | undefined): string | null {
   if (!index) return null;
   const pairs: [number, string][] = [];

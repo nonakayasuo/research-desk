@@ -1,0 +1,56 @@
+# 研究テーマ（英語で 1〜2 文）。画面の「設定 → 研究テーマ」でも書ける。
+# 書き方の例は examples/themes/（作者のテーマ：気候変動と偽情報）
+topic: ""
+
+# 分類。書いた順に画面と文献一覧（bibliography.md）に並ぶ。
+#   label / label_en … 画面とカード画像に出す名前
+#   relevance        … 集めた論文を研究テーマに関係あるとみなす条件（省略すると検索語に当たったものを全部通す）
+#     groups:  各グループから 1 語でも当たれば 1 点。min_groups（省略時はすべて）以上で通す
+# 例:
+#   oncology:
+#     label: がん
+#     relevance:
+#       groups:
+#         - [cancer, tumor, oncology]
+#         - [immunotherapy, checkpoint inhibitor]
+categories:
+  main:
+    label: メイン
+    label_en: Main
+
+# OpenAlex の polite pool 用の連絡先（任意。空なら付けない）
+contact_email: ""
+from_publication_date: '2020-01-01'
+# 検索語。分類ごとに、OpenAlex と arXiv で探す語を書く（英語）
+queries:
+  main:
+    openalex: []
+    arxiv: []
+    category: main
+translate:
+  # 要旨の日本語訳に使う OpenRouter のモデル。定型作業なので速くて安いものを既定にしている。
+  # 精度を上げたいときは anthropic/claude-sonnet-5 などに変えて --fresh で訳し直す。
+  model: anthropic/claude-haiku-4.5
+limits:
+  per_query: 25
+  min_relevance_score: 2
+
+# 収集元ごとの設定。既定のままだと arXiv のプレプリントが大半を占めてしまうため、
+# OpenAlex 側を厚くし、査読を経たもの（type から preprint を除外）に寄せる。
+sources:
+  openalex:
+    per_query: 40
+    # preprint を外す。review は系統的レビューとして有用なので残す
+    types: ["article", "review"]
+    # repository 収載（Zenodo・大学リポジトリ等）を弾く
+    source_types: ["journal", "conference"]
+  arxiv:
+    # プレプリントは最新動向の把握用に少量だけ。enabled: false で完全に止められる
+    per_query: 5
+    enabled: true
+    # 検索する分野を絞るなら書く（https://arxiv.org/category_taxonomy の記号。例: [cs.SI, q-bio.NC]）。書かなければ全分野から探す
+    # categories: []
+recommendation:
+  top_percent: 15
+  min_cited_by: 3
+  min_priority: 35

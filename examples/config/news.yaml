@@ -1,0 +1,43 @@
+# ニュース収集の設定（bun run news:collect）。
+# 見出し・リンク・媒体・日時・短いスニペットだけを保存し、本文は保存しない。
+# Google ニュースの RSS は個人のフィードリーダー用途に限られる。集めたものを公開・再配布しない。
+limits:
+  since_days: 14   # これより古い記事は取り込まない（日付不明は残す）
+  per_query: 30    # Google ニュースの1検索あたりの上限
+  per_outlet: 60   # 専門媒体 RSS の1フィードあたりの上限
+  snippet_max: 200
+
+# Google ニュースの RSS 検索。個人のフィードリーダー用途に限られるので、集めた見出しを公開・再配布しない。
+# 使わないなら false にする（下の outlets の RSS だけで集める）
+google_news:
+  enabled: true
+
+# 検索語。分類（papers.yaml の categories）ごとに、日本語と英語の語を書く。例:
+#   main:
+#     category: main
+#     ja: ["がん 免疫療法"]
+#     en: ["cancer immunotherapy"]
+queries: {}
+
+# 媒体の RSS。keyword_filter: true の媒体は outlet_keywords に当たる記事だけ残す（総合媒体は関係のない記事が大半のため）。例:
+#   - { slug: nhk, name: NHK ニュース, lang: ja, category: main, keyword_filter: true, feed: "https://www3.nhk.or.jp/rss/news/cat0.xml" }
+outlets: []
+
+outlet_keywords:
+  ja: []
+  en: []
+
+# 並び順の点数（priorityScore）の重み。collect のたびに全記事を付け直す。
+# 研究の関心に近い記事ほど上に出す。書き方の例は examples/themes/ の news.yaml
+ranking:
+  # 見出しとスニペットに語が1つでも含まれれば、そのテーマの重みを1回だけ足す（大文字小文字は無視）
+  themes: []
+  # テーマの組み合わせへの加点（例: { label: A×B, weight: 2, all: [A], any: [B] }）
+  combos: []
+  sources:
+    boost: { weight: 2, names: [] }
+    penalty: { weight: -3, names: [PR TIMES, "@Press", ValuePress] }
+  # 公開からの日数での加点
+  recency: { within_3_days: 2, within_7_days: 1 }
+  # 採用（queued）にした記事の見出しに2件以上出てくる語を学習して加点する（1語 +1、最大 +3）
+  learn_from_adopted: { per_term: 1, max: 3, min_articles: 2 }

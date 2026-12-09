@@ -4,7 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Popover } from "radix-ui";
 import { ImportButton } from "./ImportButton";
-import { ExportMenu, PAPER_EXPORTS } from "./ui/export-menu";
+import { LibraryManager } from "./LibraryManager";
+import { ShelfEditor } from "./ShelfEditor";
+import { ExportMenu, PAPER_EXPORTS, type ExportItem } from "./ui/export-menu";
+import type { Collection, Shelf } from "@research-desk/papers/store/collections";
 import { RotateCw, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import type {
@@ -12,7 +15,7 @@ import type {
   PaperView,
   PapersState,
 } from "@research-desk/papers/store/inbox";
-import { getPapersStateAction, restorePaperAction, updatePaperAction } from "./actions";
+import { getPapersStateAction, restorePaperAction, setShelfAction, updatePaperAction } from "./actions";
 import { PaperDetail, actionsFor, type PaperAction } from "./PaperDetail";
 import { SettingsPanel } from "./PapersOverlays";
 import { useCategoryLabel } from "./CategoryLabels";
@@ -60,6 +63,8 @@ export function PapersApp({
   initialTab,
   initialId,
   initialCategory = "all",
+  initialCollection = "all",
+  initialTag = "all",
 }: {
   inbox: InboxInfo;
   initialState: PapersState;
@@ -67,6 +72,9 @@ export function PapersApp({
   initialId: string | null;
   /** 分野の絞り込み（⌘K の「分野で絞る」から URL の cat で渡る） */
   initialCategory?: string;
+  /** コレクション・タグの絞り込み（URL の col・tag） */
+  initialCollection?: string;
+  initialTag?: string;
 }) {
   const catLabel = useCategoryLabel();
   const [papers, setPapers] = useState<PaperView[]>(initialState.papers);
@@ -75,6 +83,9 @@ export function PapersApp({
   const [query, setQuery] = useState("");
   const [tier, setTier] = useState<TierFilter>("all");
   const [category, setCategory] = useState(initialCategory);
+  const [collections, setCollections] = useState<Collection[]>(initialState.collections);
+  const [collection, setCollection] = useState(initialCollection);
+  const [tagFilter, setTagFilter] = useState(initialTag);
   const [sort, setSort] = useState<SortKey>("priority");
   const [selectedId, setSelectedId] = useState<string | null>(initialId);
   // スマホは一覧と詳細を切り替えて出す（デスクトップは常に両方）
@@ -123,25 +134,51 @@ export function PapersApp({
     return [...n.entries()].sort((a, b) => b[1] - a[1]);
   }, [inCurrentTab, category]);
 
+  // コレクションはいまのタブの本数を添えて作った順に、タグは多い順に出す
+  const collectionCounts = useMemo(() => {
+    const n: Record<string, number> = {};
+    for (const p of inCurrentTab) for (const c of p.collections) n[c] = (n[c] ?? 0) + 1;
+    return n;
+  }, [inCurrentTab]);
+  const tagCounts = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const p of inCurrentTab) for (const t of p.tags) n.set(t, (n.get(t) ?? 0) + 1);
+    if (tagFilter !== "all" && !n.has(tagFilter)) n.set(tagFilter, 0);
+    return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [inCurrentTab, tagFilter]);
+  // 整理の窓と、タグの入力の候補は、タブによらず全部の論文から
+  const allTagCounts = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const p of papers) for (const t of p.tags) n.set(t, (n.get(t) ?? 0) + 1);
+    return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [papers]);
+  const allCollectionCounts = useMemo(() => {
+    const n: Record<string, number> = {};
+    for (const p of papers) for (const c of p.collections) n[c] = (n[c] ?? 0) + 1;
+    return n;
+  }, [papers]);
+
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return inCurrentTab
       .filter((p) => {
         if (category !== "all" && p.category !== category) return false;
+        if (collection === "none" ? p.collections.length > 0 : collection !== "all" && !p.collections.includes(collection)) return false;
+        if (tagFilter !== "all" && !p.tags.includes(tagFilter)) return false;
         if (tier === "reviewed" && p.venueVerdict.tier === "preprint") return false;
         if (tier === "notable" && p.venueVerdict.tier !== "notable") return false;
         if (!q) return true;
-        return [p.title, p.authors, p.venue, p.memo, p.abstract, p.abstractJa]
+        return [p.title, p.authors, p.venue, p.memo, p.abstract, p.abstractJa, ...p.tags]
           .filter(Boolean)
           .join(" ")
           .toLowerCase()
           .includes(q);
       })
       .sort(SORTERS[sort]);
-  }, [inCurrentTab, category, tier, query, sort]);
+  }, [inCurrentTab, category, collection, tagFilter, tier, query, sort]);
 
   const selected = visible.find((p) => p.id === selectedId) ?? null;
-  const filtered = query.trim() !== "" || tier !== "all" || category !== "all";
+  const filtered = query.trim() !== "" || tier !== "all" || category !== "all" || collection !== "all" || tagFilter !== "all";
   const setDone = tab === "new" && session > 0 && session % SET_SIZE === 0 && ackedAt !== session;
   const dots = session === 0 ? 0 : ((session - 1) % SET_SIZE) + 1;
 
@@ -164,9 +201,35 @@ export function PapersApp({
     if (tab !== "new") params.set("tab", tab);
     if (selectedId) params.set("id", selectedId);
     if (category !== "all") params.set("cat", category);
+    if (collection !== "all") params.set("col", collection);
+    if (tagFilter !== "all") params.set("tag", tagFilter);
     const qs = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
-  }, [tab, selectedId, category]);
+  }, [tab, selectedId, category, collection, tagFilter]);
+
+  /** コレクション・タグを変える。先に画面を変え、保存できなかったら戻す */
+  async function changeShelf(id: string, next: Shelf) {
+    const before = papers.find((p) => p.id === id);
+    if (!before) return;
+    setPapers((ps) => ps.map((p) => (p.id === id ? { ...p, ...next } : p)));
+    const r = await setShelfAction(id, next);
+    if (!r.ok) {
+      setPapers((ps) => ps.map((p) => (p.id === id ? { ...p, collections: before.collections, tags: before.tags } : p)));
+      toast.error(`保存できませんでした（${r.message}）`);
+      return;
+    }
+    setPapers((ps) => ps.map((p) => (p.id === id ? { ...p, ...r.value } : p)));
+  }
+
+  /** 取り込み・整理のあとに取り直す */
+  async function reloadLibrary() {
+    const st = await getPapersStateAction();
+    setPapers(st.papers);
+    setCollections(st.collections);
+    // 消したコレクション・タグで絞っていたら外す
+    if (collection !== "all" && collection !== "none" && !st.collections.some((c) => c.id === collection)) setCollection("all");
+    if (tagFilter !== "all" && !st.papers.some((p) => p.tags.includes(tagFilter))) setTagFilter("all");
+  }
 
   function changeTab(t: Tab) {
     setTab(t);
@@ -251,6 +314,7 @@ export function PapersApp({
       const st = await getPapersStateAction();
       setPapers(st.papers);
       setSettings(st.settings);
+      setCollections(st.collections);
       toast(refreshMessage(st.papers, before), { id: "refresh", duration: 2500 });
     } catch (e) {
       toast.error(`読み込めませんでした（${(e as Error).message}）`, { id: "refresh" });
@@ -306,12 +370,16 @@ export function PapersApp({
               {refreshing ? "読み込み中" : "再読込"}
             </Button>
             <ImportButton
+              collections={collections}
               onImported={async () => {
-                setPapers((await getPapersStateAction()).papers);
+                await reloadLibrary();
                 changeTab("queued");
               }}
             />
-            <ExportMenu items={PAPER_EXPORTS} note="メモは RIS の N1、BibTeX の note に入ります。" />
+            <ExportMenu
+              items={collectionExports(collections.find((c) => c.id === collection) ?? null)}
+              note="メモは RIS の N1、BibTeX の note に、タグは RIS の KW、BibTeX の keywords に入ります。"
+            />
             <Popover.Root open={panelOpen} onOpenChange={setPanelOpen}>
               <Popover.Trigger asChild>
                 <Button variant={panelOpen ? "active" : "outline"}>
@@ -384,6 +452,27 @@ export function PapersApp({
           ]}
         />
         <FilterSelect
+          label="コレクションで絞り込む"
+          prefix="コレクション"
+          value={collection}
+          onValueChange={setCollection}
+          options={[
+            { value: "all", label: "すべて" },
+            ...collections.map((c) => ({ value: c.id, label: `${c.name}（${collectionCounts[c.id] ?? 0}）` })),
+            { value: "none", label: "どこにも入れていない" },
+          ]}
+        />
+        {tagCounts.length > 0 && (
+          <FilterSelect
+            label="タグで絞り込む"
+            prefix="タグ"
+            value={tagFilter}
+            onValueChange={setTagFilter}
+            options={[{ value: "all", label: "すべて" }, ...tagCounts.map(([t, n]) => ({ value: t, label: `${t}（${n}）` }))]}
+          />
+        )}
+        <LibraryManager collections={collections} tagCounts={allTagCounts} collectionCounts={allCollectionCounts} onChanged={reloadLibrary} />
+        <FilterSelect
           label="並び替え"
           prefix="並び"
           value={sort}
@@ -402,6 +491,8 @@ export function PapersApp({
               setQuery("");
               setTier("all");
               setCategory("all");
+              setCollection("all");
+              setTagFilter("all");
             }}
           >
             条件をクリア
@@ -474,6 +565,15 @@ export function PapersApp({
                 p={selected}
                 draft={draft}
                 onDraft={setDraft}
+                shelf={
+                  <ShelfEditor
+                    shelf={{ collections: selected.collections, tags: selected.tags }}
+                    collections={collections}
+                    allTags={allTagCounts.map(([t]) => t)}
+                    onChange={(next) => void changeShelf(selected.id, next)}
+                    onCollectionCreated={(c) => setCollections((cs) => [...cs, c])}
+                  />
+                }
                 error={error}
                 onAction={(a) => void runAction(selected, a)}
               />
@@ -564,4 +664,15 @@ function SetDone({ start, remaining, onAgain }: { start: number; remaining: numb
       </Button>
     </div>
   );
+}
+
+/** 書き出し。コレクションで絞っていれば、そのコレクションの論文（却下以外）も選べる */
+function collectionExports(c: Collection | null): ExportItem[] {
+  if (!c) return PAPER_EXPORTS;
+  const q = `scope=all&collection=${encodeURIComponent(c.id)}`;
+  return [
+    { href: `/export/papers?format=ris&${q}`, label: `「${c.name}」の論文（RIS）`, hint: "却下したもの以外" },
+    { href: `/export/papers?format=bibtex&${q}`, label: `「${c.name}」の論文（BibTeX）` },
+    ...PAPER_EXPORTS,
+  ];
 }

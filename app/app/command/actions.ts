@@ -4,6 +4,7 @@ import { buildNewsState } from "../news/state";
 import { buildPapersState } from "@research-desk/papers/store/inbox";
 import { listDatasetsForView } from "@research-desk/sns/view";
 import { loadModules } from "@research-desk/shared";
+import { loadLibrary } from "@research-desk/papers/store/collections";
 import { inTab, TABS, type Tab } from "../paper-view";
 
 /** ⌘K で探す相手。画面に出す最小限の欄だけを渡す */
@@ -11,6 +12,7 @@ export type CommandIndex = {
   papers: { id: string; title: string; status: string; year: number | null; tab: Tab }[];
   news: { id: string; title: string; status: string; source: string }[];
   datasets: { id: string; label: string }[];
+  collections: { id: string; name: string }[];
 };
 
 export async function getCommandIndexAction(): Promise<CommandIndex> {
@@ -35,7 +37,8 @@ export async function getCommandIndexAction(): Promise<CommandIndex> {
     })),
   );
   const datasets = safe(() => (modules.sns ? listDatasetsForView() : []).map((d) => ({ id: d.id, label: d.label })));
-  return { papers, news, datasets };
+  const collections = safe(() => loadLibrary().collections.map((c) => ({ id: c.id, name: c.name })));
+  return { papers, news, datasets, collections };
 }
 
 /** どれかが読めなくても（設定やデータがまだ無いなど）、ほかは探せるようにする */

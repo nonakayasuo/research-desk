@@ -2,6 +2,7 @@
 
 import { Command } from "cmdk";
 import {
+  Folder,
   Database,
   FileText,
   Inbox,
@@ -224,6 +225,16 @@ export function CommandPalette({ modules }: { modules: Modules }) {
                       hint={<StatusBadge status={a.status} />}
                     >
                       {a.title}
+                    </Item>
+                  ))}
+                </Command.Group>
+              )}
+
+              {q && index && index.collections.length > 0 && (
+                <Command.Group heading="コレクション">
+                  {index.collections.map((c) => (
+                    <Item key={c.id} value={`collection ${c.id}`} keywords={[c.name, "コレクション"]} icon={Folder} onSelect={() => go(`/?tab=all&col=${encodeURIComponent(c.id)}`)}>
+                      {c.name}
                     </Item>
                   ))}
                 </Command.Group>

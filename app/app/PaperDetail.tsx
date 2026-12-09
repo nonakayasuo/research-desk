@@ -55,10 +55,13 @@ export function PaperDetail({
   onDraft,
   onAction,
   error,
+  shelf,
 }: {
   p: PaperView;
   draft: string;
   onDraft: (v: string) => void;
+  /** コレクションとタグの欄（ShelfEditor） */
+  shelf?: ReactNode;
   onAction: (a: PaperAction) => void;
   error: string | null;
 }) {
@@ -121,6 +124,7 @@ export function PaperDetail({
         </span>
         <Flags flags={p.qualityFlags} />
       </div>
+      {shelf}
 
 
       <div className="mt-5">

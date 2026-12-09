@@ -10,6 +10,16 @@ import {
 import type { PaperStatus } from "@research-desk/papers/types";
 import { loadConfig } from "@research-desk/papers/config";
 import { importToLibrary } from "@research-desk/papers/import/library";
+import {
+  createCollection,
+  deleteCollection,
+  deleteTag,
+  renameCollection,
+  renameTag,
+  setShelf,
+  type Collection,
+  type Shelf,
+} from "@research-desk/papers/store/collections";
 import { isDemo } from "@research-desk/shared";
 
 const STATUSES: PaperStatus[] = ["new", "queued", "reviewed", "rejected"];
@@ -44,15 +54,55 @@ export async function saveSettingsAction(patch: Partial<CollectorSettings>) {
 }
 
 /** 文献庫に取り込む（DOI・arXiv ID を貼る、RIS・BibTeX のファイルを読む）。docs/library-design.md §3 */
-export async function importPapersAction(input: { ids: string; files: { name: string; text: string }[]; category: string }): Promise<{ ok: boolean; message: string; added: number; moved: number }> {
+export async function importPapersAction(input: { ids: string; files: { name: string; text: string }[]; category: string; collection?: string | null }): Promise<{ ok: boolean; message: string; added: number; moved: number }> {
   // 見本の写しに本物の論文を混ぜない・外に問い合わせない
   if (isDemo()) return { ok: false, message: "見本のデータを見ているあいだは取り込みません。見本を閉じてから取り込んでください", added: 0, moved: 0 };
   try {
     const config = loadConfig();
     const category = config.categories && input.category in config.categories ? input.category : (Object.keys(config.categories ?? {})[0] ?? "main");
-    const r = await importToLibrary({ ids: input.ids, files: input.files, category, mailto: config.contact_email ?? "" });
+    // 分類の名前は書き出しのキーワードに入っているので、読み戻したときにタグにしない
+    const skipTags = Object.values(config.categories ?? {}).flatMap((c) => [c.label, c.label_en]).filter((x): x is string => !!x);
+    const r = await importToLibrary({ ids: input.ids, files: input.files, category, mailto: config.contact_email ?? "", collection: input.collection ?? null, skipTags });
     return { ok: r.ok, message: r.message, added: r.result.added.length, moved: r.result.moved.length };
   } catch (e) {
     return { ok: false, message: `取り込めませんでした（${(e as Error).message}）`, added: 0, moved: 0 };
   }
+}
+
+/* ───────── コレクションとタグ（docs/library-design.md §3） ───────── */
+
+type ShelfResult<T> = { ok: true; value: T } | { ok: false; message: string };
+const shelfTry = <T>(f: () => T): ShelfResult<T> => {
+  try {
+    return { ok: true, value: f() };
+  } catch (e) {
+    return { ok: false, message: (e as Error).message };
+  }
+};
+
+export async function createCollectionAction(name: string): Promise<ShelfResult<Collection>> {
+  return shelfTry(() => createCollection(String(name)));
+}
+
+export async function renameCollectionAction(id: string, name: string): Promise<ShelfResult<Collection>> {
+  return shelfTry(() => renameCollection(String(id), String(name)));
+}
+
+export async function deleteCollectionAction(id: string): Promise<ShelfResult<null>> {
+  return shelfTry(() => (deleteCollection(String(id)), null));
+}
+
+export async function setShelfAction(paperId: string, change: Partial<Shelf>): Promise<ShelfResult<Shelf>> {
+  const clean: Partial<Shelf> = {};
+  if (Array.isArray(change.collections)) clean.collections = change.collections.map(String);
+  if (Array.isArray(change.tags)) clean.tags = change.tags.map(String);
+  return shelfTry(() => setShelf(String(paperId), clean));
+}
+
+export async function renameTagAction(from: string, to: string): Promise<ShelfResult<number>> {
+  return shelfTry(() => renameTag(String(from), String(to)));
+}
+
+export async function deleteTagAction(tag: string): Promise<ShelfResult<number>> {
+  return shelfTry(() => deleteTag(String(tag)));
 }

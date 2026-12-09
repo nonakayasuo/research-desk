@@ -1,5 +1,6 @@
 "use client";
 
+import type { Collection } from "@research-desk/papers/store/collections";
 import { FileUp, Import } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -13,20 +14,21 @@ import { FilterSelect } from "./ui/select";
  * 文献庫に論文を足す（docs/library-design.md §3）。DOI・arXiv ID を貼るか、RIS・BibTeX のファイルを選ぶ。
  * 入れたものは最初から「採用」に入る。手元にあるもの（未処理・却下）は「採用」に移す
  */
-export function ImportButton({ onImported }: { onImported: () => Promise<void> }) {
+export function ImportButton({ collections, onImported }: { collections: Collection[]; onImported: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [ids, setIds] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const order = useCategoryOrder();
   const label = useCategoryLabel();
   const [category, setCategory] = useState(order[0] ?? "main");
+  const [collection, setCollection] = useState("none");
   const [pending, start] = useTransition();
   const fileInput = useRef<HTMLInputElement>(null);
 
   const submit = () =>
     start(async () => {
       const payload = await Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() })));
-      const r = await importPapersAction({ ids, files: payload, category });
+      const r = await importPapersAction({ ids, files: payload, category, collection: collection === "none" ? null : collection });
       if (!r.ok) {
         toast.error(r.message);
         return;
@@ -48,7 +50,7 @@ export function ImportButton({ onImported }: { onImported: () => Promise<void> }
         open={open}
         onOpenChange={(o) => !pending && setOpen(o)}
         title="文献庫に取り込む"
-        description="DOI・arXiv ID を貼るか、Zotero・EndNote・Mendeley から書き出した RIS・BibTeX のファイルを選びます。入れた論文は「採用」に入ります。"
+        description="DOI・arXiv ID を貼るか、Zotero・EndNote・Mendeley から書き出した RIS・BibTeX のファイルを選びます。入れた論文は「採用」に入ります。ファイルのキーワード（Zotero のタグ）はタグになります。"
       >
         <div className="mt-4 grid gap-4 overflow-y-auto">
           <label className="grid gap-1.5">
@@ -85,6 +87,17 @@ export function ImportButton({ onImported }: { onImported: () => Promise<void> }
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[0.84rem] text-ink2">入れる分類</span>
             <FilterSelect label="入れる分類" value={category} onValueChange={setCategory} options={order.map((c) => ({ value: c, label: label(c) }))} />
+            {collections.length > 0 && (
+              <>
+                <span className="ml-2 text-[0.84rem] text-ink2">コレクション</span>
+                <FilterSelect
+                  label="入れるコレクション"
+                  value={collection}
+                  onValueChange={setCollection}
+                  options={[{ value: "none", label: "入れない" }, ...collections.map((c) => ({ value: c.id, label: c.name }))]}
+                />
+              </>
+            )}
           </div>
           <div className="flex justify-end gap-2">
             <Button onClick={() => setOpen(false)} disabled={pending}>

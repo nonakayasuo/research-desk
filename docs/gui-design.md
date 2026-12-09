@@ -127,6 +127,16 @@
 - Discord から受信箱に切り替えたあとも、Discord に送って期限の内にある候補の 👍 は読む（Bot の鍵があれば）
 - 新しく始める人の雛形は `"delivery": "app"`。書いていない設定ファイルは Discord として動く（今までの使い方を変えない）。設定の画面の「候補を届ける」で切り替えられる
 
+### 2.13 実装で決めたこと（PR 5）
+
+- 書き出しは画面のサーバーの GET（`/export/papers`・`/export/news`・`/export/sns/<ID>`）で、ファイルとして落とす。`Host` の確かめは middleware がほかの画面と同じく行う
+- 論文：既定は「採用」と「読了」（`?scope=all` で却下以外のすべて）。RIS（既定）と BibTeX。種類は arXiv・預稿の印なら預稿（RIS `UNPB`・BibTeX `@misc` と `eprint`）、掲載先の名前に Proceedings・Conference などがあれば会議録、ほかは雑誌。
+  分類の名前はキーワード、メモは RIS の `N1`・BibTeX の `note` に入れる。著者の「他」は BibTeX では `and others` にする。引用キーは「第一著者の姓・年・題名の最初の語」で、重なれば a, b を付ける
+- ニュース：CSV。媒体の抜粋（snippet）は入れない（媒体の文なので）。見出し・媒体・URL・日付・分類・状態・メモ・点数・当たった検索語
+- SNS：`PublicSummary` だけを読み、縦長の CSV（1 行 = 1 つの値：dataset・label・platform・section・name・value・partial・note）にする。本文・ID・ハンドルは入らない（テストで確かめる）。アカウント起点のデータセットは名前も ID も空
+- CSV は UTF-8 の BOM と CRLF（Excel で文字化けしないように）。`=`・`+`・`-`・`@` で始まる文字列には `'` を前に付ける（表計算ソフトで式として動かさないように）
+- Windows：CI に `windows-latest` を足した（テストと型の確かめはそのまま通った）。`writeFileAtomic` は、置き換え先がほかのプロセスに開かれているときの一時的な失敗（EPERM・EACCES・EBUSY）を、Windows では少し待ってやり直す。失敗したら一時ファイルを消す
+
 ## 3. 段階 2：Mac・Windows のアプリにする
 
 - **Electron で包む**。画面（Next.js）は `output: "standalone"` で作り、アプリの中で空いているポートに `127.0.0.1` で起動して、窓に表示する
@@ -157,6 +167,6 @@
 | 2 | 設定の画面（鍵・研究テーマ・データの置き場所）。YAML を注釈を保って書く。`Host`・`Origin` の確かめ |
 | 3 | 受信箱（`delivery: app`）。採用・見送り・期限で外す |
 | 4 | 初めて開いたときの案内と、見本のデータ。使う人向けの手引き（`docs/guide.md`、画面の写真つき） |
-| 5 | 書き出し（RIS・BibTeX・CSV）と、Windows の CI |
+| 5 | 書き出し（RIS・BibTeX・CSV）と、Windows の CI。§2.13 |
 
 段階 1 を終える条件：新しいパソコンで `bun install` と `bun run start` をしたあと、画面だけで「テーマを決める → 候補が受信箱に届く → 採用する → 書き出す」までできること（Mac と Windows で）。

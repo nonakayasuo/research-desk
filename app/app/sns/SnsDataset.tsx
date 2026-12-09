@@ -8,6 +8,7 @@ import type { RelationScope } from "@research-desk/sns/analysis/network";
 import type { TermCount } from "@research-desk/sns/analysis/text";
 import type { Platform } from "@research-desk/sns/types";
 import type { FrameworkInfo, MetricInfo } from "@research-desk/sns/view";
+import { Download } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import "../graph/palette.css";
@@ -59,9 +60,17 @@ export function SnsDataset({ analysis, version, saved, metrics, frameworks, capt
           </>
         }
         actions={
-          <Button asChild size="md">
-            <Link href={captureHref}>撮影用の表示（外に出せる集計だけ）</Link>
-          </Button>
+          <>
+            <Button asChild size="md">
+              <a href={`/export/sns/${encodeURIComponent(analysis.datasetId)}`} download>
+                <Download aria-hidden />
+                集計を CSV で
+              </a>
+            </Button>
+            <Button asChild size="md">
+              <Link href={captureHref}>撮影用の表示（外に出せる集計だけ）</Link>
+            </Button>
+          </>
         }
       />
 

@@ -109,7 +109,9 @@ describe("見本のデータ", () => {
         .sort();
     const committed = path.join(REPO_ROOT, "examples", "demo");
     expect(list(out)).toEqual(list(committed));
-    for (const f of list(committed)) expect(fs.readFileSync(path.join(out, f), "utf8"), f).toBe(fs.readFileSync(path.join(committed, f), "utf8"));
+    // 改行の違いは見ない（Windows の checkout では、写した設定の雛形が CRLF になる）
+    const read = (dir: string, f: string) => fs.readFileSync(path.join(dir, f), "utf8").replace(/\r\n/g, "\n");
+    for (const f of list(committed)) expect(read(out, f), f).toBe(read(committed, f));
     fs.rmSync(out, { recursive: true, force: true });
   }, 60_000);
 

@@ -33,6 +33,7 @@ import { validateAllPapers, writeValidateReport } from "./validate/run.js";
 import { keyStatusLine } from "./sources/openalex-auth.js";
 import { buildNetwork } from "./network/fetch.js";
 import { importToLibrary } from "./import/library.js";
+import { createCollection, loadLibrary } from "./store/collections.js";
 
 async function runCollect(): Promise<void> {
   const config = loadConfig();
@@ -247,14 +248,18 @@ program
   .command("import [inputs...]")
   .description("文献庫に入れる：RIS・BibTeX のファイル、DOI・arXiv ID（URL でもよい）を並べる")
   .option("-c, --category <id>", "入れる分類（papers.yaml の categories。省略すると最初の分類）")
-  .action(async (inputs: string[], opts: { category?: string }) => {
+  .option("--collection <名前>", "入れるコレクション（無ければ作る）")
+  .action(async (inputs: string[], opts: { category?: string; collection?: string }) => {
     const config = loadConfig();
     const category = opts.category ?? Object.keys(config.categories ?? {})[0] ?? "main";
     if (config.categories && !(category in config.categories)) throw new Error(`分類 ${category} は papers.yaml の categories にありません`);
     const files = inputs.filter((x) => fs.existsSync(x)).map((x) => ({ name: x, text: fs.readFileSync(x, "utf8") }));
     const ids = inputs.filter((x) => !fs.existsSync(x)).join("\n");
     if (!files.length && !ids) throw new Error("取り込むファイルか DOI・arXiv ID を並べてください（例: bun run papers:import library.bib 10.1126/science.aap9559 2301.01234）");
-    const r = await importToLibrary({ ids, files, category, mailto: config.contact_email ?? "" });
+    const name = opts.collection?.trim();
+    const collection = name ? (loadLibrary().collections.find((c) => c.name.toLowerCase() === name.toLowerCase()) ?? createCollection(name)) : null;
+    const skipTags = Object.values(config.categories ?? {}).flatMap((c) => [c.label, c.label_en]).filter((x): x is string => !!x);
+    const r = await importToLibrary({ ids, files, category, mailto: config.contact_email ?? "", collection: collection?.id ?? null, skipTags });
     for (const p of r.result.added) console.log(`+ ${p.title}`);
     for (const p of r.result.moved) console.log(`→ ${p.title}`);
     console.log(r.message);

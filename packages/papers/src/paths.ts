@@ -18,6 +18,8 @@ export let GUARDRAILS_YAML = "";
 export let JEV_LABELS_YAML = "";
 export let NETWORK_JSON = "";
 export let NETWORK_CACHE_JSON = "";
+/** コレクションとタグ（docs/library-design.md §3） */
+export let LIBRARY_JSON = "";
 
 function resolvePaths(): void {
   PAPERS_DIR = dataPath("papers");
@@ -32,6 +34,7 @@ function resolvePaths(): void {
   JEV_LABELS_YAML = configPath("jev-labels.yaml");
   NETWORK_JSON = path.join(PAPERS_DIR, "network.json");
   NETWORK_CACHE_JSON = path.join(PAPERS_DIR, "network-cache.json");
+  LIBRARY_JSON = path.join(PAPERS_DIR, "library.json");
 }
 resolvePaths();
 onDataDirChange(resolvePaths);

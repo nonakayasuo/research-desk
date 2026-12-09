@@ -163,3 +163,21 @@ export function writeFileAtomic(file: string, text: string): void {
   fs.writeFileSync(tmp, text, "utf8");
   fs.renameSync(tmp, file);
 }
+
+// ---- CSV（書き出し。docs/gui-design.md §2.6） ----
+
+export type CsvCell = string | number | boolean | null | undefined;
+
+/**
+ * 表を CSV にする（RFC 4180。改行は CRLF、先頭に BOM を付けて Excel でも文字化けしないようにする）。
+ * =・+・-・@ で始まる文字列は、表計算ソフトが式として動かさないよう ' を前に付ける（数値の列は触らない）
+ */
+export function toCsv(header: string[], rows: CsvCell[][]): string {
+  const cell = (v: CsvCell): string => {
+    if (v == null) return "";
+    if (typeof v !== "string") return String(v);
+    const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+    return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
+  return `\uFEFF${[header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n")}\r\n`;
+}

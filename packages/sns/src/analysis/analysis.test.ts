@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
 import { parseConfig } from "../config.js";
+import { SUMMARY_CSV_HEADER, summaryCsv } from "../public/csv.js";
 import { buildPublicSummary, MIN_POSTS } from "../public/summary.js";
 import { refreshEngagement, refreshPost, saveDataset, type Dataset } from "../store/dataset.js";
 import { datasetDir } from "../store/paths.js";
@@ -148,6 +149,20 @@ describe("PublicSummary", () => {
     expect(b.topDomains).toEqual([{ term: "news.example.com", count: MIN_POSTS }]);
     expect(Object.keys(b.metrics).every((k) => METRIC_NAMES.has(k))).toBe(true);
     expect(s.metricNotes["network.modularity"].caveat).toContain("エコーチェンバーの判定値ではない");
+  });
+
+  test("CSV に書き出しても、本文・ID・ハンドル・リンクを含まない（集計の値だけ）", () => {
+    const many = Array.from({ length: MIN_POSTS }, (_, i) =>
+      post(`m${i}`, { authorId: `did:plc:user${i}`, text: `脱炭素 政策 #気候 @someone.bsky.social`, createdAt: "2026-12-02T00:00:00.000Z" }),
+    );
+    const { posts, engagements } = sample();
+    const csv = summaryCsv(buildPublicSummary(analyzeDataset(dataset([...posts, ...many], engagements), NOW), NOW));
+    for (const bad of ["did:plc", "at://", "bsky.app/profile", "example.test", "someone.bsky.social", "本文"]) expect(csv).not.toContain(bad);
+    const lines = csv.replace(/^\uFEFF/, "").split("\r\n");
+    expect(lines[0]).toBe(SUMMARY_CSV_HEADER.join(","));
+    expect(lines.some((l) => l.includes(",bluesky,total,posts,"))).toBe(true);
+    expect(lines.some((l) => l.includes(",bluesky,metric,network.modularity,"))).toBe(true);
+    expect(lines.some((l) => l.includes(",bluesky,hashtag,#気候,5,"))).toBe(true);
   });
 
   test("アカウント起点のデータセットは名前も ID も出さない", () => {

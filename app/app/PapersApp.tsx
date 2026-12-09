@@ -25,6 +25,7 @@ import { PageHeader } from "./ui/page-header";
 import { refreshMessage } from "./ui/refresh";
 import { SearchInput } from "./ui/search-input";
 import { FilterSelect } from "./ui/select";
+import { byPriority } from "@research-desk/papers/order";
 
 type TierFilter = "all" | "reviewed" | "notable";
 type SortKey = "priority" | "year" | "citations";
@@ -33,7 +34,7 @@ type SortKey = "priority" | "year" | "citations";
 const SET_SIZE = 5;
 
 const SORTERS: Record<SortKey, (a: PaperView, b: PaperView) => number> = {
-  priority: (a, b) => (b.priorityScore ?? 0) - (a.priorityScore ?? 0),
+  priority: byPriority,
   year: (a, b) => (b.year ?? 0) - (a.year ?? 0),
   citations: (a, b) => (b.citedByCount ?? 0) - (a.citedByCount ?? 0),
 };

@@ -20,6 +20,7 @@ import { FilterSelect } from "../ui/select";
 import { getNewsStateAction, restoreArticleAction, updateArticleAction } from "./actions";
 import { NEWS_TABS, type NewsTab } from "./news-view";
 import type { NewsState } from "./state";
+import { ExportMenu, NEWS_EXPORTS } from "../ui/export-menu";
 
 type SortKey = "score" | "date";
 
@@ -259,10 +260,13 @@ export function NewsApp({
           </span>
         }
         actions={
-          <Button onClick={() => void refresh()} disabled={refreshing} aria-busy={refreshing}>
-            <RotateCw aria-hidden className={refreshing ? "animate-spin" : undefined} />
-            {refreshing ? "読み込み中" : "再読込"}
-          </Button>
+          <>
+            <Button onClick={() => void refresh()} disabled={refreshing} aria-busy={refreshing}>
+              <RotateCw aria-hidden className={refreshing ? "animate-spin" : undefined} />
+              {refreshing ? "読み込み中" : "再読込"}
+            </Button>
+            <ExportMenu items={NEWS_EXPORTS} note="記事の抜粋は媒体の文なので入れません。見出し・媒体・URL・日付と、状態・メモを書き出します。" />
+          </>
         }
       />
 

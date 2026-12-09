@@ -125,10 +125,24 @@ export function startScheduler(): void {
   g.__researchDeskScheduler.unref?.();
 }
 
-/** launchd にも登録されているか（macOS だけ。scripts/schedule.ts のラベル） */
+/**
+ * launchd にも登録されているか（macOS だけ。scripts/schedule.ts のラベル）。
+ * ラベルはパソコンに一つなので、別のフォルダに置いた research desk が登録したものは数えない
+ * （plist が、このフォルダの中のファイル（run-job.ts など）を動かすものだけ）
+ */
 export function launchdInstalled(id: JobId): boolean {
   if (process.platform !== "darwin") return false;
-  return fs.existsSync(path.join(os.homedir(), "Library", "LaunchAgents", `dev.research-desk.${id}.plist`));
+  try {
+    return plistRunsHere(fs.readFileSync(path.join(os.homedir(), "Library", "LaunchAgents", `dev.research-desk.${id}.plist`), "utf8"));
+  } catch {
+    return false;
+  }
+}
+
+/** plist の中身（ProgramArguments など）に、このフォルダの中のファイルのパスがあるか */
+export function plistRunsHere(plist: string, root = REPO_ROOT): boolean {
+  const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return [...plist.matchAll(/<string>([^<]*)<\/string>/g)].some((m) => m[1].startsWith(xml(`${root}/`)));
 }
 
 export type JobView = {
@@ -154,7 +168,7 @@ export function jobsView(): JobView[] {
     return {
       id: def.id,
       label: def.label,
-      description: def.description,
+      description: def.describe?.() ?? def.description,
       every: def.every,
       schedule: scheduleFor(def, sched),
       running: isRunning(j),

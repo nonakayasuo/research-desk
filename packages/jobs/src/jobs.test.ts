@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import fs from "node:fs";
-import { saveModules } from "@research-desk/shared";
+import path from "node:path";
+import { configPath, saveModules } from "@research-desk/shared";
 import { explainFailure, explainSuccess } from "./explain.js";
-import { startJob, tick } from "./launch.js";
+import { plistRunsHere, startJob, tick } from "./launch.js";
 import { enabledJobs, jobDef, type JobDef } from "./registry.js";
 import { runJob } from "./run-job.js";
 import { dueSlot, latestSlot, MAX_ATTEMPTS, RETRY_AFTER_MS, saveSchedule, scheduleFile, type JobSchedule } from "./schedule.js";
@@ -134,6 +135,34 @@ describe("結果の一言", () => {
     expect(explainFailure("論文の検索語がまだありません。画面の…\nerror: script \"candidates\" exited with code 1")).toContain("設定の「研究テーマ」");
     expect(explainFailure("\u001b[31m何かが壊れた\u001b[0m\n")).toBe("何かが壊れた");
     expect(explainSuccess("a\n\n2026-12-09 送信: 論文 5・ニュース 5\n")).toBe("2026-12-09 送信: 論文 5・ニュース 5");
+  });
+});
+
+describe("launchd の登録", () => {
+  const plist = (file: string) => `<?xml version="1.0"?><plist><dict><key>ProgramArguments</key><array><string>/usr/bin/caffeinate</string><string>/opt/bun</string><string>${file}</string><string>candidates</string></array></dict></plist>`;
+  test("このフォルダの run-job.ts を動かす plist だけを数える", () => {
+    expect(plistRunsHere(plist("/home/a/research-desk/packages/jobs/src/run-job.ts"), "/home/a/research-desk")).toBe(true);
+    // 別のフォルダに置いた research desk（名前の頭が同じものも）
+    expect(plistRunsHere(plist("/home/a/research-desk-old/packages/jobs/src/run-job.ts"), "/home/a/research-desk")).toBe(false);
+    expect(plistRunsHere(plist("/home/b/research-desk/packages/jobs/src/run-job.ts"), "/home/a/research-desk")).toBe(false);
+  });
+  test("パスの & は XML の書き方（&amp;）で比べる", () => {
+    expect(plistRunsHere(plist("/home/a/R&amp;D/research-desk/packages/jobs/src/run-job.ts"), "/home/a/R&D/research-desk")).toBe(true);
+  });
+});
+
+describe("候補の仕事の説明", () => {
+  test("届け先が受信箱なら受信箱の説明、Discord（書いていないときも）なら 👍 の説明", () => {
+    const file = configPath("candidates.json");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const describe = () => jobDef("candidates")!.describe!();
+    fs.writeFileSync(file, JSON.stringify({ delivery: "app" }));
+    expect(describe()).toContain("受信箱");
+    expect(describe()).not.toContain("👍");
+    fs.writeFileSync(file, JSON.stringify({ max_papers: 10 }));
+    expect(describe()).toContain("👍");
+    fs.rmSync(file);
+    expect(describe()).toContain("受信箱");
   });
 });
 

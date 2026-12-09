@@ -19,6 +19,7 @@
 import fs from "node:fs";
 import { configPath, dataPath, loadEnv, loadModules, REPO_ROOT, writeFileAtomic } from "@research-desk/shared";
 import { hasPaperQueries, loadGuardrails, loadConfig as loadPapersConfig } from "@research-desk/papers/config";
+import { byPriority } from "@research-desk/papers/order";
 import { addDismissed as dismissPapers } from "@research-desk/papers/store/dismissed";
 import { loadPapersFile, paperKey, savePapersFile } from "@research-desk/papers/store/merge";
 import { isBlocklisted } from "@research-desk/papers/validate/preprint";
@@ -358,7 +359,7 @@ async function main() {
   const guard = loadGuardrails();
   const papers = loadPapersFile(PAPERS_JSON)
     .papers.filter((p) => p.status === "new" && p.source !== "manual" && !isBlocklisted(p, guard) && !sent.has(`paper:${p.id}`) && !inInbox.has(inboxRef("paper", paperKey(p))))
-    .sort((a, b) => (b.priorityScore ?? 0) - (a.priorityScore ?? 0))
+    .sort(byPriority)
     .slice(0, cfg.max_papers);
   const news = (modules.news ? loadArticlesFile().articles : [])
     .filter((a) => a.status === "new" && !sent.has(`news:${a.id}`) && !inInbox.has(inboxRef("news", articleKey(a))))

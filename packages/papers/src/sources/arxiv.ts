@@ -51,7 +51,21 @@ export async function fetchArxiv(
   const res = await fetch(url);
   if (!res.ok) throw new Error(`arXiv error ${res.status}: ${keyword}`);
 
-  const xml = await res.text();
+  return parseArxivFeed(await res.text(), category);
+}
+
+/** arXiv ID（版の番号なし）で引く。見つからない ID は返さない（文献庫への取り込み） */
+export async function fetchArxivByIds(ids: string[], category: string): Promise<Paper[]> {
+  if (!ids.length) return [];
+  const params = new URLSearchParams({ id_list: ids.join(","), max_results: String(ids.length) });
+  const res = await fetch(`https://export.arxiv.org/api/query?${params}`);
+  if (!res.ok) throw new Error(`arXiv error ${res.status}`);
+  // 見つからない ID は題名が「Error」の記録で返ってくる
+  return parseArxivFeed(await res.text(), category).filter((p) => p.title !== "Error" && p.url);
+}
+
+/** arXiv の API の Atom を論文にする */
+export function parseArxivFeed(xml: string, category: string): Paper[] {
   const now = new Date().toISOString();
   const papers: Paper[] = [];
 

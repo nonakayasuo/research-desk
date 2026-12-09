@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["graphology", "graphology-communities-louvain", "graphology-metrics"],
   // データは app/ の外（RESEARCH_DESK_DATA）にあり、Server Component から fs で読む
   outputFileTracingRoot: path.resolve(dirname, ".."),
+  // 文献庫の取り込みで RIS・BibTeX のファイルを送る（Zotero の書き出しは 1MB を超えることがある）
+  experimental: { serverActions: { bodySizeLimit: "20mb" } },
   webpack(config) {
     // packages/ は Node/Bun の ESM 規約で拡張子 .js のまま .ts を import している（例: `./paths.js` → paths.ts）
     config.resolve.extensionAlias = {

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Popover } from "radix-ui";
+import { ImportButton } from "./ImportButton";
 import { ExportMenu, PAPER_EXPORTS } from "./ui/export-menu";
 import { RotateCw, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
@@ -304,6 +305,12 @@ export function PapersApp({
               <RotateCw aria-hidden className={refreshing ? "animate-spin" : undefined} />
               {refreshing ? "読み込み中" : "再読込"}
             </Button>
+            <ImportButton
+              onImported={async () => {
+                setPapers((await getPapersStateAction()).papers);
+                changeTab("queued");
+              }}
+            />
             <ExportMenu items={PAPER_EXPORTS} note="メモは RIS の N1、BibTeX の note に入ります。" />
             <Popover.Root open={panelOpen} onOpenChange={setPanelOpen}>
               <Popover.Trigger asChild>

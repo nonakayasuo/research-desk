@@ -108,6 +108,7 @@ $RESEARCH_DESK_DATA/
 | `bun run demo:make` | 見本のデータ（`examples/demo/`、すべて架空）を作り直す。データの形を変えたら走らせる（テストが古い見本を見つける） |
 | `bun run dev` / `bun run open` | 画面を起動する（`open` は起動してブラウザで開く） |
 | `bun run papers:collect` | 論文を集め、検証し、`bibliography.md` を書き出す |
+| `bun run papers:import <ファイル・DOI・arXiv ID>…` | 文献庫に入れる（RIS・BibTeX のファイル、DOI・arXiv ID。`-c <分類>`）。入れた論文は「採用」に入り、手で足した論文（`papers.manual.json`）として次の収集でも残る。画面の論文の「取り込む」でも同じ |
 | `bun run papers:enrich` | 被引用数・掲載誌などを取り直す |
 | `bun run papers:translate` | 要旨を和訳する（訳済みは飛ばす） |
 | `bun run papers:validate` | 照合の検査とレポート |

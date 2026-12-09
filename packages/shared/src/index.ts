@@ -161,8 +161,26 @@ export function writeFileAtomic(file: string, text: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
   fs.writeFileSync(tmp, text, "utf8");
-  fs.renameSync(tmp, file);
+  // Windows では、置き換え先をほかのプロセス（画面のサーバー・ウイルス対策など）が開いていると、
+  // rename が EPERM・EACCES・EBUSY で一時的に失敗する。少し待ってやり直す
+  for (let attempt = 0; ; attempt++) {
+    try {
+      fs.renameSync(tmp, file);
+      return;
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException).code;
+      if (attempt < RENAME_RETRIES && (code === "EPERM" || code === "EACCES" || code === "EBUSY")) {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50 * (attempt + 1));
+        continue;
+      }
+      fs.rmSync(tmp, { force: true });
+      throw e;
+    }
+  }
 }
+
+/** 合わせて最大 50+100+…+400 = 1.5 秒待つ */
+const RENAME_RETRIES = process.platform === "win32" ? 8 : 0;
 
 // ---- CSV（書き出し。docs/gui-design.md §2.6） ----
 

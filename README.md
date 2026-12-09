@@ -52,6 +52,14 @@ A small research inbox: collect papers (OpenAlex / arXiv) and news (Google News 
 | `sns.yaml` | SNS の投稿の収集：使うサービス、保存してよい日数（`retention_days`）、検索の上限、既定のキーワード、本文を Jev に送ってよいサービス（`classify.external_send`）（任意） |
 | `codebooks/*.yaml` | SNS の投稿の分類の問いと定義（コードブック）。雛形は `codebooks/example.yaml`（任意） |
 
+## 書き出す
+
+画面の右上の「書き出す」から、ファイルで落とせます。
+
+- 論文：「採用」「読了」の論文を RIS（Zotero・EndNote・Mendeley）か BibTeX（LaTeX）で。却下以外のすべても選べる
+- ニュース：「採用」「読了」の記事を CSV（Excel・R・SPSS）で。媒体の抜粋は入れない
+- SNS：データセットの画面の「集計を CSV で」。外に出してよい集計（`PublicSummary`）だけで、投稿の本文・ID・ハンドルは入らない
+
 ## データの置き場所
 
 既定はリポジトリ直下の `data/`（git 管理外）。別の場所（自分のノートのリポジトリなど）に置くなら `.env` に書きます。
@@ -105,7 +113,7 @@ $RESEARCH_DESK_DATA/
 | `bun run sns:migrate` | 古い形式（v1）の SNS のデータを今の形式に移す（`--apply` を付けるまで数えるだけ） |
 | `bun run sns:classify <sample\|run\|report\|subset\|drafts\|list>` | コードブックで投稿を分類する。標本を取る → 画面（`/sns/label`）で人がラベルを付ける → Jev で分類（`run`）→ 人のラベルを正解に採点（`report`）。今のコードブックの定義・本文で付けたラベルだけを採点に使う |
 | `bun run schedule:install` | `candidates` を毎週日曜 7:30、`sns:maintain` を毎日 6:45 に動かす（macOS の launchd。曜日は `-- --weekday 1` のように 0=日〜6=土 で変える。`schedule:uninstall` で外す）。画面の「仕事」に結果とログが出る。画面の中の予定と両方入れても、同じ仕事は同時に一つだけ動く |
-| `bun run test` / `bun run typecheck` | テストと型チェック |
+| `bun run test` / `bun run typecheck` | テストと型チェック（CI は Linux と Windows） |
 
 ## 構成
 

@@ -26,7 +26,7 @@ export function ExportMenu({ items, note }: { items: ExportItem[]; note?: string
           <ul className="grid gap-0.5">
             {items.map((it) => (
               <li key={it.href}>
-                <a href={it.href} download className="block rounded-card-sm px-3 py-2 hover:bg-bg focus-visible:bg-bg focus-visible:outline-none">
+                <a href={it.href} download className="block rounded-card-sm px-3 py-2 text-ink no-underline hover:bg-bg focus-visible:bg-bg focus-visible:outline-none">
                   <span className="block text-[0.88rem] font-semibold">{it.label}</span>
                   {it.hint ? <span className="block text-[0.78rem] text-ink3">{it.hint}</span> : null}
                 </a>

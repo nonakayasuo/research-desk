@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { applyEnvText } from "./index.ts";
+import fs from "node:fs";
+import path from "node:path";
+import { applyEnvText, dataPath, toCsv, writeFileAtomic } from "./index.ts";
 
 describe("applyEnvText", () => {
   test("先に読んだ値を上書きしない（ルートの .env → 外部の .env の順で読む）", () => {
@@ -18,5 +20,28 @@ describe("applyEnvText", () => {
     const env: Record<string, string | undefined> = { K: "" };
     applyEnvText("K=v", env);
     expect(env.K).toBe("v");
+  });
+});
+
+describe("writeFileAtomic", () => {
+  test("置き換えて書き、一時ファイルを残さない", () => {
+    const file = dataPath("atomic", "a.json");
+    writeFileAtomic(file, "1");
+    writeFileAtomic(file, "2");
+    expect(fs.readFileSync(file, "utf8")).toBe("2");
+    expect(fs.readdirSync(path.dirname(file))).toEqual(["a.json"]);
+  });
+  test("置き換えに失敗したら、一時ファイルを消して投げる", () => {
+    const dir = dataPath("atomic2", "target");
+    fs.mkdirSync(path.join(dir, "child"), { recursive: true });
+    expect(() => writeFileAtomic(dir, "x")).toThrow();
+    expect(fs.readdirSync(path.dirname(dir))).toEqual(["target"]);
+  });
+});
+
+describe("toCsv", () => {
+  test("BOM・CRLF・引用符・式の頭を逃がす。数値はそのまま", () => {
+    const csv = toCsv(["a", "b"], [["x,y", 'say "hi"'], ["-1", -1], ["=1+1", null], ["line\nbreak", true]]);
+    expect(csv).toBe('\uFEFFa,b\r\n"x,y","say ""hi"""\r\n\'-1,-1\r\n\'=1+1,\r\n"line\nbreak",true\r\n');
   });
 });

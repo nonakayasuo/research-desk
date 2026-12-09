@@ -1,4 +1,4 @@
-// 書き出し（docs/gui-design.md §2.6）の共通。ファイル名は英数字だけ（日本語の名前はブラウザによって崩れる）
+// 書き出し（docs/gui-design.md §2.6）の共通。ファイル名は英数字の名前と、UTF-8 の名前（filename*、RFC 6266）の両方を付ける
 
 export type Scope = "adopted" | "all";
 
@@ -16,7 +16,7 @@ export function download(body: string, filename: string, type: string): Response
   return new Response(body, {
     headers: {
       "Content-Type": type,
-      "Content-Disposition": `attachment; filename="${filename.replace(/[^\w.-]/g, "_")}"`,
+      "Content-Disposition": `attachment; filename="${filename.replace(/[^\w.-]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(filename)}`,
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
     },

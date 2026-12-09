@@ -10,6 +10,7 @@ import fs from "node:fs";
 import yaml from "js-yaml";
 import { CONFIG_YAML, PAPERS_JSON } from "../paths.js";
 import { loadPapersFile } from "./merge.js";
+import { loadLibrary, shelfOf, type Collection } from "./collections.js";
 import { classifyVenue } from "../validate/venue-tier.js";
 import { isBlocklisted } from "../validate/preprint.js";
 import { loadGuardrails } from "../config.js";
@@ -21,6 +22,10 @@ export type PaperView = Paper & {
   venueVerdict: ReturnType<typeof classifyVenue>;
   /** guardrails.yaml の blocklist に該当する。未処理には出さない */
   blocked: boolean;
+  /** 入れたコレクションの ID（papers/library.json） */
+  collections: string[];
+  /** 付けたタグ */
+  tags: string[];
 };
 
 export type CollectorSettings = {
@@ -32,6 +37,8 @@ export type CollectorSettings = {
 export type PapersState = {
   papers: PaperView[];
   settings: CollectorSettings;
+  /** コレクション（作った順） */
+  collections: Collection[];
 };
 
 function loadConfig(): CollectorConfig {
@@ -48,11 +55,12 @@ function settingsOf(cfg: CollectorConfig): CollectorSettings {
 
 export function buildPapersState(): PapersState {
   const guardrails = loadGuardrails();
+  const lib = loadLibrary();
   const papers = loadPapersFile(PAPERS_JSON).papers.map((raw): PaperView => {
     const p = normalizePaper(raw);
-    return { ...p, venueVerdict: classifyVenue(p, guardrails), blocked: isBlocklisted(p, guardrails) };
+    return { ...p, venueVerdict: classifyVenue(p, guardrails), blocked: isBlocklisted(p, guardrails), ...shelfOf(lib, p.id) };
   });
-  return { papers, settings: settingsOf(loadConfig()) };
+  return { papers, settings: settingsOf(loadConfig()), collections: lib.collections };
 }
 
 /** 推薦の優先度下限を変えたとき何件残るか（設定パネルのプレビュー用） */

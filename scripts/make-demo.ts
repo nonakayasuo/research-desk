@@ -43,6 +43,7 @@ fs.writeFileSync(path.join(configDir, "candidates.json"), `${JSON.stringify(cand
 const { savePapersFile } = await import("../packages/papers/src/store/merge.ts");
 const { PAPERS_JSON, NETWORK_JSON } = await import("../packages/papers/src/paths.ts");
 const { buildGraph, networkTargets } = await import("../packages/papers/src/network/graph.ts");
+const { saveLibrary } = await import("../packages/papers/src/store/collections.ts");
 const { saveArticlesFile } = await import("../packages/news/src/store.ts");
 const { ARTICLES_JSON } = await import("../packages/news/src/paths.ts");
 const { addToInbox, saveInbox } = await import("../packages/candidates/src/inbox.ts");
@@ -116,6 +117,24 @@ const papers = PAPER_SEEDS.map((s, i) => {
   };
 });
 savePapersFile(PAPERS_JSON, papers.map(({ authorsList: _a, ...p }) => p) as never);
+
+// ---------- コレクションとタグ（papers/library.json） ----------
+// ID は決まった値にする（見本は作り直しても同じ中身にする）
+const COLLECTIONS = [
+  { id: "c-demo-thesis", name: "修士論文の先行研究" },
+  { id: "c-demo-methods", name: "方法の参考" },
+];
+const TAGS = ["要再読", "データあり", "理論", "授業で紹介"];
+const items: Record<string, { collections: string[]; tags: string[] }> = {};
+papers
+  .filter((p) => p.status === "queued" || p.status === "reviewed")
+  .forEach((p, i) => {
+    items[p.id] = {
+      collections: [COLLECTIONS[0].id, ...(i % 3 === 0 ? [COLLECTIONS[1].id] : [])].slice(i % 4 === 3 ? 1 : 0),
+      tags: [TAGS[i % TAGS.length], ...(i % 2 === 0 ? [TAGS[(i + 1) % TAGS.length]] : [])],
+    };
+  });
+saveLibrary({ schemaVersion: 1, collections: COLLECTIONS, items });
 
 // ---------- つながりの図 ----------
 const ROOTS = ["W9900001", "W9900002", "W9900003"];

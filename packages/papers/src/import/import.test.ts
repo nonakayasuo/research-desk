@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import { toBibtex, toRis } from "../export/citations.js";
-import { PAPERS_JSON, PAPERS_MANUAL_JSON } from "../paths.js";
+import { LIBRARY_JSON, PAPERS_JSON, PAPERS_MANUAL_JSON } from "../paths.js";
+import { createCollection, loadLibrary, shelfOf } from "../store/collections.js";
 import { loadPapersFile, savePapersFile } from "../store/merge.js";
 import { normalizePaper, type Paper } from "../types.js";
-import { addToLibrary, recordToPaper } from "./library.js";
+import { addToLibrary, importToLibrary, recordToPaper } from "./library.js";
 import { cleanArxivId, cleanDoi, displayName, latexToText, parseBibtex, parseIdentifiers, parseRis } from "./parse.js";
 
 describe("DOI・arXiv ID を読む", () => {
@@ -156,5 +157,34 @@ describe("文献庫に入れる", () => {
     expect(r.already).toHaveLength(1);
     expect(fs.readFileSync(PAPERS_JSON, "utf8")).toBe(before);
     expect(fs.existsSync(PAPERS_MANUAL_JSON)).toBe(false);
+  });
+});
+
+describe("取り込みのコレクションとタグ", () => {
+  beforeEach(() => {
+    fs.rmSync(PAPERS_MANUAL_JSON, { force: true });
+    fs.rmSync(LIBRARY_JSON, { force: true });
+    savePapersFile(PAPERS_JSON, [
+      normalizePaper({ id: "old", category: "main", year: 2020, title: "Old One", authors: null, url: "", doi: "10.1/old", abstract: null, source: "openalex", status: "queued", extra: [] }),
+    ]);
+  });
+
+  test("キーワードはタグに（分類の名前は外す）、選んだコレクションに入れる。手元にあった論文は手元の ID に付ける", async () => {
+    const c = createCollection("Thesis");
+    const ris = ["TY  - JOUR", "TI  - New One", "KW  - メイン", "KW  - networks", "ER  - ", "TY  - JOUR", "TI  - Old One", "DO  - 10.1/OLD", "KW  - classic", "ER  - "].join("\n");
+    const r = await importToLibrary({ files: [{ name: "x.ris", text: ris }], category: "main", mailto: "", collection: c.id, skipTags: ["メイン", "Main"] });
+    expect(r.ok).toBe(true);
+    const lib = loadLibrary();
+    expect(shelfOf(lib, "import-new-one")).toEqual({ collections: [c.id], tags: ["networks"] });
+    expect(shelfOf(lib, "old")).toEqual({ collections: [c.id], tags: ["classic"] });
+  });
+});
+
+describe("書き出しのタグ", () => {
+  test("RIS の KW・BibTeX の keywords に、分類の名前のあとに並ぶ。読み戻すとキーワードに戻る", () => {
+    const p = normalizePaper({ id: "t1", category: "main", year: 2021, title: "Tagged", authors: "A B", url: "", doi: null, abstract: null, source: "manual", status: "queued", extra: [] });
+    const tags = () => ["networks", "a, b"];
+    expect(parseRis(toRis([p], () => "メイン", tags))[0].keywords).toEqual(["メイン", "networks", "a, b"]);
+    expect(parseBibtex(toBibtex([p], () => "メイン", tags))[0].keywords).toEqual(["メイン", "networks", "a b"]);
   });
 });

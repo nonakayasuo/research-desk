@@ -39,7 +39,11 @@ const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 
 // ---------- RIS ----------
 
-export function toRis(papers: Paper[], categoryLabel: (id: string) => string = (id) => id): string {
+/** 論文に付けたタグ（papers/library.json）。書き出しのキーワードに分類の名前と並べて入れる（Zotero ではタグになる） */
+type TagsOf = (paperId: string) => string[];
+const noTags: TagsOf = () => [];
+
+export function toRis(papers: Paper[], categoryLabel: (id: string) => string = (id) => id, tagsOf: TagsOf = noTags): string {
   const out: string[] = [];
   for (const p of papers) {
     const kind = kindOf(p);
@@ -57,6 +61,7 @@ export function toRis(papers: Paper[], categoryLabel: (id: string) => string = (
     tag("UR", p.url);
     tag("AB", p.abstract);
     tag("KW", categoryLabel(p.category));
+    for (const t of tagsOf(p.id)) tag("KW", t);
     tag("N1", p.memo);
     tag("ID", p.id);
     out.push("ER  - ", "");
@@ -100,7 +105,7 @@ export function citeKey(p: Paper): string {
   return `${clean(surname) || "anon"}${p.year ?? ""}${clean(word)}` || "paper";
 }
 
-export function toBibtex(papers: Paper[], categoryLabel: (id: string) => string = (id) => id): string {
+export function toBibtex(papers: Paper[], categoryLabel: (id: string) => string = (id) => id, tagsOf: TagsOf = noTags): string {
   const used = new Map<string, number>();
   const entries: string[] = [];
   for (const p of papers) {
@@ -120,7 +125,8 @@ export function toBibtex(papers: Paper[], categoryLabel: (id: string) => string 
       ["eprint", kind === "preprint" ? arxivId(p) : null],
       ["archiveprefix", kind === "preprint" && arxivId(p) ? "arXiv" : null],
       ["abstract", p.abstract],
-      ["keywords", categoryLabel(p.category)],
+      // keywords はカンマで区切るので、名前の中のカンマは外す
+      ["keywords", [categoryLabel(p.category), ...tagsOf(p.id)].map((k) => k.replace(/,/g, " ")).join(", ")],
       ["note", p.memo],
     ];
     const body = fields

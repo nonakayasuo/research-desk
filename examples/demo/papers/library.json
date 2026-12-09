@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "collections": [
+    {
+      "id": "c-demo-thesis",
+      "name": "修士論文の先行研究"
+    },
+    {
+      "id": "c-demo-methods",
+      "name": "方法の参考"
+    }
+  ],
+  "items": {
+    "demo-paper-3": {
+      "collections": [
+        "c-demo-thesis",
+        "c-demo-methods"
+      ],
+      "tags": [
+        "要再読",
+        "データあり"
+      ]
+    },
+    "demo-paper-4": {
+      "collections": [
+        "c-demo-thesis"
+      ],
+      "tags": [
+        "データあり"
+      ]
+    },
+    "demo-paper-5": {
+      "collections": [
+        "c-demo-thesis"
+      ],
+      "tags": [
+        "理論",
+        "授業で紹介"
+      ]
+    },
+    "demo-paper-7": {
+      "collections": [
+        "c-demo-methods"
+      ],
+      "tags": [
+        "授業で紹介"
+      ]
+    },
+    "demo-paper-8": {
+      "collections": [
+        "c-demo-thesis"
+      ],
+      "tags": [
+        "要再読",
+        "データあり"
+      ]
+    },
+    "demo-paper-11": {
+      "collections": [
+        "c-demo-thesis"
+      ],
+      "tags": [
+        "データあり"
+      ]
+    },
+    "demo-paper-12": {
+      "collections": [
+        "c-demo-thesis",
+        "c-demo-methods"
+      ],
+      "tags": [
+        "理論",
+        "授業で紹介"
+      ]
+    },
+    "demo-paper-15": {
+      "collections": [],
+      "tags": [
+        "授業で紹介"
+      ]
+    },
+    "demo-paper-16": {
+      "collections": [
+        "c-demo-thesis"
+      ],
+      "tags": [
+        "要再読",
+        "データあり"
+      ]
+    },
+    "demo-paper-17": {
+      "collections": [
+        "c-demo-thesis",
+        "c-demo-methods"
+      ],
+      "tags": [
+        "データあり"
+      ]
+    },
+    "demo-paper-19": {
+      "collections": [
+        "c-demo-thesis"
+      ],
+      "tags": [
+        "理論",
+        "授業で紹介"
+      ]
+    },
+    "demo-paper-20": {
+      "collections": [],
+      "tags": [
+        "授業で紹介"
+      ]
+    },
+    "demo-paper-23": {
+      "collections": [
+        "c-demo-thesis",
+        "c-demo-methods"
+      ],
+      "tags": [
+        "要再読",
+        "データあり"
+      ]
+    },
+    "demo-paper-24": {
+      "collections": [
+        "c-demo-thesis"
+      ],
+      "tags": [
+        "データあり"
+      ]
+    }
+  }
+}

@@ -11,6 +11,7 @@ import { BIBLIOGRAPHY_MD, PAPERS_JSON, PAPERS_MANUAL_JSON } from "../paths.js";
 import { fetchArxivByIds } from "../sources/arxiv.js";
 import { fetchOpenAlexByDoi } from "../sources/openalex.js";
 import { loadPapersFile, paperKey, savePapersFile } from "../store/merge.js";
+import { addToShelves } from "../store/collections.js";
 import { normalizePaper, type Paper } from "../types.js";
 import { parseBibtex, parseIdentifiers, parseRis, type Identifier, type ImportRecord } from "./parse.js";
 
@@ -21,6 +22,8 @@ export type ImportResult = {
   moved: Paper[];
   /** もう文献庫（採用・読了）にあった */
   already: Paper[];
+  /** 渡した順に、文献庫での ID（手元にあった論文は手元の ID） */
+  ids: string[];
 };
 
 const AUTHOR_LIMIT = 3;
@@ -110,7 +113,7 @@ export function addToLibrary(incoming: Paper[], now = new Date().toISOString()):
   papers.forEach(index);
   const find = (p: Paper) => byKey.get(paperKey(p)) ?? byKey.get(`title:${normalizeTitle(p.title)}`) ?? byKey.get(`id:${p.id}`);
 
-  const result: ImportResult = { added: [], moved: [], already: [] };
+  const result: ImportResult = { added: [], moved: [], already: [], ids: [] };
   for (const raw of incoming) {
     const i = find(raw);
     if (i === undefined) {
@@ -118,9 +121,11 @@ export function addToLibrary(incoming: Paper[], now = new Date().toISOString()):
       papers.push(p);
       index(p, papers.length - 1);
       result.added.push(p);
+      result.ids.push(p.id);
       continue;
     }
     const cur = papers[i];
+    result.ids.push(cur.id);
     if (cur.status === "new" || cur.status === "rejected") {
       papers[i] = { ...cur, status: "queued", readAt: null };
       result.moved.push(papers[i]);
@@ -168,6 +173,10 @@ export type ImportInput = {
   category: string;
   /** OpenAlex の連絡先（papers.yaml の contact_email） */
   mailto: string;
+  /** 入れるコレクション（papers/library.json の ID。無ければ入れない） */
+  collection?: string | null;
+  /** タグにしないキーワード（分類の名前。このアプリの書き出しでは分類の名前がキーワードに入る） */
+  skipTags?: string[];
 };
 
 /** 貼り付けた ID とファイルをまとめて文献庫に入れる（画面とコマンドで同じ） */
@@ -175,6 +184,8 @@ export async function importToLibrary(input: ImportInput): Promise<{ ok: boolean
   const now = new Date().toISOString();
   const papers: Paper[] = [];
   const problems: string[] = [];
+  const keywords = new Map<string, string[]>();
+  const skip = new Set((input.skipTags ?? []).map((k) => k.trim().toLowerCase()));
   for (const f of input.files ?? []) {
     const kind = fileKind(f.name, f.text);
     if (!kind) {
@@ -183,12 +194,20 @@ export async function importToLibrary(input: ImportInput): Promise<{ ok: boolean
     }
     const records = kind === "ris" ? parseRis(f.text) : parseBibtex(f.text);
     if (!records.length) problems.push(`${f.name} に論文が見つかりませんでした`);
-    papers.push(...records.map((r) => recordToPaper(r, input.category, now)));
+    for (const r of records) {
+      const p = recordToPaper(r, input.category, now);
+      papers.push(p);
+      // RIS の KW・BibTeX の keywords はタグにする（Zotero のタグはここに書き出される）
+      const kw = r.keywords.filter((k) => !skip.has(k.trim().toLowerCase()));
+      if (kw.length) keywords.set(p.id, kw);
+    }
   }
   const { ids, unknown } = parseIdentifiers(input.ids ?? "");
   const looked = ids.length ? await lookupIdentifiers(ids, input.category, input.mailto) : { papers: [], notFound: [], failed: [] };
   papers.push(...looked.papers);
   const result = addToLibrary(papers, now);
+  // 手元にあった論文は手元の ID で、コレクションに入れ、タグを付ける
+  addToShelves(papers.map((p, i) => ({ paperId: result.ids[i], collections: input.collection ? [input.collection] : [], tags: keywords.get(p.id) ?? [] })));
   const message = [describeImport(result, { notFound: looked.notFound.length, failed: looked.failed.length, unknown: unknown.length }), ...problems].join("。");
   const ok = result.added.length + result.moved.length + result.already.length > 0;
   return { ok, message, result };

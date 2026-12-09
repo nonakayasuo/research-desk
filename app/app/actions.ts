@@ -8,6 +8,9 @@ import {
   type CollectorSettings,
 } from "@research-desk/papers/store/inbox";
 import type { PaperStatus } from "@research-desk/papers/types";
+import { loadConfig } from "@research-desk/papers/config";
+import { importToLibrary } from "@research-desk/papers/import/library";
+import { isDemo } from "@research-desk/shared";
 
 const STATUSES: PaperStatus[] = ["new", "queued", "reviewed", "rejected"];
 
@@ -38,4 +41,18 @@ export async function previewPriorityAction(minPriority: number) {
 
 export async function saveSettingsAction(patch: Partial<CollectorSettings>) {
   return saveCollectorSettings(patch);
+}
+
+/** 文献庫に取り込む（DOI・arXiv ID を貼る、RIS・BibTeX のファイルを読む）。docs/library-design.md §3 */
+export async function importPapersAction(input: { ids: string; files: { name: string; text: string }[]; category: string }): Promise<{ ok: boolean; message: string; added: number; moved: number }> {
+  // 見本の写しに本物の論文を混ぜない・外に問い合わせない
+  if (isDemo()) return { ok: false, message: "見本のデータを見ているあいだは取り込みません。見本を閉じてから取り込んでください", added: 0, moved: 0 };
+  try {
+    const config = loadConfig();
+    const category = config.categories && input.category in config.categories ? input.category : (Object.keys(config.categories ?? {})[0] ?? "main");
+    const r = await importToLibrary({ ids: input.ids, files: input.files, category, mailto: config.contact_email ?? "" });
+    return { ok: r.ok, message: r.message, added: r.result.added.length, moved: r.result.moved.length };
+  } catch (e) {
+    return { ok: false, message: `取り込めませんでした（${(e as Error).message}）`, added: 0, moved: 0 };
+  }
 }

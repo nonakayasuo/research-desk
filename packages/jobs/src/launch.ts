@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { dataDir, envKeysFromFiles, REPO_ROOT } from "@research-desk/shared";
+import { dataDir, envKeysFromFiles, isDemo, REPO_ROOT } from "@research-desk/shared";
 import { JOBS, jobDef, type JobDef, type JobId } from "./registry.js";
 import { dueSlot, loadSchedule, scheduleFor, type JobSchedule } from "./schedule.js";
 import { emptyJob, isRunning, loadState, settleInterrupted, updateState, type JobState, type RunRecord } from "./state.js";
@@ -37,6 +37,8 @@ function spawnRunJob(id: JobId, trigger: "manual" | "schedule"): void {
   // .env から読んだ鍵は渡さず、仕事の側で .env を読み直させる（画面の設定で鍵を直したあとも、古い値を引き継がない）
   const env: NodeJS.ProcessEnv = { ...process.env };
   for (const k of envKeysFromFiles()) delete env[k];
+  // 見本に切り替わるのは画面のサーバーだけ。仕事は自分のデータを読む
+  delete env.RESEARCH_DESK_DEMO_AWARE;
   const child = spawn(bun, [RUN_JOB, id, "--trigger", trigger], {
     cwd: REPO_ROOT,
     // 画面と同じデータを使う
@@ -54,6 +56,8 @@ export type StartResult = { ok: boolean; message: string };
 export function startJob(id: string): StartResult {
   const def = jobDef(id);
   if (!def) return { ok: false, message: "その仕事はありません" };
+  // 見本のあいだは外に問い合わせない（見本の写しに本物の収集を混ぜない）
+  if (isDemo()) return { ok: false, message: "見本のデータを見ているあいだは、仕事を動かしません。見本を閉じてから動かしてください" };
   const running = updateState((f) => {
     settleInterrupted(f);
     return isRunning(f.jobs[def.id]);
@@ -69,6 +73,8 @@ export function startJob(id: string): StartResult {
 
 /** 予定の時刻が来た仕事を起動する。起動したものを返す */
 export function tick(now = new Date(), spawnFn: (id: JobId) => void = (id) => spawnRunJob(id, "schedule")): JobId[] {
+  // 見本のあいだは、予定の仕事も止めておく（見本を閉じたあとの tick で取り戻す）
+  if (isDemo()) return [];
   const sched = loadSchedule();
   const started: JobId[] = [];
   for (const def of JOBS) {

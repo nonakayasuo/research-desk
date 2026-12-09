@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 1,
+  "datasetId": "kw-気候変動-3544e166-20261201",
+  "kind": "keyword",
+  "label": "気候変動",
+  "dataRevision": 1,
+  "generatedAt": "2026-12-01T00:00:00.000Z",
+  "platforms": {
+    "bluesky": {
+      "posts": 37,
+      "engagements": 53,
+      "metrics": {
+        "trends.searchPosts": 12,
+        "network.nodes": 36,
+        "network.edges": 78,
+        "network.modularity": 0.415,
+        "network.density": 0.0619,
+        "network.communityCount": 3,
+        "network.averageClustering": 0.272,
+        "network.largestComponentShare": 1,
+        "network.reciprocity": 0.103,
+        "network.repost.nodes": 32,
+        "network.repost.edges": 53,
+        "network.repost.modularity": 0.483,
+        "network.quote.nodes": 10,
+        "network.quote.edges": 5,
+        "network.quote.modularity": 0.8,
+        "network.reply.nodes": 23,
+        "network.reply.edges": 20,
+        "network.reply.modularity": 0.634,
+        "diffusion.cascadeCount": 12,
+        "diffusion.largestCascade.size": 5,
+        "diffusion.largestCascade.depth": 1,
+        "diffusion.largestCascade.structuralVirality": 1.6,
+        "diffusion.halfLifeHours": 102,
+        "diffusion.uniqueAccounts": 36
+      },
+      "daily": [
+        {
+          "date": "2026-11-24",
+          "count": 0,
+          "partial": true
+        },
+        {
+          "date": "2026-11-25",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-11-26",
+          "count": 0,
+          "partial": false
+        },
+        {
+          "date": "2026-11-27",
+          "count": 3,
+          "partial": false
+        },
+        {
+          "date": "2026-11-28",
+          "count": 3,
+          "partial": false
+        },
+        {
+          "date": "2026-11-29",
+          "count": 2,
+          "partial": false
+        },
+        {
+          "date": "2026-11-30",
+          "count": 3,
+          "partial": false
+        },
+        {
+          "date": "2026-12-01",
+          "count": 1,
+          "partial": true
+        }
+      ],
+      "topTerms": [
+        {
+          "term": "投稿",
+          "count": 12
+        },
+        {
+          "term": "架空",
+          "count": 12
+        },
+        {
+          "term": "見本",
+          "count": 12
+        }
+      ],
+      "topHashtags": [],
+      "topDomains": [],
+      "observation": {
+        "windows": [
+          {
+            "since": "2026-11-24T00:00:00.000Z",
+            "until": "2026-12-01T00:00:00.000Z"
+          }
+        ],
+        "coverageGaps": [],
+        "truncatedRuns": 0,
+        "truncationReasons": [],
+        "expansionsTruncated": 0,
+        "failedExpansions": 0,
+        "legacy": false
+      }
+    }
+  },
+  "excluded": {
+    "quarantinedPosts": 0,
+    "quarantinedEngagements": 0,
+    "platformsOnHold": []
+  },
+  "metricNotes": {
+    "trends.searchPosts": {
+      "label": "検索で当たった投稿",
+      "caveat": "検索の上限に当たっていれば、実際はもっと多い"
+    },
+    "network.nodes": {
+      "label": "アカウント数（反応すべて）",
+      "caveat": "展開した起点と上限の範囲だけ。実際の参加者はもっと多い"
+    },
+    "network.edges": {
+      "label": "辺の数（反応すべて）",
+      "caveat": "同じ組の反応は 1 本にまとめ、回数は重みに持つ"
+    },
+    "network.modularity": {
+      "label": "モジュラリティ（反応すべて）",
+      "caveat": "エコーチェンバーの判定値ではない。小さいグラフや、展開の上限で切れたグラフでは高く出やすい"
+    },
+    "network.density": {
+      "label": "密度",
+      "caveat": "アカウントが多いほど小さくなるので、規模の違うデータセットでは比べにくい"
+    },
+    "network.communityCount": {
+      "label": "コミュニティの数",
+      "caveat": "小さな孤立した組も 1 つと数える"
+    },
+    "network.averageClustering": {
+      "label": "平均クラスタ係数",
+      "caveat": "辺の少ないグラフでは不安定"
+    },
+    "network.largestComponentShare": {
+      "label": "最大連結成分の割合",
+      "caveat": "展開した起点の選び方に左右される"
+    },
+    "network.reciprocity": {
+      "label": "相互性",
+      "caveat": "観測期間が短いと低く出る"
+    },
+    "network.repost.nodes": {
+      "label": "アカウント数（リポスト）",
+      "caveat": "展開した起点と上限の範囲だけ。実際の参加者はもっと多い"
+    },
+    "network.repost.edges": {
+      "label": "辺の数（リポスト）",
+      "caveat": "同じ組の反応は 1 本にまとめ、回数は重みに持つ"
+    },
+    "network.repost.modularity": {
+      "label": "モジュラリティ（リポスト）",
+      "caveat": "エコーチェンバーの判定値ではない。小さいグラフや、展開の上限で切れたグラフでは高く出やすい"
+    },
+    "network.quote.nodes": {
+      "label": "アカウント数（引用）",
+      "caveat": "展開した起点と上限の範囲だけ。実際の参加者はもっと多い"
+    },
+    "network.quote.edges": {
+      "label": "辺の数（引用）",
+      "caveat": "同じ組の反応は 1 本にまとめ、回数は重みに持つ"
+    },
+    "network.quote.modularity": {
+      "label": "モジュラリティ（引用）",
+      "caveat": "エコーチェンバーの判定値ではない。小さいグラフや、展開の上限で切れたグラフでは高く出やすい"
+    },
+    "network.reply.nodes": {
+      "label": "アカウント数（返信）",
+      "caveat": "展開した起点と上限の範囲だけ。実際の参加者はもっと多い"
+    },
+    "network.reply.edges": {
+      "label": "辺の数（返信）",
+      "caveat": "同じ組の反応は 1 本にまとめ、回数は重みに持つ"
+    },
+    "network.reply.modularity": {
+      "label": "モジュラリティ（返信）",
+      "caveat": "エコーチェンバーの判定値ではない。小さいグラフや、展開の上限で切れたグラフでは高く出やすい"
+    },
+    "diffusion.cascadeCount": {
+      "label": "木の数",
+      "caveat": "リポストは投稿を作らないので含めない"
+    },
+    "diffusion.largestCascade.size": {
+      "label": "最大の木の大きさ",
+      "caveat": "観測した範囲の木。手元に無い親でつながりが切れていることがある"
+    },
+    "diffusion.largestCascade.depth": {
+      "label": "最大の木の深さ",
+      "caveat": "観測した範囲の木"
+    },
+    "diffusion.largestCascade.structuralVirality": {
+      "label": "構造的バイラリティ",
+      "caveat": "観測した返信・引用の木の値で、実際の再共有（リポスト）の経路とは違う。論文の値を再現したものではない"
+    },
+    "diffusion.halfLifeHours": {
+      "label": "半減の時間",
+      "caveat": "収集した期間の端で切れていると短く出る"
+    },
+    "diffusion.uniqueAccounts": {
+      "label": "関わったアカウント",
+      "caveat": "展開の上限の外にいる人は数えていない"
+    }
+  }
+}

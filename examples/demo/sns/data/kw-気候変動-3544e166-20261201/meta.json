@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 2,
+  "id": "kw-気候変動-3544e166-20261201",
+  "kind": "keyword",
+  "label": "気候変動",
+  "articleId": null,
+  "articleUrl": null,
+  "sourceDomain": null,
+  "lang": "ja",
+  "dataRevision": 1,
+  "createdAt": "2026-12-01T00:00:00.000Z",
+  "updatedAt": "2026-12-01T00:00:00.000Z",
+  "migratedAt": null,
+  "runs": [
+    {
+      "runId": "demo-run-1",
+      "startedAt": "2026-12-01T00:00:00.000Z",
+      "finishedAt": "2026-12-01T00:00:00.000Z",
+      "platforms": {
+        "bluesky": {
+          "status": "success",
+          "coverageGap": [],
+          "truncated": null,
+          "failedExpansions": [],
+          "expansionsTruncated": 0,
+          "runCounts": {
+            "found": 12,
+            "expanded": 25,
+            "engagements": 53
+          },
+          "query": "見本（架空の投稿）",
+          "matchStrategy": "keyword",
+          "requested": {
+            "since": "2026-11-24T00:00:00.000Z",
+            "until": "2026-12-01T00:00:00.000Z"
+          },
+          "effective": {
+            "since": "2026-11-24T00:00:00.000Z",
+            "until": "2026-12-01T00:00:00.000Z"
+          }
+        }
+      }
+    }
+  ],
+  "counts": {
+    "bluesky": {
+      "posts": 37,
+      "engagements": 53
+    }
+  }
+}

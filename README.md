@@ -17,6 +17,8 @@ A small research inbox: collect papers (OpenAlex / arXiv) and news (Google News 
 
 ## はじめかた
 
+画面だけで使う人は [使い方の手引き（docs/guide.md）](./docs/guide.md) を見てください。初めて開くと「はじめかた」の画面が出て、架空の見本のデータで全部の画面を試せます。
+
 必要なもの: [Bun](https://bun.sh) 1.3 以上（画面の Next.js も Bun で動かす）。Discord に送るなら、自分だけが読むサーバーとチャンネル。
 
 1. **入れる**
@@ -96,6 +98,7 @@ $RESEARCH_DESK_DATA/
 | コマンド | 中身 |
 | --- | --- |
 | `bun run init` | 設定の雛形を `config/` に写す |
+| `bun run demo:make` | 見本のデータ（`examples/demo/`、すべて架空）を作り直す。データの形を変えたら走らせる（テストが古い見本を見つける） |
 | `bun run dev` / `bun run open` | 画面を起動する（`open` は起動してブラウザで開く） |
 | `bun run papers:collect` | 論文を集め、検証し、`bibliography.md` を書き出す |
 | `bun run papers:enrich` | 被引用数・掲載誌などを取り直す |

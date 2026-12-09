@@ -1,0 +1,11 @@
+{
+  "_comment": "毎週、論文とニュースの候補を届ける。delivery が app なら画面の受信箱（論文・ニュースの「未処理」）に入れ、adopt_window_days 日のうちに画面で採用・却下する（選ばなかった候補は外す）。discord なら Discord に送り、adopt_emoji を付けた候補を次の実行で「採用」に入れる（adopt_user_ids に Discord のユーザー ID を書くと、その人の 👍 だけを数える。共有チャンネルで使うなら必ず書く）。max_* は 1 回に届ける上限（優先度の高い順）。",
+  "delivery": "app",
+  "summary_model": "anthropic/claude-haiku-4.5",
+  "max_papers": 10,
+  "max_news": 10,
+  "adopt_emoji": "👍",
+  "adopt_window_days": 28,
+  "adopt_user_ids": [],
+  "min_days_between_runs": 6
+}

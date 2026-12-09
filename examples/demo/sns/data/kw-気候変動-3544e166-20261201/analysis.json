@@ -1,0 +1,3422 @@
+{
+  "schemaVersion": 1,
+  "datasetId": "kw-気候変動-3544e166-20261201",
+  "kind": "keyword",
+  "label": "気候変動",
+  "dataRevision": 1,
+  "analyzedAt": "2026-12-01T00:00:00.000Z",
+  "excluded": {
+    "quarantinedPosts": 0,
+    "quarantinedEngagements": 0,
+    "platformsOnHold": []
+  },
+  "platforms": {
+    "bluesky": {
+      "posts": 37,
+      "engagements": 53,
+      "observation": {
+        "runs": 1,
+        "lastRunAt": "2026-12-01T00:00:00.000Z",
+        "windows": [
+          {
+            "since": "2026-11-24T00:00:00.000Z",
+            "until": "2026-12-01T00:00:00.000Z"
+          }
+        ],
+        "coverageGaps": [],
+        "truncatedRuns": 0,
+        "truncationReasons": [],
+        "expansionsTruncated": 0,
+        "failedExpansions": 0,
+        "failedRuns": 0,
+        "legacy": false
+      },
+      "trends": {
+        "searchPosts": 12,
+        "daily": [
+          {
+            "date": "2026-11-24",
+            "count": 0,
+            "partial": true
+          },
+          {
+            "date": "2026-11-25",
+            "count": 0,
+            "partial": false
+          },
+          {
+            "date": "2026-11-26",
+            "count": 0,
+            "partial": false
+          },
+          {
+            "date": "2026-11-27",
+            "count": 3,
+            "partial": false
+          },
+          {
+            "date": "2026-11-28",
+            "count": 3,
+            "partial": false
+          },
+          {
+            "date": "2026-11-29",
+            "count": 2,
+            "partial": false
+          },
+          {
+            "date": "2026-11-30",
+            "count": 3,
+            "partial": false
+          },
+          {
+            "date": "2026-12-01",
+            "count": 1,
+            "partial": true
+          }
+        ],
+        "outsideWindows": 0,
+        "topTerms": [
+          {
+            "term": "投稿",
+            "count": 12
+          },
+          {
+            "term": "架空",
+            "count": 12
+          },
+          {
+            "term": "見本",
+            "count": 12
+          },
+          {
+            "term": "ニュース",
+            "count": 4
+          },
+          {
+            "term": "暑い",
+            "count": 4
+          },
+          {
+            "term": "炭素",
+            "count": 3
+          },
+          {
+            "term": "デマ",
+            "count": 2
+          },
+          {
+            "term": "どういう",
+            "count": 2
+          },
+          {
+            "term": "出典",
+            "count": 2
+          },
+          {
+            "term": "結局",
+            "count": 2
+          },
+          {
+            "term": "他人事",
+            "count": 1
+          },
+          {
+            "term": "伝え",
+            "count": 1
+          },
+          {
+            "term": "取り組み",
+            "count": 1
+          },
+          {
+            "term": "地元",
+            "count": 1
+          },
+          {
+            "term": "猛暑",
+            "count": 1
+          },
+          {
+            "term": "記事",
+            "count": 1
+          },
+          {
+            "term": "調べ",
+            "count": 1
+          },
+          {
+            "term": "関係",
+            "count": 1
+          }
+        ],
+        "topHashtags": [],
+        "topDomains": [],
+        "topPosts": [
+          {
+            "id": "at://did:plc:demo004/app.bsky.feed.post/demo2",
+            "url": "https://example.org/sns/demo-user-4.example/2",
+            "authorHandle": "demo-user-4.example",
+            "text": "脱炭素の取り組み、地元でも始まった（見本の架空の投稿 2）",
+            "createdAt": "2026-11-30T09:00:00.000Z",
+            "score": 11.2,
+            "metrics": {
+              "reposts": 5,
+              "likes": 11,
+              "replies": 3,
+              "quotes": 1,
+              "views": null
+            }
+          },
+          {
+            "id": "at://did:plc:demo001/app.bsky.feed.post/demo1",
+            "url": "https://example.org/sns/demo-user-1.example/1",
+            "authorHandle": "demo-user-1.example",
+            "text": "この記事、気候変動の伝え方がわかりやすい（見本の架空の投稿 1）",
+            "createdAt": "2026-11-30T18:00:00.000Z",
+            "score": 10.8,
+            "metrics": {
+              "reposts": 5,
+              "likes": 19,
+              "replies": 1,
+              "quotes": 1,
+              "views": null
+            }
+          },
+          {
+            "id": "at://did:plc:demo034/app.bsky.feed.post/demo12",
+            "url": "https://example.org/sns/demo-user-34.example/12",
+            "authorHandle": "demo-user-34.example",
+            "text": "脱炭素って結局どういうこと？（見本の架空の投稿 12）",
+            "createdAt": "2026-11-26T15:00:00.000Z",
+            "score": 10.4,
+            "metrics": {
+              "reposts": 5,
+              "likes": 22,
+              "replies": 1,
+              "quotes": 0,
+              "views": null
+            }
+          },
+          {
+            "id": "at://did:plc:demo031/app.bsky.feed.post/demo11",
+            "url": "https://example.org/sns/demo-user-31.example/11",
+            "authorHandle": "demo-user-31.example",
+            "text": "気候変動はデマだという投稿を見たけど、出典がない（見本の架空の投稿 11）",
+            "createdAt": "2026-11-27T00:00:00.000Z",
+            "score": 9.6,
+            "metrics": {
+              "reposts": 6,
+              "likes": 3,
+              "replies": 3,
+              "quotes": 0,
+              "views": null
+            }
+          },
+          {
+            "id": "at://did:plc:demo016/app.bsky.feed.post/demo6",
+            "url": "https://example.org/sns/demo-user-16.example/6",
+            "authorHandle": "demo-user-16.example",
+            "text": "気候変動のニュース、今日も暑い（見本の架空の投稿 6）",
+            "createdAt": "2026-11-28T21:00:00.000Z",
+            "score": 9.4,
+            "metrics": {
+              "reposts": 5,
+              "likes": 12,
+              "replies": 2,
+              "quotes": 0,
+              "views": null
+            }
+          },
+          {
+            "id": "at://did:plc:demo025/app.bsky.feed.post/demo9",
+            "url": "https://example.org/sns/demo-user-25.example/9",
+            "authorHandle": "demo-user-25.example",
+            "text": "気候変動の話になると、つい他人事に感じてしまう（見本の架空の投稿 9）",
+            "createdAt": "2026-11-27T18:00:00.000Z",
+            "score": 9,
+            "metrics": {
+              "reposts": 7,
+              "likes": 0,
+              "replies": 2,
+              "quotes": 0,
+              "views": null
+            }
+          },
+          {
+            "id": "at://did:plc:demo019/app.bsky.feed.post/demo7",
+            "url": "https://example.org/sns/demo-user-19.example/7",
+            "authorHandle": "demo-user-19.example",
+            "text": "気候変動はデマだという投稿を見たけど、出典がない（見本の架空の投稿 7）",
+            "createdAt": "2026-11-28T12:00:00.000Z",
+            "score": 7.4,
+            "metrics": {
+              "reposts": 5,
+              "likes": 2,
+              "replies": 1,
+              "quotes": 1,
+              "views": null
+            }
+          },
+          {
+            "id": "at://did:plc:demo022/app.bsky.feed.post/demo8",
+            "url": "https://example.org/sns/demo-user-22.example/8",
+            "authorHandle": "demo-user-22.example",
+            "text": "気候変動のニュース、今日も暑い（見本の架空の投稿 8）",
+            "createdAt": "2026-11-28T03:00:00.000Z",
+            "score": 7.4,
+            "metrics": {
+              "reposts": 2,
+              "likes": 7,
+              "replies": 3,
+              "quotes": 1,
+              "views": null
+            }
+          },
+          {
+            "id": "at://did:plc:demo013/app.bsky.feed.post/demo5",
+            "url": "https://example.org/sns/demo-user-13.example/5",
+            "authorHandle": "demo-user-13.example",
+            "text": "気候変動のニュース、今日も暑い（見本の架空の投稿 5）",
+            "createdAt": "2026-11-29T06:00:00.000Z",
+            "score": 6.8,
+            "metrics": {
+              "reposts": 5,
+              "likes": 4,
+              "replies": 1,
+              "quotes": 0,
+              "views": null
+            }
+          },
+          {
+            "id": "at://did:plc:demo007/app.bsky.feed.post/demo3",
+            "url": "https://example.org/sns/demo-user-7.example/3",
+            "authorHandle": "demo-user-7.example",
+            "text": "猛暑と気候変動の関係を調べてみた（見本の架空の投稿 3）",
+            "createdAt": "2026-11-30T00:00:00.000Z",
+            "score": 6.6,
+            "metrics": {
+              "reposts": 3,
+              "likes": 13,
+              "replies": 1,
+              "quotes": 0,
+              "views": null
+            }
+          }
+        ]
+      },
+      "diffusion": {
+        "firstAt": "2026-11-26T15:00:00.000Z",
+        "lastAt": "2026-11-30T22:00:00.000Z",
+        "peakHour": "2026-12-01 06:00",
+        "halfLifeHours": 102,
+        "hourly": [
+          {
+            "hour": "2026-11-27 00:00",
+            "count": 1,
+            "cumulative": 1
+          },
+          {
+            "hour": "2026-11-27 09:00",
+            "count": 1,
+            "cumulative": 2
+          },
+          {
+            "hour": "2026-11-27 18:00",
+            "count": 1,
+            "cumulative": 3
+          },
+          {
+            "hour": "2026-11-28 03:00",
+            "count": 1,
+            "cumulative": 4
+          },
+          {
+            "hour": "2026-11-28 12:00",
+            "count": 1,
+            "cumulative": 5
+          },
+          {
+            "hour": "2026-11-28 21:00",
+            "count": 1,
+            "cumulative": 6
+          },
+          {
+            "hour": "2026-11-29 06:00",
+            "count": 1,
+            "cumulative": 7
+          },
+          {
+            "hour": "2026-11-29 15:00",
+            "count": 1,
+            "cumulative": 8
+          },
+          {
+            "hour": "2026-11-30 00:00",
+            "count": 1,
+            "cumulative": 9
+          },
+          {
+            "hour": "2026-11-30 09:00",
+            "count": 1,
+            "cumulative": 10
+          },
+          {
+            "hour": "2026-11-30 18:00",
+            "count": 1,
+            "cumulative": 11
+          },
+          {
+            "hour": "2026-12-01 03:00",
+            "count": 1,
+            "cumulative": 12
+          },
+          {
+            "hour": "2026-12-01 06:00",
+            "count": 20,
+            "cumulative": 32
+          },
+          {
+            "hour": "2026-12-01 07:00",
+            "count": 5,
+            "cumulative": 37
+          }
+        ],
+        "uniqueAccounts": 36,
+        "reach": {
+          "reposts": 53,
+          "observedReposts": 53,
+          "quotes": 5,
+          "replies": 20,
+          "likes": 434,
+          "views": null
+        },
+        "cascades": {
+          "count": 12,
+          "largest": {
+            "size": 5,
+            "depth": 1,
+            "structuralVirality": 1.6
+          }
+        }
+      },
+      "network": {
+        "all": {
+          "nodes": 36,
+          "edges": 78,
+          "density": 0.0619,
+          "modularity": 0.415,
+          "communityCount": 3,
+          "averageClustering": 0.272,
+          "largestComponentShare": 1,
+          "reciprocity": 0.103,
+          "edgeCount": {
+            "repost": 53,
+            "quote": 5,
+            "reply": 20
+          },
+          "topByPagerank": [
+            {
+              "id": "did:plc:demo025",
+              "handle": "demo-user-25.example",
+              "community": 2,
+              "inDegree": 9,
+              "outDegree": 3,
+              "pagerank": 0.15086,
+              "betweenness": 0.31519
+            },
+            {
+              "id": "did:plc:demo013",
+              "handle": "demo-user-13.example",
+              "community": 1,
+              "inDegree": 6,
+              "outDegree": 2,
+              "pagerank": 0.1185,
+              "betweenness": 0.07825
+            },
+            {
+              "id": "did:plc:demo031",
+              "handle": "demo-user-31.example",
+              "community": 2,
+              "inDegree": 9,
+              "outDegree": 3,
+              "pagerank": 0.11088,
+              "betweenness": 0.12796
+            },
+            {
+              "id": "did:plc:demo004",
+              "handle": "demo-user-4.example",
+              "community": 1,
+              "inDegree": 9,
+              "outDegree": 1,
+              "pagerank": 0.10701,
+              "betweenness": 0.27479
+            },
+            {
+              "id": "did:plc:demo001",
+              "handle": "demo-user-1.example",
+              "community": 0,
+              "inDegree": 7,
+              "outDegree": 1,
+              "pagerank": 0.08699,
+              "betweenness": 0.16447
+            },
+            {
+              "id": "did:plc:demo007",
+              "handle": "demo-user-7.example",
+              "community": 1,
+              "inDegree": 4,
+              "outDegree": 2,
+              "pagerank": 0.07708,
+              "betweenness": 0.02862
+            },
+            {
+              "id": "did:plc:demo022",
+              "handle": "demo-user-22.example",
+              "community": 2,
+              "inDegree": 6,
+              "outDegree": 3,
+              "pagerank": 0.07288,
+              "betweenness": 0.14466
+            },
+            {
+              "id": "did:plc:demo016",
+              "handle": "demo-user-16.example",
+              "community": 0,
+              "inDegree": 7,
+              "outDegree": 3,
+              "pagerank": 0.0649,
+              "betweenness": 0.14159
+            },
+            {
+              "id": "did:plc:demo019",
+              "handle": "demo-user-19.example",
+              "community": 2,
+              "inDegree": 7,
+              "outDegree": 2,
+              "pagerank": 0.04073,
+              "betweenness": 0.12811
+            },
+            {
+              "id": "did:plc:demo010",
+              "handle": "demo-user-10.example",
+              "community": 0,
+              "inDegree": 6,
+              "outDegree": 0,
+              "pagerank": 0.03018,
+              "betweenness": 0.05504
+            },
+            {
+              "id": "did:plc:demo034",
+              "handle": "demo-user-34.example",
+              "community": 2,
+              "inDegree": 6,
+              "outDegree": 1,
+              "pagerank": 0.01558,
+              "betweenness": 0.07248
+            },
+            {
+              "id": "did:plc:demo028",
+              "handle": "demo-user-28.example",
+              "community": 2,
+              "inDegree": 2,
+              "outDegree": 2,
+              "pagerank": 0.0073,
+              "betweenness": 0.01078
+            },
+            {
+              "id": "did:plc:demo002",
+              "handle": "demo-user-2.example",
+              "community": 1,
+              "inDegree": 0,
+              "outDegree": 2,
+              "pagerank": 0.00488,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo003",
+              "handle": "demo-user-3.example",
+              "community": 1,
+              "inDegree": 0,
+              "outDegree": 3,
+              "pagerank": 0.00488,
+              "betweenness": 0.00285
+            },
+            {
+              "id": "did:plc:demo005",
+              "handle": "demo-user-5.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 2,
+              "pagerank": 0.00488,
+              "betweenness": 0.00139
+            }
+          ],
+          "topByBetweenness": [
+            {
+              "id": "did:plc:demo025",
+              "handle": "demo-user-25.example",
+              "community": 2,
+              "inDegree": 9,
+              "outDegree": 3,
+              "pagerank": 0.15086,
+              "betweenness": 0.31519
+            },
+            {
+              "id": "did:plc:demo004",
+              "handle": "demo-user-4.example",
+              "community": 1,
+              "inDegree": 9,
+              "outDegree": 1,
+              "pagerank": 0.10701,
+              "betweenness": 0.27479
+            },
+            {
+              "id": "did:plc:demo001",
+              "handle": "demo-user-1.example",
+              "community": 0,
+              "inDegree": 7,
+              "outDegree": 1,
+              "pagerank": 0.08699,
+              "betweenness": 0.16447
+            },
+            {
+              "id": "did:plc:demo022",
+              "handle": "demo-user-22.example",
+              "community": 2,
+              "inDegree": 6,
+              "outDegree": 3,
+              "pagerank": 0.07288,
+              "betweenness": 0.14466
+            },
+            {
+              "id": "did:plc:demo016",
+              "handle": "demo-user-16.example",
+              "community": 0,
+              "inDegree": 7,
+              "outDegree": 3,
+              "pagerank": 0.0649,
+              "betweenness": 0.14159
+            },
+            {
+              "id": "did:plc:demo019",
+              "handle": "demo-user-19.example",
+              "community": 2,
+              "inDegree": 7,
+              "outDegree": 2,
+              "pagerank": 0.04073,
+              "betweenness": 0.12811
+            },
+            {
+              "id": "did:plc:demo031",
+              "handle": "demo-user-31.example",
+              "community": 2,
+              "inDegree": 9,
+              "outDegree": 3,
+              "pagerank": 0.11088,
+              "betweenness": 0.12796
+            },
+            {
+              "id": "did:plc:demo013",
+              "handle": "demo-user-13.example",
+              "community": 1,
+              "inDegree": 6,
+              "outDegree": 2,
+              "pagerank": 0.1185,
+              "betweenness": 0.07825
+            },
+            {
+              "id": "did:plc:demo034",
+              "handle": "demo-user-34.example",
+              "community": 2,
+              "inDegree": 6,
+              "outDegree": 1,
+              "pagerank": 0.01558,
+              "betweenness": 0.07248
+            },
+            {
+              "id": "did:plc:demo010",
+              "handle": "demo-user-10.example",
+              "community": 0,
+              "inDegree": 6,
+              "outDegree": 0,
+              "pagerank": 0.03018,
+              "betweenness": 0.05504
+            },
+            {
+              "id": "did:plc:demo036",
+              "handle": "demo-user-36.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 4,
+              "pagerank": 0.00488,
+              "betweenness": 0.04759
+            },
+            {
+              "id": "did:plc:demo007",
+              "handle": "demo-user-7.example",
+              "community": 1,
+              "inDegree": 4,
+              "outDegree": 2,
+              "pagerank": 0.07708,
+              "betweenness": 0.02862
+            },
+            {
+              "id": "did:plc:demo021",
+              "handle": "demo-user-21.example",
+              "community": 2,
+              "inDegree": 0,
+              "outDegree": 3,
+              "pagerank": 0.00488,
+              "betweenness": 0.02765
+            },
+            {
+              "id": "did:plc:demo008",
+              "handle": "demo-user-8.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 4,
+              "pagerank": 0.00488,
+              "betweenness": 0.02425
+            },
+            {
+              "id": "did:plc:demo032",
+              "handle": "demo-user-32.example",
+              "community": 2,
+              "inDegree": 0,
+              "outDegree": 4,
+              "pagerank": 0.00488,
+              "betweenness": 0.01943
+            }
+          ],
+          "topByInDegree": [
+            {
+              "id": "did:plc:demo004",
+              "handle": "demo-user-4.example",
+              "community": 1,
+              "inDegree": 9,
+              "outDegree": 1,
+              "pagerank": 0.10701,
+              "betweenness": 0.27479
+            },
+            {
+              "id": "did:plc:demo025",
+              "handle": "demo-user-25.example",
+              "community": 2,
+              "inDegree": 9,
+              "outDegree": 3,
+              "pagerank": 0.15086,
+              "betweenness": 0.31519
+            },
+            {
+              "id": "did:plc:demo031",
+              "handle": "demo-user-31.example",
+              "community": 2,
+              "inDegree": 9,
+              "outDegree": 3,
+              "pagerank": 0.11088,
+              "betweenness": 0.12796
+            },
+            {
+              "id": "did:plc:demo001",
+              "handle": "demo-user-1.example",
+              "community": 0,
+              "inDegree": 7,
+              "outDegree": 1,
+              "pagerank": 0.08699,
+              "betweenness": 0.16447
+            },
+            {
+              "id": "did:plc:demo016",
+              "handle": "demo-user-16.example",
+              "community": 0,
+              "inDegree": 7,
+              "outDegree": 3,
+              "pagerank": 0.0649,
+              "betweenness": 0.14159
+            },
+            {
+              "id": "did:plc:demo019",
+              "handle": "demo-user-19.example",
+              "community": 2,
+              "inDegree": 7,
+              "outDegree": 2,
+              "pagerank": 0.04073,
+              "betweenness": 0.12811
+            },
+            {
+              "id": "did:plc:demo010",
+              "handle": "demo-user-10.example",
+              "community": 0,
+              "inDegree": 6,
+              "outDegree": 0,
+              "pagerank": 0.03018,
+              "betweenness": 0.05504
+            },
+            {
+              "id": "did:plc:demo013",
+              "handle": "demo-user-13.example",
+              "community": 1,
+              "inDegree": 6,
+              "outDegree": 2,
+              "pagerank": 0.1185,
+              "betweenness": 0.07825
+            },
+            {
+              "id": "did:plc:demo022",
+              "handle": "demo-user-22.example",
+              "community": 2,
+              "inDegree": 6,
+              "outDegree": 3,
+              "pagerank": 0.07288,
+              "betweenness": 0.14466
+            },
+            {
+              "id": "did:plc:demo034",
+              "handle": "demo-user-34.example",
+              "community": 2,
+              "inDegree": 6,
+              "outDegree": 1,
+              "pagerank": 0.01558,
+              "betweenness": 0.07248
+            },
+            {
+              "id": "did:plc:demo007",
+              "handle": "demo-user-7.example",
+              "community": 1,
+              "inDegree": 4,
+              "outDegree": 2,
+              "pagerank": 0.07708,
+              "betweenness": 0.02862
+            },
+            {
+              "id": "did:plc:demo028",
+              "handle": "demo-user-28.example",
+              "community": 2,
+              "inDegree": 2,
+              "outDegree": 2,
+              "pagerank": 0.0073,
+              "betweenness": 0.01078
+            },
+            {
+              "id": "did:plc:demo002",
+              "handle": "demo-user-2.example",
+              "community": 1,
+              "inDegree": 0,
+              "outDegree": 2,
+              "pagerank": 0.00488,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo003",
+              "handle": "demo-user-3.example",
+              "community": 1,
+              "inDegree": 0,
+              "outDegree": 3,
+              "pagerank": 0.00488,
+              "betweenness": 0.00285
+            },
+            {
+              "id": "did:plc:demo005",
+              "handle": "demo-user-5.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 2,
+              "pagerank": 0.00488,
+              "betweenness": 0.00139
+            }
+          ],
+          "communities": [
+            {
+              "id": 2,
+              "size": 16,
+              "share": 0.444,
+              "topAccounts": [
+                "demo-user-25.example",
+                "demo-user-31.example",
+                "demo-user-22.example",
+                "demo-user-19.example",
+                "demo-user-34.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 18
+                },
+                {
+                  "term": "架空",
+                  "count": 18
+                },
+                {
+                  "term": "見本",
+                  "count": 18
+                },
+                {
+                  "term": "炭素",
+                  "count": 8
+                },
+                {
+                  "term": "どういう",
+                  "count": 4
+                },
+                {
+                  "term": "他人事",
+                  "count": 4
+                },
+                {
+                  "term": "取り組み",
+                  "count": 4
+                },
+                {
+                  "term": "地元",
+                  "count": 4
+                }
+              ]
+            },
+            {
+              "id": 0,
+              "size": 10,
+              "share": 0.278,
+              "topAccounts": [
+                "demo-user-1.example",
+                "demo-user-16.example",
+                "demo-user-10.example",
+                "demo-user-5.example",
+                "demo-user-8.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 12
+                },
+                {
+                  "term": "架空",
+                  "count": 12
+                },
+                {
+                  "term": "見本",
+                  "count": 12
+                },
+                {
+                  "term": "ニュース",
+                  "count": 3
+                },
+                {
+                  "term": "暑い",
+                  "count": 3
+                },
+                {
+                  "term": "記事",
+                  "count": 3
+                },
+                {
+                  "term": "デマ",
+                  "count": 2
+                },
+                {
+                  "term": "他人事",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "id": 1,
+              "size": 10,
+              "share": 0.278,
+              "topAccounts": [
+                "demo-user-13.example",
+                "demo-user-4.example",
+                "demo-user-7.example",
+                "demo-user-2.example",
+                "demo-user-3.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 7
+                },
+                {
+                  "term": "架空",
+                  "count": 7
+                },
+                {
+                  "term": "見本",
+                  "count": 7
+                },
+                {
+                  "term": "デマ",
+                  "count": 2
+                },
+                {
+                  "term": "出典",
+                  "count": 2
+                },
+                {
+                  "term": "取り組み",
+                  "count": 2
+                },
+                {
+                  "term": "地元",
+                  "count": 2
+                },
+                {
+                  "term": "炭素",
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "betweennessSkipped": false,
+          "graph": {
+            "nodes": [
+              {
+                "id": "did:plc:demo001",
+                "handle": "demo-user-1.example",
+                "community": 0,
+                "pagerank": 0.08699
+              },
+              {
+                "id": "did:plc:demo002",
+                "handle": "demo-user-2.example",
+                "community": 1,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo003",
+                "handle": "demo-user-3.example",
+                "community": 1,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo004",
+                "handle": "demo-user-4.example",
+                "community": 1,
+                "pagerank": 0.10701
+              },
+              {
+                "id": "did:plc:demo005",
+                "handle": "demo-user-5.example",
+                "community": 0,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo006",
+                "handle": "demo-user-6.example",
+                "community": 1,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo007",
+                "handle": "demo-user-7.example",
+                "community": 1,
+                "pagerank": 0.07708
+              },
+              {
+                "id": "did:plc:demo008",
+                "handle": "demo-user-8.example",
+                "community": 0,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo009",
+                "handle": "demo-user-9.example",
+                "community": 1,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo010",
+                "handle": "demo-user-10.example",
+                "community": 0,
+                "pagerank": 0.03018
+              },
+              {
+                "id": "did:plc:demo011",
+                "handle": "demo-user-11.example",
+                "community": 0,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo012",
+                "handle": "demo-user-12.example",
+                "community": 0,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo013",
+                "handle": "demo-user-13.example",
+                "community": 1,
+                "pagerank": 0.1185
+              },
+              {
+                "id": "did:plc:demo014",
+                "handle": "demo-user-14.example",
+                "community": 1,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo015",
+                "handle": "demo-user-15.example",
+                "community": 0,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo016",
+                "handle": "demo-user-16.example",
+                "community": 0,
+                "pagerank": 0.0649
+              },
+              {
+                "id": "did:plc:demo017",
+                "handle": "demo-user-17.example",
+                "community": 1,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo018",
+                "handle": "demo-user-18.example",
+                "community": 1,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo019",
+                "handle": "demo-user-19.example",
+                "community": 2,
+                "pagerank": 0.04073
+              },
+              {
+                "id": "did:plc:demo020",
+                "handle": "demo-user-20.example",
+                "community": 2,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo021",
+                "handle": "demo-user-21.example",
+                "community": 2,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo022",
+                "handle": "demo-user-22.example",
+                "community": 2,
+                "pagerank": 0.07288
+              },
+              {
+                "id": "did:plc:demo023",
+                "handle": "demo-user-23.example",
+                "community": 2,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo024",
+                "handle": "demo-user-24.example",
+                "community": 2,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo025",
+                "handle": "demo-user-25.example",
+                "community": 2,
+                "pagerank": 0.15086
+              },
+              {
+                "id": "did:plc:demo026",
+                "handle": "demo-user-26.example",
+                "community": 2,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo027",
+                "handle": "demo-user-27.example",
+                "community": 2,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo028",
+                "handle": "demo-user-28.example",
+                "community": 2,
+                "pagerank": 0.0073
+              },
+              {
+                "id": "did:plc:demo029",
+                "handle": "demo-user-29.example",
+                "community": 2,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo030",
+                "handle": "demo-user-30.example",
+                "community": 0,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo031",
+                "handle": "demo-user-31.example",
+                "community": 2,
+                "pagerank": 0.11088
+              },
+              {
+                "id": "did:plc:demo032",
+                "handle": "demo-user-32.example",
+                "community": 2,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo033",
+                "handle": "demo-user-33.example",
+                "community": 2,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo034",
+                "handle": "demo-user-34.example",
+                "community": 2,
+                "pagerank": 0.01558
+              },
+              {
+                "id": "did:plc:demo035",
+                "handle": "demo-user-35.example",
+                "community": 2,
+                "pagerank": 0.00488
+              },
+              {
+                "id": "did:plc:demo036",
+                "handle": "demo-user-36.example",
+                "community": 0,
+                "pagerank": 0.00488
+              }
+            ],
+            "links": [
+              {
+                "source": "did:plc:demo001",
+                "target": "did:plc:demo013",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo002",
+                "target": "did:plc:demo004",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo002",
+                "target": "did:plc:demo013",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo003",
+                "target": "did:plc:demo007",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo003",
+                "target": "did:plc:demo013",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo003",
+                "target": "did:plc:demo016",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo004",
+                "target": "did:plc:demo025",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo005",
+                "target": "did:plc:demo001",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo005",
+                "target": "did:plc:demo016",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo006",
+                "target": "did:plc:demo004",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo007",
+                "target": "did:plc:demo004",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo007",
+                "target": "did:plc:demo013",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo008",
+                "target": "did:plc:demo001",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo008",
+                "target": "did:plc:demo004",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo008",
+                "target": "did:plc:demo010",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo008",
+                "target": "did:plc:demo016",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo009",
+                "target": "did:plc:demo004",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo011",
+                "target": "did:plc:demo001",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo011",
+                "target": "did:plc:demo010",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo011",
+                "target": "did:plc:demo034",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo012",
+                "target": "did:plc:demo001",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo012",
+                "target": "did:plc:demo010",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo012",
+                "target": "did:plc:demo025",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo013",
+                "target": "did:plc:demo004",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo013",
+                "target": "did:plc:demo007",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo014",
+                "target": "did:plc:demo004",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo014",
+                "target": "did:plc:demo013",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo014",
+                "target": "did:plc:demo016",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo015",
+                "target": "did:plc:demo001",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo015",
+                "target": "did:plc:demo010",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo016",
+                "target": "did:plc:demo007",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo016",
+                "target": "did:plc:demo010",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo016",
+                "target": "did:plc:demo031",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo017",
+                "target": "did:plc:demo007",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo017",
+                "target": "did:plc:demo013",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo018",
+                "target": "did:plc:demo004",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo019",
+                "target": "did:plc:demo022",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo019",
+                "target": "did:plc:demo031",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo020",
+                "target": "did:plc:demo019",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo021",
+                "target": "did:plc:demo019",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo021",
+                "target": "did:plc:demo025",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo021",
+                "target": "did:plc:demo028",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo022",
+                "target": "did:plc:demo016",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo022",
+                "target": "did:plc:demo019",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo022",
+                "target": "did:plc:demo031",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo023",
+                "target": "did:plc:demo031",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo023",
+                "target": "did:plc:demo034",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo024",
+                "target": "did:plc:demo025",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo025",
+                "target": "did:plc:demo001",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo025",
+                "target": "did:plc:demo022",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo025",
+                "target": "did:plc:demo031",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo026",
+                "target": "did:plc:demo022",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo027",
+                "target": "did:plc:demo022",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo027",
+                "target": "did:plc:demo031",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo027",
+                "target": "did:plc:demo034",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo028",
+                "target": "did:plc:demo019",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo028",
+                "target": "did:plc:demo034",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo029",
+                "target": "did:plc:demo025",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo029",
+                "target": "did:plc:demo031",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo029",
+                "target": "did:plc:demo034",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo030",
+                "target": "did:plc:demo004",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo030",
+                "target": "did:plc:demo016",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo031",
+                "target": "did:plc:demo001",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo031",
+                "target": "did:plc:demo016",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo031",
+                "target": "did:plc:demo025",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo032",
+                "target": "did:plc:demo022",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo032",
+                "target": "did:plc:demo025",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo032",
+                "target": "did:plc:demo028",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo032",
+                "target": "did:plc:demo031",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo033",
+                "target": "did:plc:demo019",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo033",
+                "target": "did:plc:demo022",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo033",
+                "target": "did:plc:demo034",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo034",
+                "target": "did:plc:demo025",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo035",
+                "target": "did:plc:demo019",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo036",
+                "target": "did:plc:demo010",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo036",
+                "target": "did:plc:demo019",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo036",
+                "target": "did:plc:demo025",
+                "weight": 1
+              },
+              {
+                "source": "did:plc:demo036",
+                "target": "did:plc:demo031",
+                "weight": 1
+              }
+            ]
+          }
+        },
+        "repost": {
+          "nodes": 32,
+          "edges": 53,
+          "density": 0.05343,
+          "modularity": 0.483,
+          "communityCount": 4,
+          "averageClustering": 0.132,
+          "largestComponentShare": 1,
+          "reciprocity": 0.075,
+          "edgeCount": {
+            "repost": 53,
+            "quote": 0,
+            "reply": 0
+          },
+          "topByPagerank": [
+            {
+              "id": "did:plc:demo025",
+              "handle": "demo-user-25.example",
+              "community": 2,
+              "inDegree": 7,
+              "outDegree": 3,
+              "pagerank": 0.17341,
+              "betweenness": 0.38473
+            },
+            {
+              "id": "did:plc:demo013",
+              "handle": "demo-user-13.example",
+              "community": 1,
+              "inDegree": 5,
+              "outDegree": 2,
+              "pagerank": 0.13878,
+              "betweenness": 0.10631
+            },
+            {
+              "id": "did:plc:demo031",
+              "handle": "demo-user-31.example",
+              "community": 2,
+              "inDegree": 6,
+              "outDegree": 2,
+              "pagerank": 0.12684,
+              "betweenness": 0.22278
+            },
+            {
+              "id": "did:plc:demo001",
+              "handle": "demo-user-1.example",
+              "community": 0,
+              "inDegree": 5,
+              "outDegree": 1,
+              "pagerank": 0.11434,
+              "betweenness": 0.23126
+            },
+            {
+              "id": "did:plc:demo004",
+              "handle": "demo-user-4.example",
+              "community": 1,
+              "inDegree": 5,
+              "outDegree": 1,
+              "pagerank": 0.10056,
+              "betweenness": 0.23585
+            },
+            {
+              "id": "did:plc:demo007",
+              "handle": "demo-user-7.example",
+              "community": 1,
+              "inDegree": 3,
+              "outDegree": 2,
+              "pagerank": 0.06958,
+              "betweenness": 0.07172
+            },
+            {
+              "id": "did:plc:demo019",
+              "handle": "demo-user-19.example",
+              "community": 2,
+              "inDegree": 5,
+              "outDegree": 1,
+              "pagerank": 0.06342,
+              "betweenness": 0.15169
+            },
+            {
+              "id": "did:plc:demo022",
+              "handle": "demo-user-22.example",
+              "community": 2,
+              "inDegree": 2,
+              "outDegree": 1,
+              "pagerank": 0.05551,
+              "betweenness": 0.02266
+            },
+            {
+              "id": "did:plc:demo034",
+              "handle": "demo-user-34.example",
+              "community": 3,
+              "inDegree": 5,
+              "outDegree": 1,
+              "pagerank": 0.02426,
+              "betweenness": 0.17957
+            },
+            {
+              "id": "did:plc:demo016",
+              "handle": "demo-user-16.example",
+              "community": 0,
+              "inDegree": 5,
+              "outDegree": 1,
+              "pagerank": 0.01553,
+              "betweenness": 0.15867
+            },
+            {
+              "id": "did:plc:demo010",
+              "handle": "demo-user-10.example",
+              "community": 0,
+              "inDegree": 3,
+              "outDegree": 0,
+              "pagerank": 0.0106,
+              "betweenness": 0.01355
+            },
+            {
+              "id": "did:plc:demo028",
+              "handle": "demo-user-28.example",
+              "community": 2,
+              "inDegree": 2,
+              "outDegree": 1,
+              "pagerank": 0.00778,
+              "betweenness": 0.01434
+            },
+            {
+              "id": "did:plc:demo002",
+              "handle": "demo-user-2.example",
+              "community": 1,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.00497,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo003",
+              "handle": "demo-user-3.example",
+              "community": 1,
+              "inDegree": 0,
+              "outDegree": 3,
+              "pagerank": 0.00497,
+              "betweenness": 0.0347
+            },
+            {
+              "id": "did:plc:demo005",
+              "handle": "demo-user-5.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 2,
+              "pagerank": 0.00497,
+              "betweenness": 0.00742
+            }
+          ],
+          "topByBetweenness": [
+            {
+              "id": "did:plc:demo025",
+              "handle": "demo-user-25.example",
+              "community": 2,
+              "inDegree": 7,
+              "outDegree": 3,
+              "pagerank": 0.17341,
+              "betweenness": 0.38473
+            },
+            {
+              "id": "did:plc:demo004",
+              "handle": "demo-user-4.example",
+              "community": 1,
+              "inDegree": 5,
+              "outDegree": 1,
+              "pagerank": 0.10056,
+              "betweenness": 0.23585
+            },
+            {
+              "id": "did:plc:demo001",
+              "handle": "demo-user-1.example",
+              "community": 0,
+              "inDegree": 5,
+              "outDegree": 1,
+              "pagerank": 0.11434,
+              "betweenness": 0.23126
+            },
+            {
+              "id": "did:plc:demo031",
+              "handle": "demo-user-31.example",
+              "community": 2,
+              "inDegree": 6,
+              "outDegree": 2,
+              "pagerank": 0.12684,
+              "betweenness": 0.22278
+            },
+            {
+              "id": "did:plc:demo034",
+              "handle": "demo-user-34.example",
+              "community": 3,
+              "inDegree": 5,
+              "outDegree": 1,
+              "pagerank": 0.02426,
+              "betweenness": 0.17957
+            },
+            {
+              "id": "did:plc:demo016",
+              "handle": "demo-user-16.example",
+              "community": 0,
+              "inDegree": 5,
+              "outDegree": 1,
+              "pagerank": 0.01553,
+              "betweenness": 0.15867
+            },
+            {
+              "id": "did:plc:demo019",
+              "handle": "demo-user-19.example",
+              "community": 2,
+              "inDegree": 5,
+              "outDegree": 1,
+              "pagerank": 0.06342,
+              "betweenness": 0.15169
+            },
+            {
+              "id": "did:plc:demo013",
+              "handle": "demo-user-13.example",
+              "community": 1,
+              "inDegree": 5,
+              "outDegree": 2,
+              "pagerank": 0.13878,
+              "betweenness": 0.10631
+            },
+            {
+              "id": "did:plc:demo007",
+              "handle": "demo-user-7.example",
+              "community": 1,
+              "inDegree": 3,
+              "outDegree": 2,
+              "pagerank": 0.06958,
+              "betweenness": 0.07172
+            },
+            {
+              "id": "did:plc:demo008",
+              "handle": "demo-user-8.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 3,
+              "pagerank": 0.00497,
+              "betweenness": 0.04642
+            },
+            {
+              "id": "did:plc:demo021",
+              "handle": "demo-user-21.example",
+              "community": 2,
+              "inDegree": 0,
+              "outDegree": 3,
+              "pagerank": 0.00497,
+              "betweenness": 0.03943
+            },
+            {
+              "id": "did:plc:demo003",
+              "handle": "demo-user-3.example",
+              "community": 1,
+              "inDegree": 0,
+              "outDegree": 3,
+              "pagerank": 0.00497,
+              "betweenness": 0.0347
+            },
+            {
+              "id": "did:plc:demo022",
+              "handle": "demo-user-22.example",
+              "community": 2,
+              "inDegree": 2,
+              "outDegree": 1,
+              "pagerank": 0.05551,
+              "betweenness": 0.02266
+            },
+            {
+              "id": "did:plc:demo036",
+              "handle": "demo-user-36.example",
+              "community": 2,
+              "inDegree": 0,
+              "outDegree": 3,
+              "pagerank": 0.00497,
+              "betweenness": 0.01979
+            },
+            {
+              "id": "did:plc:demo023",
+              "handle": "demo-user-23.example",
+              "community": 3,
+              "inDegree": 0,
+              "outDegree": 2,
+              "pagerank": 0.00497,
+              "betweenness": 0.01652
+            }
+          ],
+          "topByInDegree": [
+            {
+              "id": "did:plc:demo025",
+              "handle": "demo-user-25.example",
+              "community": 2,
+              "inDegree": 7,
+              "outDegree": 3,
+              "pagerank": 0.17341,
+              "betweenness": 0.38473
+            },
+            {
+              "id": "did:plc:demo031",
+              "handle": "demo-user-31.example",
+              "community": 2,
+              "inDegree": 6,
+              "outDegree": 2,
+              "pagerank": 0.12684,
+              "betweenness": 0.22278
+            },
+            {
+              "id": "did:plc:demo001",
+              "handle": "demo-user-1.example",
+              "community": 0,
+              "inDegree": 5,
+              "outDegree": 1,
+              "pagerank": 0.11434,
+              "betweenness": 0.23126
+            },
+            {
+              "id": "did:plc:demo004",
+              "handle": "demo-user-4.example",
+              "community": 1,
+              "inDegree": 5,
+              "outDegree": 1,
+              "pagerank": 0.10056,
+              "betweenness": 0.23585
+            },
+            {
+              "id": "did:plc:demo013",
+              "handle": "demo-user-13.example",
+              "community": 1,
+              "inDegree": 5,
+              "outDegree": 2,
+              "pagerank": 0.13878,
+              "betweenness": 0.10631
+            },
+            {
+              "id": "did:plc:demo016",
+              "handle": "demo-user-16.example",
+              "community": 0,
+              "inDegree": 5,
+              "outDegree": 1,
+              "pagerank": 0.01553,
+              "betweenness": 0.15867
+            },
+            {
+              "id": "did:plc:demo019",
+              "handle": "demo-user-19.example",
+              "community": 2,
+              "inDegree": 5,
+              "outDegree": 1,
+              "pagerank": 0.06342,
+              "betweenness": 0.15169
+            },
+            {
+              "id": "did:plc:demo034",
+              "handle": "demo-user-34.example",
+              "community": 3,
+              "inDegree": 5,
+              "outDegree": 1,
+              "pagerank": 0.02426,
+              "betweenness": 0.17957
+            },
+            {
+              "id": "did:plc:demo007",
+              "handle": "demo-user-7.example",
+              "community": 1,
+              "inDegree": 3,
+              "outDegree": 2,
+              "pagerank": 0.06958,
+              "betweenness": 0.07172
+            },
+            {
+              "id": "did:plc:demo010",
+              "handle": "demo-user-10.example",
+              "community": 0,
+              "inDegree": 3,
+              "outDegree": 0,
+              "pagerank": 0.0106,
+              "betweenness": 0.01355
+            },
+            {
+              "id": "did:plc:demo022",
+              "handle": "demo-user-22.example",
+              "community": 2,
+              "inDegree": 2,
+              "outDegree": 1,
+              "pagerank": 0.05551,
+              "betweenness": 0.02266
+            },
+            {
+              "id": "did:plc:demo028",
+              "handle": "demo-user-28.example",
+              "community": 2,
+              "inDegree": 2,
+              "outDegree": 1,
+              "pagerank": 0.00778,
+              "betweenness": 0.01434
+            },
+            {
+              "id": "did:plc:demo002",
+              "handle": "demo-user-2.example",
+              "community": 1,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.00497,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo003",
+              "handle": "demo-user-3.example",
+              "community": 1,
+              "inDegree": 0,
+              "outDegree": 3,
+              "pagerank": 0.00497,
+              "betweenness": 0.0347
+            },
+            {
+              "id": "did:plc:demo005",
+              "handle": "demo-user-5.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 2,
+              "pagerank": 0.00497,
+              "betweenness": 0.00742
+            }
+          ],
+          "communities": [
+            {
+              "id": 2,
+              "size": 11,
+              "share": 0.344,
+              "topAccounts": [
+                "demo-user-25.example",
+                "demo-user-31.example",
+                "demo-user-19.example",
+                "demo-user-22.example",
+                "demo-user-28.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 12
+                },
+                {
+                  "term": "架空",
+                  "count": 12
+                },
+                {
+                  "term": "見本",
+                  "count": 12
+                },
+                {
+                  "term": "デマ",
+                  "count": 3
+                },
+                {
+                  "term": "他人事",
+                  "count": 3
+                },
+                {
+                  "term": "出典",
+                  "count": 3
+                },
+                {
+                  "term": "炭素",
+                  "count": 3
+                },
+                {
+                  "term": "どういう",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "id": 0,
+              "size": 8,
+              "share": 0.25,
+              "topAccounts": [
+                "demo-user-1.example",
+                "demo-user-16.example",
+                "demo-user-10.example",
+                "demo-user-5.example",
+                "demo-user-8.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 8
+                },
+                {
+                  "term": "架空",
+                  "count": 8
+                },
+                {
+                  "term": "見本",
+                  "count": 8
+                },
+                {
+                  "term": "ニュース",
+                  "count": 3
+                },
+                {
+                  "term": "暑い",
+                  "count": 3
+                },
+                {
+                  "term": "他人事",
+                  "count": 2
+                },
+                {
+                  "term": "記事",
+                  "count": 2
+                },
+                {
+                  "term": "チェック",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "id": 1,
+              "size": 8,
+              "share": 0.25,
+              "topAccounts": [
+                "demo-user-13.example",
+                "demo-user-4.example",
+                "demo-user-7.example",
+                "demo-user-2.example",
+                "demo-user-3.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 5
+                },
+                {
+                  "term": "架空",
+                  "count": 5
+                },
+                {
+                  "term": "見本",
+                  "count": 5
+                },
+                {
+                  "term": "デマ",
+                  "count": 1
+                },
+                {
+                  "term": "ニュース",
+                  "count": 1
+                },
+                {
+                  "term": "伝え",
+                  "count": 1
+                },
+                {
+                  "term": "出典",
+                  "count": 1
+                },
+                {
+                  "term": "取り組み",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "id": 3,
+              "size": 5,
+              "share": 0.156,
+              "topAccounts": [
+                "demo-user-34.example",
+                "demo-user-23.example",
+                "demo-user-27.example",
+                "demo-user-29.example",
+                "demo-user-33.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 6
+                },
+                {
+                  "term": "架空",
+                  "count": 6
+                },
+                {
+                  "term": "見本",
+                  "count": 6
+                },
+                {
+                  "term": "炭素",
+                  "count": 4
+                },
+                {
+                  "term": "どういう",
+                  "count": 2
+                },
+                {
+                  "term": "取り組み",
+                  "count": 2
+                },
+                {
+                  "term": "地元",
+                  "count": 2
+                },
+                {
+                  "term": "結局",
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "betweennessSkipped": false,
+          "graph": null
+        },
+        "quote": {
+          "nodes": 10,
+          "edges": 5,
+          "density": 0.05556,
+          "modularity": 0.8,
+          "communityCount": 5,
+          "averageClustering": null,
+          "largestComponentShare": 0.2,
+          "reciprocity": 0,
+          "edgeCount": {
+            "repost": 0,
+            "quote": 5,
+            "reply": 0
+          },
+          "topByPagerank": [
+            {
+              "id": "did:plc:demo001",
+              "handle": "demo-user-1.example",
+              "community": 0,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.12982,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo004",
+              "handle": "demo-user-4.example",
+              "community": 3,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.12982,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo010",
+              "handle": "demo-user-10.example",
+              "community": 1,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.12982,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo019",
+              "handle": "demo-user-19.example",
+              "community": 4,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.12982,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo022",
+              "handle": "demo-user-22.example",
+              "community": 2,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.12982,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo008",
+              "handle": "demo-user-8.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.07018,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo016",
+              "handle": "demo-user-16.example",
+              "community": 1,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.07018,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo026",
+              "handle": "demo-user-26.example",
+              "community": 2,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.07018,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo030",
+              "handle": "demo-user-30.example",
+              "community": 3,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.07018,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo033",
+              "handle": "demo-user-33.example",
+              "community": 4,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.07018,
+              "betweenness": 0
+            }
+          ],
+          "topByBetweenness": [
+            {
+              "id": "did:plc:demo001",
+              "handle": "demo-user-1.example",
+              "community": 0,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.12982,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo004",
+              "handle": "demo-user-4.example",
+              "community": 3,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.12982,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo008",
+              "handle": "demo-user-8.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.07018,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo010",
+              "handle": "demo-user-10.example",
+              "community": 1,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.12982,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo016",
+              "handle": "demo-user-16.example",
+              "community": 1,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.07018,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo019",
+              "handle": "demo-user-19.example",
+              "community": 4,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.12982,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo022",
+              "handle": "demo-user-22.example",
+              "community": 2,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.12982,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo026",
+              "handle": "demo-user-26.example",
+              "community": 2,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.07018,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo030",
+              "handle": "demo-user-30.example",
+              "community": 3,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.07018,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo033",
+              "handle": "demo-user-33.example",
+              "community": 4,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.07018,
+              "betweenness": 0
+            }
+          ],
+          "topByInDegree": [
+            {
+              "id": "did:plc:demo001",
+              "handle": "demo-user-1.example",
+              "community": 0,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.12982,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo004",
+              "handle": "demo-user-4.example",
+              "community": 3,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.12982,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo010",
+              "handle": "demo-user-10.example",
+              "community": 1,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.12982,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo019",
+              "handle": "demo-user-19.example",
+              "community": 4,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.12982,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo022",
+              "handle": "demo-user-22.example",
+              "community": 2,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.12982,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo008",
+              "handle": "demo-user-8.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.07018,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo016",
+              "handle": "demo-user-16.example",
+              "community": 1,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.07018,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo026",
+              "handle": "demo-user-26.example",
+              "community": 2,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.07018,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo030",
+              "handle": "demo-user-30.example",
+              "community": 3,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.07018,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo033",
+              "handle": "demo-user-33.example",
+              "community": 4,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.07018,
+              "betweenness": 0
+            }
+          ],
+          "communities": [
+            {
+              "id": 0,
+              "size": 2,
+              "share": 0.2,
+              "topAccounts": [
+                "demo-user-1.example",
+                "demo-user-8.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 2
+                },
+                {
+                  "term": "架空",
+                  "count": 2
+                },
+                {
+                  "term": "見本",
+                  "count": 2
+                },
+                {
+                  "term": "デマ",
+                  "count": 1
+                },
+                {
+                  "term": "伝え",
+                  "count": 1
+                },
+                {
+                  "term": "出典",
+                  "count": 1
+                },
+                {
+                  "term": "記事",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "id": 1,
+              "size": 2,
+              "share": 0.2,
+              "topAccounts": [
+                "demo-user-10.example",
+                "demo-user-16.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 4
+                },
+                {
+                  "term": "架空",
+                  "count": 4
+                },
+                {
+                  "term": "見本",
+                  "count": 4
+                },
+                {
+                  "term": "ニュース",
+                  "count": 2
+                },
+                {
+                  "term": "暑い",
+                  "count": 2
+                },
+                {
+                  "term": "チェック",
+                  "count": 1
+                },
+                {
+                  "term": "ファクト",
+                  "count": 1
+                },
+                {
+                  "term": "他人事",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "id": 2,
+              "size": 2,
+              "share": 0.2,
+              "topAccounts": [
+                "demo-user-22.example",
+                "demo-user-26.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 4
+                },
+                {
+                  "term": "架空",
+                  "count": 4
+                },
+                {
+                  "term": "見本",
+                  "count": 4
+                },
+                {
+                  "term": "チェック",
+                  "count": 1
+                },
+                {
+                  "term": "デマ",
+                  "count": 1
+                },
+                {
+                  "term": "ニュース",
+                  "count": 1
+                },
+                {
+                  "term": "ファクト",
+                  "count": 1
+                },
+                {
+                  "term": "共有",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "id": 3,
+              "size": 2,
+              "share": 0.2,
+              "topAccounts": [
+                "demo-user-4.example",
+                "demo-user-30.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 2
+                },
+                {
+                  "term": "架空",
+                  "count": 2
+                },
+                {
+                  "term": "見本",
+                  "count": 2
+                },
+                {
+                  "term": "他人事",
+                  "count": 1
+                },
+                {
+                  "term": "取り組み",
+                  "count": 1
+                },
+                {
+                  "term": "地元",
+                  "count": 1
+                },
+                {
+                  "term": "炭素",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "id": 4,
+              "size": 2,
+              "share": 0.2,
+              "topAccounts": [
+                "demo-user-19.example",
+                "demo-user-33.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 4
+                },
+                {
+                  "term": "架空",
+                  "count": 4
+                },
+                {
+                  "term": "見本",
+                  "count": 4
+                },
+                {
+                  "term": "炭素",
+                  "count": 2
+                },
+                {
+                  "term": "デマ",
+                  "count": 1
+                },
+                {
+                  "term": "どういう",
+                  "count": 1
+                },
+                {
+                  "term": "他人事",
+                  "count": 1
+                },
+                {
+                  "term": "出典",
+                  "count": 1
+                }
+              ]
+            }
+          ],
+          "betweennessSkipped": false,
+          "graph": null
+        },
+        "reply": {
+          "nodes": 23,
+          "edges": 20,
+          "density": 0.03953,
+          "modularity": 0.634,
+          "communityCount": 6,
+          "averageClustering": 0.067,
+          "largestComponentShare": 0.652,
+          "reciprocity": 0,
+          "edgeCount": {
+            "repost": 0,
+            "quote": 0,
+            "reply": 20
+          },
+          "topByPagerank": [
+            {
+              "id": "did:plc:demo007",
+              "handle": "demo-user-7.example",
+              "community": 3,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.13443,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo016",
+              "handle": "demo-user-16.example",
+              "community": 3,
+              "inDegree": 2,
+              "outDegree": 1,
+              "pagerank": 0.13324,
+              "betweenness": 0.05628
+            },
+            {
+              "id": "did:plc:demo022",
+              "handle": "demo-user-22.example",
+              "community": 5,
+              "inDegree": 3,
+              "outDegree": 2,
+              "pagerank": 0.09046,
+              "betweenness": 0.19481
+            },
+            {
+              "id": "did:plc:demo031",
+              "handle": "demo-user-31.example",
+              "community": 3,
+              "inDegree": 3,
+              "outDegree": 1,
+              "pagerank": 0.08661,
+              "betweenness": 0.2381
+            },
+            {
+              "id": "did:plc:demo004",
+              "handle": "demo-user-4.example",
+              "community": 0,
+              "inDegree": 3,
+              "outDegree": 0,
+              "pagerank": 0.07516,
+              "betweenness": 0.01299
+            },
+            {
+              "id": "did:plc:demo010",
+              "handle": "demo-user-10.example",
+              "community": 2,
+              "inDegree": 2,
+              "outDegree": 0,
+              "pagerank": 0.04517,
+              "betweenness": 0.05628
+            },
+            {
+              "id": "did:plc:demo013",
+              "handle": "demo-user-13.example",
+              "community": 4,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.03917,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo019",
+              "handle": "demo-user-19.example",
+              "community": 5,
+              "inDegree": 1,
+              "outDegree": 1,
+              "pagerank": 0.03917,
+              "betweenness": 0.05628
+            },
+            {
+              "id": "did:plc:demo034",
+              "handle": "demo-user-34.example",
+              "community": 1,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.03917,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo025",
+              "handle": "demo-user-25.example",
+              "community": 2,
+              "inDegree": 2,
+              "outDegree": 0,
+              "pagerank": 0.03617,
+              "betweenness": 0.17316
+            },
+            {
+              "id": "did:plc:demo001",
+              "handle": "demo-user-1.example",
+              "community": 2,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.02717,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo002",
+              "handle": "demo-user-2.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.02117,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo006",
+              "handle": "demo-user-6.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.02117,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo009",
+              "handle": "demo-user-9.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.02117,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo011",
+              "handle": "demo-user-11.example",
+              "community": 1,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.02117,
+              "betweenness": 0
+            }
+          ],
+          "topByBetweenness": [
+            {
+              "id": "did:plc:demo031",
+              "handle": "demo-user-31.example",
+              "community": 3,
+              "inDegree": 3,
+              "outDegree": 1,
+              "pagerank": 0.08661,
+              "betweenness": 0.2381
+            },
+            {
+              "id": "did:plc:demo022",
+              "handle": "demo-user-22.example",
+              "community": 5,
+              "inDegree": 3,
+              "outDegree": 2,
+              "pagerank": 0.09046,
+              "betweenness": 0.19481
+            },
+            {
+              "id": "did:plc:demo029",
+              "handle": "demo-user-29.example",
+              "community": 2,
+              "inDegree": 0,
+              "outDegree": 2,
+              "pagerank": 0.02117,
+              "betweenness": 0.19481
+            },
+            {
+              "id": "did:plc:demo025",
+              "handle": "demo-user-25.example",
+              "community": 2,
+              "inDegree": 2,
+              "outDegree": 0,
+              "pagerank": 0.03617,
+              "betweenness": 0.17316
+            },
+            {
+              "id": "did:plc:demo012",
+              "handle": "demo-user-12.example",
+              "community": 2,
+              "inDegree": 0,
+              "outDegree": 3,
+              "pagerank": 0.02117,
+              "betweenness": 0.15152
+            },
+            {
+              "id": "did:plc:demo010",
+              "handle": "demo-user-10.example",
+              "community": 2,
+              "inDegree": 2,
+              "outDegree": 0,
+              "pagerank": 0.04517,
+              "betweenness": 0.05628
+            },
+            {
+              "id": "did:plc:demo016",
+              "handle": "demo-user-16.example",
+              "community": 3,
+              "inDegree": 2,
+              "outDegree": 1,
+              "pagerank": 0.13324,
+              "betweenness": 0.05628
+            },
+            {
+              "id": "did:plc:demo019",
+              "handle": "demo-user-19.example",
+              "community": 5,
+              "inDegree": 1,
+              "outDegree": 1,
+              "pagerank": 0.03917,
+              "betweenness": 0.05628
+            },
+            {
+              "id": "did:plc:demo004",
+              "handle": "demo-user-4.example",
+              "community": 0,
+              "inDegree": 3,
+              "outDegree": 0,
+              "pagerank": 0.07516,
+              "betweenness": 0.01299
+            },
+            {
+              "id": "did:plc:demo001",
+              "handle": "demo-user-1.example",
+              "community": 2,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.02717,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo002",
+              "handle": "demo-user-2.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.02117,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo006",
+              "handle": "demo-user-6.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.02117,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo007",
+              "handle": "demo-user-7.example",
+              "community": 3,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.13443,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo009",
+              "handle": "demo-user-9.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.02117,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo011",
+              "handle": "demo-user-11.example",
+              "community": 1,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.02117,
+              "betweenness": 0
+            }
+          ],
+          "topByInDegree": [
+            {
+              "id": "did:plc:demo004",
+              "handle": "demo-user-4.example",
+              "community": 0,
+              "inDegree": 3,
+              "outDegree": 0,
+              "pagerank": 0.07516,
+              "betweenness": 0.01299
+            },
+            {
+              "id": "did:plc:demo022",
+              "handle": "demo-user-22.example",
+              "community": 5,
+              "inDegree": 3,
+              "outDegree": 2,
+              "pagerank": 0.09046,
+              "betweenness": 0.19481
+            },
+            {
+              "id": "did:plc:demo031",
+              "handle": "demo-user-31.example",
+              "community": 3,
+              "inDegree": 3,
+              "outDegree": 1,
+              "pagerank": 0.08661,
+              "betweenness": 0.2381
+            },
+            {
+              "id": "did:plc:demo010",
+              "handle": "demo-user-10.example",
+              "community": 2,
+              "inDegree": 2,
+              "outDegree": 0,
+              "pagerank": 0.04517,
+              "betweenness": 0.05628
+            },
+            {
+              "id": "did:plc:demo016",
+              "handle": "demo-user-16.example",
+              "community": 3,
+              "inDegree": 2,
+              "outDegree": 1,
+              "pagerank": 0.13324,
+              "betweenness": 0.05628
+            },
+            {
+              "id": "did:plc:demo025",
+              "handle": "demo-user-25.example",
+              "community": 2,
+              "inDegree": 2,
+              "outDegree": 0,
+              "pagerank": 0.03617,
+              "betweenness": 0.17316
+            },
+            {
+              "id": "did:plc:demo001",
+              "handle": "demo-user-1.example",
+              "community": 2,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.02717,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo007",
+              "handle": "demo-user-7.example",
+              "community": 3,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.13443,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo013",
+              "handle": "demo-user-13.example",
+              "community": 4,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.03917,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo019",
+              "handle": "demo-user-19.example",
+              "community": 5,
+              "inDegree": 1,
+              "outDegree": 1,
+              "pagerank": 0.03917,
+              "betweenness": 0.05628
+            },
+            {
+              "id": "did:plc:demo034",
+              "handle": "demo-user-34.example",
+              "community": 1,
+              "inDegree": 1,
+              "outDegree": 0,
+              "pagerank": 0.03917,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo002",
+              "handle": "demo-user-2.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.02117,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo006",
+              "handle": "demo-user-6.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.02117,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo009",
+              "handle": "demo-user-9.example",
+              "community": 0,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.02117,
+              "betweenness": 0
+            },
+            {
+              "id": "did:plc:demo011",
+              "handle": "demo-user-11.example",
+              "community": 1,
+              "inDegree": 0,
+              "outDegree": 1,
+              "pagerank": 0.02117,
+              "betweenness": 0
+            }
+          ],
+          "communities": [
+            {
+              "id": 2,
+              "size": 6,
+              "share": 0.261,
+              "topAccounts": [
+                "demo-user-10.example",
+                "demo-user-25.example",
+                "demo-user-1.example",
+                "demo-user-12.example",
+                "demo-user-29.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 9
+                },
+                {
+                  "term": "架空",
+                  "count": 9
+                },
+                {
+                  "term": "見本",
+                  "count": 9
+                },
+                {
+                  "term": "他人事",
+                  "count": 2
+                },
+                {
+                  "term": "伝え",
+                  "count": 2
+                },
+                {
+                  "term": "炭素",
+                  "count": 2
+                },
+                {
+                  "term": "記事",
+                  "count": 2
+                },
+                {
+                  "term": "デマ",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "id": 5,
+              "size": 5,
+              "share": 0.217,
+              "topAccounts": [
+                "demo-user-22.example",
+                "demo-user-19.example",
+                "demo-user-27.example",
+                "demo-user-28.example",
+                "demo-user-33.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 10
+                },
+                {
+                  "term": "架空",
+                  "count": 10
+                },
+                {
+                  "term": "見本",
+                  "count": 10
+                },
+                {
+                  "term": "炭素",
+                  "count": 3
+                },
+                {
+                  "term": "チェック",
+                  "count": 2
+                },
+                {
+                  "term": "デマ",
+                  "count": 2
+                },
+                {
+                  "term": "どういう",
+                  "count": 2
+                },
+                {
+                  "term": "ファクト",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "id": 0,
+              "size": 4,
+              "share": 0.174,
+              "topAccounts": [
+                "demo-user-4.example",
+                "demo-user-2.example",
+                "demo-user-6.example",
+                "demo-user-9.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 4
+                },
+                {
+                  "term": "架空",
+                  "count": 4
+                },
+                {
+                  "term": "見本",
+                  "count": 4
+                },
+                {
+                  "term": "デマ",
+                  "count": 2
+                },
+                {
+                  "term": "出典",
+                  "count": 2
+                },
+                {
+                  "term": "取り組み",
+                  "count": 2
+                },
+                {
+                  "term": "地元",
+                  "count": 2
+                },
+                {
+                  "term": "炭素",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "id": 3,
+              "size": 4,
+              "share": 0.174,
+              "topAccounts": [
+                "demo-user-7.example",
+                "demo-user-16.example",
+                "demo-user-31.example",
+                "demo-user-32.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 7
+                },
+                {
+                  "term": "架空",
+                  "count": 7
+                },
+                {
+                  "term": "見本",
+                  "count": 7
+                },
+                {
+                  "term": "炭素",
+                  "count": 2
+                },
+                {
+                  "term": "チェック",
+                  "count": 1
+                },
+                {
+                  "term": "デマ",
+                  "count": 1
+                },
+                {
+                  "term": "どういう",
+                  "count": 1
+                },
+                {
+                  "term": "ニュース",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "id": 1,
+              "size": 2,
+              "share": 0.087,
+              "topAccounts": [
+                "demo-user-34.example",
+                "demo-user-11.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 2
+                },
+                {
+                  "term": "架空",
+                  "count": 2
+                },
+                {
+                  "term": "見本",
+                  "count": 2
+                },
+                {
+                  "term": "どういう",
+                  "count": 1
+                },
+                {
+                  "term": "ニュース",
+                  "count": 1
+                },
+                {
+                  "term": "暑い",
+                  "count": 1
+                },
+                {
+                  "term": "炭素",
+                  "count": 1
+                },
+                {
+                  "term": "結局",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "id": 4,
+              "size": 2,
+              "share": 0.087,
+              "topAccounts": [
+                "demo-user-13.example",
+                "demo-user-17.example"
+              ],
+              "topTerms": [
+                {
+                  "term": "投稿",
+                  "count": 2
+                },
+                {
+                  "term": "架空",
+                  "count": 2
+                },
+                {
+                  "term": "見本",
+                  "count": 2
+                },
+                {
+                  "term": "ニュース",
+                  "count": 1
+                },
+                {
+                  "term": "伝え",
+                  "count": 1
+                },
+                {
+                  "term": "暑い",
+                  "count": 1
+                },
+                {
+                  "term": "記事",
+                  "count": 1
+                }
+              ]
+            }
+          ],
+          "betweennessSkipped": false,
+          "graph": null
+        }
+      },
+      "metrics": {
+        "trends.searchPosts": 12,
+        "network.nodes": 36,
+        "network.edges": 78,
+        "network.modularity": 0.415,
+        "network.density": 0.0619,
+        "network.communityCount": 3,
+        "network.averageClustering": 0.272,
+        "network.largestComponentShare": 1,
+        "network.reciprocity": 0.103,
+        "network.repost.nodes": 32,
+        "network.repost.edges": 53,
+        "network.repost.modularity": 0.483,
+        "network.quote.nodes": 10,
+        "network.quote.edges": 5,
+        "network.quote.modularity": 0.8,
+        "network.reply.nodes": 23,
+        "network.reply.edges": 20,
+        "network.reply.modularity": 0.634,
+        "diffusion.cascadeCount": 12,
+        "diffusion.largestCascade.size": 5,
+        "diffusion.largestCascade.depth": 1,
+        "diffusion.largestCascade.structuralVirality": 1.6,
+        "diffusion.halfLifeHours": 102,
+        "diffusion.uniqueAccounts": 36
+      }
+    }
+  }
+}

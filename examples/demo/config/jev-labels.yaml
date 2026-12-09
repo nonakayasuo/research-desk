@@ -1,0 +1,10 @@
+# Jev との比較（bun run papers:jev-compare）で使う、手付けの正解ラベル。
+#
+# 何も書かなければ papers.json の status が正解になる:
+#   reviewed / queued → 関連あり（true）、rejected → 関連なし（false）、new → 採点しない
+# ここに書いた id はそれより優先する。未判断（new）の論文を足すと採点の件数が増える。
+# 手動登録の文献（source: manual）は引用用の規定なども reviewed になっているため、ここに書いたものだけ採点する。
+# 日本語の精度を確かめたいときは、日本語の論文を papers.manual.json に入れてからここに足す。
+#
+# 書き方（id は papers.json の id）:
+#   labels: {}

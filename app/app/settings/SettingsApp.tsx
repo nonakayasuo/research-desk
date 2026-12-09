@@ -444,6 +444,15 @@ function DataDirPanel({ view, onChanged }: { view: DataDirView; onChanged: () =>
   const [dir, setDir] = useState(view.saved ?? view.current);
   const [pending, start] = useTransition();
   const fromEnv = view.source === "env";
+  if (view.source === "demo")
+    return (
+      <section className="rounded-card border border-border bg-surface p-5">
+        <h2 className="font-serif text-[1.1rem] font-bold">データの置き場所</h2>
+        <p className="mt-2 text-[0.86rem] leading-[1.75] text-ink2">
+          いまは見本のデータ（架空のデータの写し：<code className="break-all">{view.current}</code>）を見ています。見本を閉じると、自分のデータの置き場所を選べます。
+        </p>
+      </section>
+    );
   const pendingRestart = !fromEnv && view.saved && view.saved !== view.current;
 
   const save = () =>

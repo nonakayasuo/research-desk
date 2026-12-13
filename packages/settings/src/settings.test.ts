@@ -170,6 +170,20 @@ describe("研究テーマ", () => {
     if (r.ok) expect(r.theme.papers.categories.map((x) => x.id)).toEqual(["oncology", "main"]);
   });
 
+  test("収集元の入り切り。arXiv は書いていなければ使う、ほかは入れたときだけ", () => {
+    const t = loadTheme();
+    expect(t.papers.sources).toEqual({ arxiv: true, pubmed: false, crossref: false, semanticscholar: false });
+    t.papers.sources.pubmed = true;
+    t.papers.sources.arxiv = false;
+    expect(saveTheme(t).ok).toBe(true);
+    const papers = fs.readFileSync(configPath("papers.yaml"), "utf8");
+    expect(papers).toContain("pubmed:\n    # 医学・生命科学（NCBI）。MeSH・[tiab] などの PubMed の書き方も使える\n    enabled: true");
+    expect(papers).toContain("per_query: 5\n    enabled: false");
+    expect(loadTheme().papers.sources).toEqual({ arxiv: false, pubmed: true, crossref: false, semanticscholar: false });
+    t.papers.sources = { arxiv: true, pubmed: false, crossref: false, semanticscholar: false };
+    expect(saveTheme(t).ok).toBe(true);
+  });
+
   test("足りないところがあれば書かずに理由を返す", () => {
     const before = fs.readFileSync(configPath("papers.yaml"), "utf8");
     const t = loadTheme();

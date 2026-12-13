@@ -1,7 +1,7 @@
 "use client";
 
 import type { DataDirView } from "@research-desk/settings/data-dir";
-import type { CategoryForm, NewsQueryForm, PaperQueryForm, ThemeForm } from "@research-desk/settings/theme";
+import type { CategoryForm, NewsQueryForm, PaperQueryForm, PaperSourceId, ThemeForm } from "@research-desk/settings/theme";
 import type { Modules } from "@research-desk/shared";
 import { ExternalLink, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -302,6 +302,13 @@ function Row({ children, onRemove, removeLabel }: { children: ReactNode; onRemov
   );
 }
 
+const SOURCE_INFO: { id: PaperSourceId; label: string; note: string }[] = [
+  { id: "arxiv", label: "arXiv", note: "物理・数学・計算機科学などのプレプリント" },
+  { id: "pubmed", label: "PubMed", note: "医学・生命科学。鍵は無くても使えます" },
+  { id: "crossref", label: "Crossref", note: "DOI のある論文全般。人文・社会科学に強い（要旨が無いものも多い）" },
+  { id: "semanticscholar", label: "Semantic Scholar", note: "分野を問わない。鍵があると安定します（設定 → 鍵）" },
+];
+
 function ThemePanel({ initial, modules }: { initial: ThemeForm; modules: Modules }) {
   const [form, setForm] = useState(initial);
   // 保存したら欄を作り直す（打った途中の形ではなく、整えた値を出す）
@@ -384,12 +391,32 @@ function ThemePanel({ initial, modules }: { initial: ThemeForm; modules: Modules
         </div>
       </Block>
 
-      <Block title="論文の検索語" lead="OpenAlex（査読論文が中心）と arXiv（プレプリント）で探す語。1 行に 1 つ、英語で書きます。">
+      <Block title="論文の収集元" lead="OpenAlex（分野を問わない査読論文が中心）はいつも使います。分野に合わせて足してください。足した収集元は、下の「OpenAlex」の検索語で探します（収集元ごとに語を変えるときは config/papers.yaml の queries に pubmed・crossref・semanticscholar を書きます）。">
+        <div className="grid gap-2.5">
+          {SOURCE_INFO.map((s) => (
+            <div key={s.id} className="flex flex-wrap items-center gap-3">
+              <span className="min-w-40 text-[0.86rem] text-ink2">{s.label}</span>
+              <Segmented
+                label={`${s.label}で探す`}
+                value={form.papers.sources[s.id] ? "on" : "off"}
+                onValueChange={(v) => set((d) => ({ ...d, papers: { ...d.papers, sources: { ...d.papers.sources, [s.id]: v === "on" } } }))}
+                options={[
+                  { value: "on", label: "探す" },
+                  { value: "off", label: "探さない" },
+                ]}
+              />
+              <span className="text-[0.78rem] text-ink3">{s.note}</span>
+            </div>
+          ))}
+        </div>
+      </Block>
+
+      <Block title="論文の検索語" lead="OpenAlex（と、足した収集元）と arXiv（プレプリント）で探す語。1 行に 1 つ、英語で書きます。">
         {form.papers.queries.map((q, i) => (
           <Row key={q.id || `new-${i}`} onRemove={() => set((d) => ({ ...d, papers: { ...d.papers, queries: d.papers.queries.filter((_, j) => j !== i) } }))} removeLabel="この検索語を消す">
             <FilterSelect label={`論文の検索語 ${i + 1} の分類`} prefix="分類: " value={q.category} onValueChange={(v) => setPq(i, { category: v })} options={catOptions} className="justify-self-start" />
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="OpenAlex" htmlFor={`pq-${i}-oa`}>
+              <Field label="OpenAlex ほか" htmlFor={`pq-${i}-oa`}>
                 <ListArea id={`pq-${i}-oa`} value={q.openalex} onChange={(v: string[]) => setPq(i, { openalex: v })} rows={4} />
               </Field>
               <Field label="arXiv（任意）" htmlFor={`pq-${i}-ax`}>

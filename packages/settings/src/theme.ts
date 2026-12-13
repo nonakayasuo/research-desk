@@ -21,8 +21,11 @@ export type CategoryForm = {
 };
 export type PaperQueryForm = { id: string; category: string; openalex: string[]; arxiv: string[] };
 export type NewsQueryForm = { id: string; category: string; ja: string[]; en: string[] };
+/** 論文の収集元（OpenAlex はいつも使う）。分野によって合う収集元が違う */
+export const PAPER_SOURCES = ["arxiv", "pubmed", "crossref", "semanticscholar"] as const;
+export type PaperSourceId = (typeof PAPER_SOURCES)[number];
 export type ThemeForm = {
-  papers: { topic: string; categories: CategoryForm[]; queries: PaperQueryForm[] };
+  papers: { topic: string; categories: CategoryForm[]; queries: PaperQueryForm[]; sources: Record<PaperSourceId, boolean> };
   news: { googleNews: boolean; queries: NewsQueryForm[]; outletKeywords: { ja: string[]; en: string[] } };
   sns: { keywords: string[] };
   candidates: { delivery: "app" | "discord"; maxPapers: number; maxNews: number; adoptUserIds: string[] };
@@ -65,6 +68,10 @@ export function loadTheme(): ThemeForm {
         };
       }),
       queries: Object.entries(obj(p.queries)).map(([id, v]) => ({ id, category: String(obj(v).category ?? ""), openalex: strs(obj(v).openalex), arxiv: strs(obj(v).arxiv) })),
+      // arXiv は書いていなければ使う（今まで通り）。ほかは入れたときだけ
+      sources: Object.fromEntries(
+        PAPER_SOURCES.map((k) => [k, k === "arxiv" ? obj(obj(p.sources)[k]).enabled !== false : obj(obj(p.sources)[k]).enabled === true]),
+      ) as Record<PaperSourceId, boolean>,
     },
     news: {
       googleNews: obj(n.google_news).enabled !== false,
@@ -114,6 +121,7 @@ export function normalizeTheme(f: ThemeForm): ThemeForm {
       topic: f.papers.topic.trim(),
       categories: f.papers.categories.map((c) => ({ ...c, label: c.label.trim(), labelEn: c.labelEn.trim(), groups: c.groups.map(clean).filter((g) => g.length) })),
       queries: f.papers.queries.map((q) => ({ ...q, openalex: clean(q.openalex), arxiv: clean(q.arxiv) })),
+      sources: Object.fromEntries(PAPER_SOURCES.map((k) => [k, !!f.papers.sources?.[k]])) as Record<PaperSourceId, boolean>,
     },
     news: {
       googleNews: !!f.news.googleNews,
@@ -251,6 +259,12 @@ function applyPapers(doc: Document, f: ThemeForm["papers"]) {
     doc.setIn(["queries", q.id, "category"], q.category);
   }
   reorder(doc, ["queries"], f.queries.map((q) => q.id));
+  for (const k of PAPER_SOURCES) {
+    const before = doc.getIn(["sources", k, "enabled"]);
+    // 書いていない既定のまま（arXiv は使う、ほかは使わない）なら書き足さない
+    if (before === undefined && f.sources[k] === (k === "arxiv")) continue;
+    doc.setIn(["sources", k, "enabled"], f.sources[k]);
+  }
 }
 
 function applyNews(doc: Document, f: ThemeForm["news"]) {

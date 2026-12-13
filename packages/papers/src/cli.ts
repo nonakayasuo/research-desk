@@ -15,6 +15,9 @@ import {
 } from "./paths.js";
 import { fetchArxiv } from "./sources/arxiv.js";
 import { fetchOpenAlex } from "./sources/openalex.js";
+import { fetchPubmed } from "./sources/pubmed.js";
+import { fetchCrossref } from "./sources/crossref.js";
+import { fetchSemanticScholar } from "./sources/semanticscholar.js";
 import {
   countNew,
   loadPapersFile,
@@ -64,6 +67,22 @@ async function runCollect(): Promise<void> {
   let attempts = 0;
   const rejectedNow: RejectedPaper[] = [];
 
+  /** 取れた論文を判定にかけ、通ったものを候補に、落としたものを標本にする */
+  const take = (batch: Paper[], category: string, query: string) => {
+    for (const p of batch) {
+      const rel = scoreRelevance(category, p.title, p.abstract, config.limits.min_relevance_score, config.categories?.[category]?.relevance);
+      if (!rel.passed) {
+        // 判定の当否を後から検証できるよう、落としたものも標本として控える
+        rejectedNow.push(toRejected(p, rel.score, query));
+        continue;
+      }
+      const key = paperKey(p);
+      if (seenIncoming.has(key)) continue;
+      seenIncoming.add(key);
+      incoming.push({ ...p, relevanceScore: rel.score });
+    }
+  };
+
   for (const [, q] of Object.entries(config.queries)) {
     for (const query of q.openalex) {
       attempts++;
@@ -95,49 +114,73 @@ async function runCollect(): Promise<void> {
         if (pageItems.length < perPage || unseen > 0) break;
         await sleep(1200);
       }
-      for (const p of batch) {
-        const rel = scoreRelevance(q.category, p.title, p.abstract, config.limits.min_relevance_score, config.categories?.[q.category]?.relevance);
-        if (!rel.passed) {
-          // 判定の当否を後から検証できるよう、落としたものも標本として控える
-          rejectedNow.push(toRejected(p, rel.score, query));
-          continue;
-        }
-        const key = paperKey(p);
-        if (seenIncoming.has(key)) continue;
-        seenIncoming.add(key);
-        incoming.push({ ...p, relevanceScore: rel.score });
-      }
+      take(batch, q.category, query);
       await sleep(1200);   // OpenAlex は連続で叩くと 429 を返す
     }
 
-    if (config.sources?.arxiv?.enabled === false) continue;
-
-    for (const query of q.arxiv) {
-      attempts++;
-      console.log(`[collect] arXiv: ${query}`);
-      let batch: Paper[] = [];
-      try {
-        batch = await fetchArxiv(query, q.category, {
-          maxResults: config.sources?.arxiv?.per_query ?? config.limits.per_query,
-          categories: config.sources?.arxiv?.categories,
-        });
-      } catch (e) {
-        console.warn(`[collect] skip "${query}": ${(e as Error).message}`);
-        failures.push(`arXiv: ${query}`);
-      }
-      for (const p of batch) {
-        const rel = scoreRelevance(q.category, p.title, p.abstract, config.limits.min_relevance_score, config.categories?.[q.category]?.relevance);
-        if (!rel.passed) {
-          // 判定の当否を後から検証できるよう、落としたものも標本として控える
-          rejectedNow.push(toRejected(p, rel.score, query));
-          continue;
+    if (config.sources?.arxiv?.enabled !== false) {
+      for (const query of q.arxiv) {
+        attempts++;
+        console.log(`[collect] arXiv: ${query}`);
+        let batch: Paper[] = [];
+        try {
+          batch = await fetchArxiv(query, q.category, {
+            maxResults: config.sources?.arxiv?.per_query ?? config.limits.per_query,
+            categories: config.sources?.arxiv?.categories,
+          });
+        } catch (e) {
+          console.warn(`[collect] skip "${query}": ${(e as Error).message}`);
+          failures.push(`arXiv: ${query}`);
         }
-        const key = paperKey(p);
-        if (seenIncoming.has(key)) continue;
-        seenIncoming.add(key);
-        incoming.push({ ...p, relevanceScore: rel.score });
+        take(batch, q.category, query);
+        await sleep(3000);
       }
-      await sleep(3000);
+    }
+
+    // 入れた収集元だけ（papers.yaml の sources.<名前>.enabled: true）。語を書いていなければ openalex の語で探す
+    const fromDate = q.from_publication_date ?? config.from_publication_date;
+    const extra: { name: string; enabled: boolean; terms: string[]; wait: number; run: (query: string) => Promise<Paper[]> }[] = [
+      {
+        name: "PubMed",
+        enabled: !!config.sources?.pubmed?.enabled,
+        terms: q.pubmed ?? q.openalex,
+        wait: 1000,
+        run: (query) => fetchPubmed(query, q.category, { maxResults: config.sources?.pubmed?.per_query ?? config.limits.per_query, fromDate, mailto: config.contact_email }),
+      },
+      {
+        name: "Crossref",
+        enabled: !!config.sources?.crossref?.enabled,
+        terms: q.crossref ?? q.openalex,
+        wait: 1000,
+        run: (query) =>
+          fetchCrossref(query, q.category, { maxResults: config.sources?.crossref?.per_query ?? config.limits.per_query, fromDate, mailto: config.contact_email, types: config.sources?.crossref?.types }),
+      },
+      {
+        name: "Semantic Scholar",
+        enabled: !!config.sources?.semanticscholar?.enabled,
+        terms: q.semanticscholar ?? q.openalex,
+        wait: process.env.SEMANTIC_SCHOLAR_API_KEY ? 1100 : 3000,
+        run: (query) =>
+          fetchSemanticScholar(query, q.category, {
+            maxResults: config.sources?.semanticscholar?.per_query ?? config.limits.per_query,
+            fromDate,
+            fieldsOfStudy: config.sources?.semanticscholar?.fields_of_study,
+          }),
+      },
+    ];
+    for (const src of extra) {
+      if (!src.enabled) continue;
+      for (const query of src.terms) {
+        attempts++;
+        console.log(`[collect] ${src.name}: ${query}`);
+        try {
+          take(await src.run(query), q.category, query);
+        } catch (e) {
+          console.warn(`[collect] skip "${query}": ${(e as Error).message}`);
+          failures.push(`${src.name}: ${query}`);
+        }
+        await sleep(src.wait);
+      }
     }
   }
 

@@ -27,6 +27,22 @@ export const SERVICES: Service[] = [
     fields: [{ name: "OPENALEX_API_KEY", label: "API キー", secret: true }],
   },
   {
+    id: "semanticscholar",
+    label: "Semantic Scholar",
+    purpose: "論文の収集で Semantic Scholar を入れたとき。無くても集められますが、共有の枠が混んでいると断られることがあります",
+    optional: true,
+    howto: "https://www.semanticscholar.org/product/api#api-key-form",
+    fields: [{ name: "SEMANTIC_SCHOLAR_API_KEY", label: "API キー", secret: true }],
+  },
+  {
+    id: "ncbi",
+    label: "PubMed（NCBI）",
+    purpose: "論文の収集で PubMed を入れたとき。無くても集められます（鍵があると速く問い合わせられます）",
+    optional: true,
+    howto: "https://support.nlm.nih.gov/kbArticle/?pn=KA-05317",
+    fields: [{ name: "NCBI_API_KEY", label: "API キー", secret: true }],
+  },
+  {
     id: "openrouter",
     label: "OpenRouter",
     purpose: "要旨の和訳と、候補の日本語の紹介。無ければ和訳と紹介をしません",
@@ -114,6 +130,10 @@ export async function testService(id: string, values: Record<string, string | un
     switch (id) {
       case "openalex":
         return verdict(await call(fetchFn, `https://api.openalex.org/works?per-page=1&api_key=${encodeURIComponent(v("OPENALEX_API_KEY"))}`), "使えます");
+      case "semanticscholar":
+        return verdict(await call(fetchFn, "https://api.semanticscholar.org/graph/v1/paper/search?query=test&limit=1&fields=title", { headers: { "x-api-key": v("SEMANTIC_SCHOLAR_API_KEY") } }), "使えます");
+      case "ncbi":
+        return verdict(await call(fetchFn, `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/einfo.fcgi?db=pubmed&retmode=json&api_key=${encodeURIComponent(v("NCBI_API_KEY"))}`), "使えます");
       case "openrouter":
         return verdict(await call(fetchFn, "https://openrouter.ai/api/v1/key", { headers: { Authorization: `Bearer ${v("OPENROUTER_API_KEY")}` } }), "使えます");
       case "discord-webhook": {

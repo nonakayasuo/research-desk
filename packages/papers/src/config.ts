@@ -55,5 +55,7 @@ export function loadGuardrails(): GuardrailsConfig {
 
 /** 論文の検索語が 1 つでもあるか（OpenAlex か arXiv）。無いまま集めると何も集まらない */
 export function hasPaperQueries(cfg: Pick<CollectorConfig, "queries">): boolean {
-  return Object.values(cfg.queries ?? {}).some((q) => (q?.openalex?.length ?? 0) + (q?.arxiv?.length ?? 0) > 0);
+  return Object.values(cfg.queries ?? {}).some(
+    (q) => (q?.openalex?.length ?? 0) + (q?.arxiv?.length ?? 0) + (q?.pubmed?.length ?? 0) + (q?.crossref?.length ?? 0) + (q?.semanticscholar?.length ?? 0) > 0,
+  );
 }

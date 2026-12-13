@@ -1,4 +1,4 @@
-export type PaperSource = "manual" | "openalex" | "arxiv";
+export type PaperSource = "manual" | "openalex" | "arxiv" | "pubmed" | "crossref" | "semanticscholar";
 export type PaperStatus = "reviewed" | "new" | "queued" | "rejected";
 
 export type PaperExtra = { label: string; url: string };
@@ -86,6 +86,10 @@ export type GuardrailsConfig = {
 export type QueryConfig = {
   openalex: string[];
   arxiv: string[];
+  /** PubMed・Crossref・Semantic Scholar で探す語。書かなければ openalex の語で探す（入れた収集元だけ） */
+  pubmed?: string[];
+  crossref?: string[];
+  semanticscholar?: string[];
   category: string;
   /** このクエリ群だけ収集年を遡る（省略時は config の from_publication_date） */
   from_publication_date?: string;
@@ -137,6 +141,12 @@ export type CollectorConfig = {
       /** 検索する arXiv の分野（例: cs.SI）。省略時は全分野 */
       categories?: string[];
     };
+    /** 医学・生命科学（NCBI）。enabled: true で入れる */
+    pubmed?: { enabled?: boolean; per_query?: number };
+    /** DOI のある論文全般（人文・社会科学に強い）。enabled: true で入れる */
+    crossref?: { enabled?: boolean; per_query?: number; types?: string[] };
+    /** 分野を問わない（計算機科学・医学に強い）。enabled: true で入れる。fields_of_study で分野を絞れる（例: Medicine） */
+    semanticscholar?: { enabled?: boolean; per_query?: number; fields_of_study?: string[] };
   };
   translate?: {
     /** OpenRouter のモデル名（省略時は anthropic/claude-haiku-4.5） */

@@ -51,6 +51,20 @@ sources:
     enabled: true
     # 検索する分野を絞るなら書く（https://arxiv.org/category_taxonomy の記号。例: [cs.SI, q-bio.NC]）。書かなければ全分野から探す
     # categories: []
+  # 分野に合わせて足す収集元（画面の「設定 → 研究テーマ → 論文の収集元」でも入り切りできる）。
+  # 検索語は queries の openalex の語を使う。収集元ごとに変えるなら queries.<名前> に pubmed・crossref・semanticscholar を書く
+  pubmed:
+    # 医学・生命科学（NCBI）。MeSH・[tiab] などの PubMed の書き方も使える
+    enabled: false
+    per_query: 20
+  crossref:
+    # DOI のある論文全般。人文・社会科学に強い（要旨が無いものも多い）。本の章も探すなら types: [journal-article, proceedings-article, posted-content, book-chapter]
+    enabled: false
+    per_query: 20
+  semanticscholar:
+    # 分野を問わない。鍵（SEMANTIC_SCHOLAR_API_KEY）があると安定する。fields_of_study で絞れる（例: [Medicine, Psychology]）
+    enabled: false
+    per_query: 20
 recommendation:
   top_percent: 15
   min_cited_by: 3

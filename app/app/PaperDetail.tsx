@@ -56,12 +56,15 @@ export function PaperDetail({
   onAction,
   error,
   shelf,
+  tools,
 }: {
   p: PaperView;
   draft: string;
   onDraft: (v: string) => void;
   /** コレクションとタグの欄（ShelfEditor） */
   shelf?: ReactNode;
+  /** 右上に「画像にする」と並べるボタン（たどる など） */
+  tools?: ReactNode;
   onAction: (a: PaperAction) => void;
   error: string | null;
 }) {
@@ -80,7 +83,8 @@ export function PaperDetail({
         <span className={`${BADGE} ${status.cls}`}>{status.label}</span>
         <span className={`${BADGE} bg-bg text-ink2`}>{catLabel(p.category)}</span>
         {p.recommended && <span className={`${BADGE} bg-success-bg text-success-ink`}>おすすめ</span>}
-        <span className="ml-auto">
+        <span className="ml-auto inline-flex items-center gap-1.5">
+          {tools}
           <PaperCardButton paperId={p.id} />
         </span>
       </div>

@@ -14,6 +14,7 @@ import { Button } from "../ui/button";
 import { PageHeader } from "../ui/page-header";
 import { SearchInput } from "../ui/search-input";
 import { Segmented } from "../ui/segmented";
+import { NetworkTimeline, type TimelineGroup } from "./NetworkTimeline";
 import "./network.css";
 
 type Kind = "p" | "i" | "r";
@@ -27,6 +28,7 @@ type Node = d3.SimulationNodeDatum & {
   n?: number;
   cited?: number | null;
   reviewed?: boolean;
+  year?: number | null;
   search: string;
 };
 type Link = d3.SimulationLinkDatum<Node> & NetworkLink;
@@ -80,7 +82,7 @@ export function NetworkApp({ data: all, collections, membership }: { data: Netwo
   const { nodes, byId, adj } = useMemo(() => {
     const nodes: Node[] = [
       ...data.papers.map((p) => ({
-        id: p.id, t: "p" as const, label: p.label, title: p.title, cat: p.category, cited: p.cited, reviewed: p.status === "reviewed",
+        id: p.id, t: "p" as const, label: p.label, title: p.title, cat: p.category, cited: p.cited, reviewed: p.status === "reviewed", year: p.year,
         search: `${p.label} ${p.title} ${p.authors.map((a) => `${a.name} ${a.institutions.join(" ")}`).join(" ")}`.toLowerCase(),
       })),
       // 図に出す機関は 2 本以上に出てくるものだけ（1 本だけの所属は詳細の著者欄で見える）
@@ -106,7 +108,8 @@ export function NetworkApp({ data: all, collections, membership }: { data: Netwo
 
   const figRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const api = useRef<{ focus: (sel: string | null, q: string) => void; panTo: (id: string) => void } | null>(null);
+  const [years, setYears] = useState<{ from: number; to: number } | null>(null);
+  const api = useRef<{ focus: (sel: string | null, q: string, years: { from: number; to: number } | null) => void; panTo: (id: string) => void } | null>(null);
 
   const clusterColor = (id: string) => {
     const c = clustering.of.get(id);
@@ -214,7 +217,7 @@ export function NetworkApp({ data: all, collections, membership }: { data: Netwo
       .call(stage.drag(sim));
 
     api.current = {
-      focus: (s, q) => {
+      focus: (s, q, yr) => {
         let focus: Set<string> | null = null;
         if (s && ids.has(s)) {
           focus = new Set([s]);
@@ -224,6 +227,8 @@ export function NetworkApp({ data: all, collections, membership }: { data: Netwo
           }
         } else if (q) {
           focus = new Set(ns.filter((n) => n.search.includes(q)).map((n) => n.id));
+        } else if (yr) {
+          focus = new Set(ns.filter((n) => n.t === "p" && n.year != null && n.year >= yr.from && n.year <= yr.to).map((n) => n.id));
         }
         nodeSel.classed("dim", (d) => !!focus && !focus.has(d.id)).classed("on", (d) => d.id === s).classed("show", (d) => !!focus && focus.has(d.id));
         linkSel.classed("dim", (l) => {
@@ -237,7 +242,7 @@ export function NetworkApp({ data: all, collections, membership }: { data: Netwo
         if (n?.x != null) stage.panTo(n.x, n.y!);
       },
     };
-    api.current.focus(selRef.current, queryRef.current);
+    api.current.focus(selRef.current, queryRef.current, yearsRef.current);
 
     return () => stage.destroy();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -245,9 +250,11 @@ export function NetworkApp({ data: all, collections, membership }: { data: Netwo
 
   const selRef = useRef(sel);
   const queryRef = useRef(query);
+  const yearsRef = useRef(years);
   selRef.current = sel;
   queryRef.current = query;
-  useEffect(() => { api.current?.focus(sel, query); }, [sel, query]);
+  yearsRef.current = years;
+  useEffect(() => { api.current?.focus(sel, query, years); }, [sel, query, years]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setSel(null); };
     document.addEventListener("keydown", onKey);
@@ -284,13 +291,13 @@ export function NetworkApp({ data: all, collections, membership }: { data: Netwo
   const topInst = data.institutions.filter((i) => i.n >= 2);
   const starts = [...data.papers].sort((a, b) => (counts.degree.get(b.id) ?? 0) - (counts.degree.get(a.id) ?? 0)).slice(0, 6);
 
-  const Item = ({ id, extra }: { id: string; extra?: string }) => {
+  const Item = ({ id, extra, dot }: { id: string; extra?: string; dot?: string }) => {
     const n = byId.get(id);
     if (!n) return null;
     const t = n.t === "p" ? `${n.label}：${n.title.length > 54 ? `${n.title.slice(0, 54)}…` : n.title}` : n.label;
     return (
       <button type="button" onClick={() => goTo(id)} className="flex min-h-9 w-full items-baseline gap-2 rounded-md px-1 py-1.5 text-left text-[0.86rem] hover:bg-surface2">
-        <i className="inline-block size-2.5 flex-none rounded-full" style={{ background: colour(n) }} />
+        <i className="inline-block size-2.5 flex-none rounded-full" style={{ background: dot ?? colour(n) }} />
         <span>{t}</span>
         {extra ? <em className="ml-auto whitespace-nowrap not-italic text-ink3 tabular-nums">{extra}</em> : null}
       </button>
@@ -410,6 +417,20 @@ export function NetworkApp({ data: all, collections, membership }: { data: Netwo
       </div>
     );
   };
+
+  // 年ごとの流れの群：色分けに合わせて、まとまりか分類
+  const tlGroups: TimelineGroup[] =
+    colorBy === "cluster"
+      ? [
+          ...clustering.clusters.map((c) => ({ key: String(c.n), short: `まとまり ${c.n}`, label: `まとまり ${c.n}${c.terms[0] ? `（${c.terms.slice(0, 2).join("・")}）` : ""}`, color: c.n <= MAX_HUES ? `var(--c${c.n - 1})` : "var(--cx)" })),
+          { key: "", label: "どこにも入らない", color: "var(--cx)" },
+        ]
+      : cats.map((c) => ({ key: c, label: catLabel(c), color: colorOf(c) }));
+  const tlGroupOf = useMemo(
+    () => (colorBy === "cluster" ? (id: string) => String(clustering.of.get(id) ?? "") : (id: string) => paperById.get(id)?.category ?? ""),
+    [colorBy, clustering, paperById],
+  );
+  const tlPapers = useMemo(() => data.papers.filter((p) => !hidden.has(p.category)), [data, hidden]);
 
   const download = (kind: "graphml" | "vosviewer" | "nodes" | "edges") => {
     const input = { papers: data.papers, links: paperLinks(data, new Set(data.papers.map((p) => p.id))), clusterOf: clustering.of, categoryLabel: catLabel };
@@ -545,13 +566,26 @@ export function NetworkApp({ data: all, collections, membership }: { data: Netwo
                   <span className="text-[0.8rem] font-normal text-ink2 tabular-nums">{c.ids.length}本</span>
                   {c.terms.length ? <span className="min-w-0 truncate text-[0.82rem] font-normal text-ink2">{c.terms.join("・")}</span> : null}
                 </p>
-                <div className="mt-1 flex flex-col">{c.central.map((id) => <Item key={id} id={id} />)}</div>
+                <div className="mt-1 flex flex-col">{c.central.map((id) => <Item key={id} id={id} dot={clusterColor(id)} />)}</div>
               </li>
             ))}
           </ol>
         ) : (
           <p className="text-ink2">まだ群に分けられるほどのつながりがありません。</p>
         )}
+      </section>
+
+      <section className="mt-8">
+        <h2 className="mb-1 font-serif text-xl font-bold">年ごとの流れ</h2>
+        <p className="mb-3 text-[0.84rem] text-ink2">
+          出た年ごとの本数を、{colorBy === "cluster" ? "まとまり" : "分類"}ごとに積んだもの（上の「色分け」で切り替え）。柱を押すと、その年の論文を図で強調します。
+          {years ? (
+            <button type="button" onClick={() => setYears(null)} className="ml-2 cursor-pointer font-semibold text-accent hover:underline">
+              {years.from === years.to ? years.from : `${years.from}–${years.to}`} 年の強調を外す
+            </button>
+          ) : null}
+        </p>
+        <NetworkTimeline papers={tlPapers} groups={tlGroups} groupOf={tlGroupOf} focus={years} onFocus={(r) => { setYears(r); setSel(null); setQuery(""); if (r) figRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }} onPick={goTo} />
       </section>
 
       <section className="mt-8 grid gap-x-12 gap-y-7 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">

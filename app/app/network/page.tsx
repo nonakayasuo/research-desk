@@ -1,4 +1,5 @@
 import { loadNetwork } from "@research-desk/papers/network/fetch";
+import { loadLibrary } from "@research-desk/papers/store/collections";
 import { EmptyState } from "../ui/empty-state";
 import { PageHeader } from "../ui/page-header";
 import { NetworkApp } from "./NetworkApp";
@@ -18,5 +19,9 @@ export default function NetworkPage() {
       </main>
     );
   }
-  return <NetworkApp data={data} />;
+  // コレクションごとに図を絞れるように、論文 → コレクションの対応を渡す
+  const lib = loadLibrary();
+  const membership: Record<string, string[]> = {};
+  for (const [id, it] of Object.entries(lib.items)) if (it.collections?.length) membership[id] = it.collections;
+  return <NetworkApp data={data} collections={lib.collections} membership={membership} />;
 }

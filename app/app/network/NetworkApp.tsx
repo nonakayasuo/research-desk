@@ -3,6 +3,10 @@
 import * as d3 from "d3";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { NetworkFile, NetworkLink } from "@research-desk/papers/network/graph";
+import { clusterPapers } from "@research-desk/papers/network/cluster";
+import { paperLinks, toEdgesCsv, toGraphML, toNodesCsv, toVosviewer } from "@research-desk/papers/network/export";
+import type { Collection } from "@research-desk/papers/store/collections";
+import { Download } from "lucide-react";
 import { useCategoryLabel, useCategoryOrder } from "../CategoryLabels";
 import { countryNames } from "../paper-view";
 import { createStage } from "../graph/stage";
@@ -27,6 +31,7 @@ type Node = d3.SimulationNodeDatum & {
 };
 type Link = d3.SimulationLinkDatum<Node> & NetworkLink;
 type View = "papers" | "inst" | "roots";
+type ColorBy = "cat" | "cluster";
 
 const VIEWS: { v: View; label: string; types: Kind[]; kinds: NetworkLink["k"][] }[] = [
   { v: "papers", label: "論文どうし", types: ["p"], kinds: ["cite", "share", "author"] },
@@ -37,8 +42,30 @@ const MAX_HUES = 7;
 const R = (n: Node) => (n.t === "p" ? Math.min(5 + Math.sqrt(n.cited || 0) * 0.45, 20) : n.t === "i" ? 3.5 + (n.n ?? 1) * 2 : 3 + (n.n ?? 1) * 1.4);
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("ja-JP", { year: "numeric", month: "long", day: "numeric" });
 
-export function NetworkApp({ data }: { data: NetworkFile }) {
+export function NetworkApp({ data: all, collections, membership }: { data: NetworkFile; collections: Collection[]; membership: Record<string, string[]> }) {
   const catLabel = useCategoryLabel();
+  // コレクションで絞ると、図・まとまり・集計・書き出しのすべてがそのコレクションの論文だけになる
+  const [collection, setCollection] = useState("");
+  const data = useMemo<NetworkFile>(() => {
+    if (!collection) return all;
+    const papers = all.papers.filter((p) => membership[p.id]?.includes(collection));
+    const ids = new Set(papers.map((p) => p.id));
+    const links = all.links.filter((l) => ids.has(l.s) && (l.k === "inst" || l.k === "root" || ids.has(l.t)));
+    const used = new Set(links.map((l) => l.t));
+    const instN = new Map<string, number>();
+    for (const l of links) if (l.k === "inst") instN.set(l.t, (instN.get(l.t) ?? 0) + 1);
+    const rootN = new Map<string, number>();
+    for (const l of links) if (l.k === "root") rootN.set(l.t, (rootN.get(l.t) ?? 0) + 1);
+    return {
+      ...all,
+      papers,
+      links,
+      institutions: all.institutions.filter((i) => used.has(i.id)).map((i) => ({ ...i, n: instN.get(i.id) ?? 0 })).sort((a, b) => b.n - a.n),
+      roots: all.roots.filter((r) => used.has(r.id)).map((r) => ({ ...r, n: rootN.get(r.id) ?? 0 })).filter((r) => r.n >= 2),
+    };
+  }, [all, collection, membership]);
+  const clustering = useMemo(() => clusterPapers(data.papers, data.links), [data]);
+  const [colorBy, setColorBy] = useState<ColorBy>("cat");
   const catOrder = useCategoryOrder();
   // 分類の色は出てくる順に固定で割り当てる（絞り込んでも塗り直さない）。8 つ目以降は灰色
   const cats = useMemo(() => {
@@ -81,7 +108,11 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const api = useRef<{ focus: (sel: string | null, q: string) => void; panTo: (id: string) => void } | null>(null);
 
-  const colour = (n: Node) => (n.t === "p" ? colorOf(n.cat!) : n.t === "i" ? "var(--ink)" : "var(--ink3)");
+  const clusterColor = (id: string) => {
+    const c = clustering.of.get(id);
+    return c && c <= MAX_HUES ? `var(--c${c - 1})` : "var(--cx)";
+  };
+  const colour = (n: Node) => (n.t === "p" ? (colorBy === "cluster" ? clusterColor(n.id) : colorOf(n.cat!)) : n.t === "i" ? "var(--ink)" : "var(--ink3)");
 
   // 図を組む（表示・絞り込みが変わったら組み直す）
   useEffect(() => {
@@ -90,11 +121,14 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
     const gL = stage.links;
     const gN = stage.nodes;
     // 分類ごとに円周上へ島の中心を置く
+    // 色分けが「まとまり」なら群ごと、「分類」なら分類ごとに島を作る
+    const groups = colorBy === "cluster" ? clustering.clusters.map((c) => String(c.n)) : cats;
+    const groupOf = (n: Node) => (colorBy === "cluster" ? String(clustering.of.get(n.id) ?? "") : n.cat);
     const center = (c?: string): [number, number] => {
       const { W, H } = stage.size();
-      const i = c ? cats.indexOf(c) : -1;
-      if (i < 0 || cats.length < 2) return [W / 2, H / 2];
-      const a = (i / cats.length) * 2 * Math.PI - Math.PI / 2;
+      const i = c ? groups.indexOf(c) : -1;
+      if (i < 0 || groups.length < 2) return [W / 2, H / 2];
+      const a = (i / groups.length) * 2 * Math.PI - Math.PI / 2;
       return [W / 2 + Math.cos(a) * W * 0.3, H / 2 + Math.sin(a) * H * 0.3];
     };
 
@@ -107,7 +141,7 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
     ns = ns.filter((n) => n.t === "p" || deg.has(n.id));
     for (const n of ns) {
       if (n.x == null) {
-        const [cx, cy] = n.t === "p" ? center(n.cat) : [W0 / 2, H0 / 2];
+        const [cx, cy] = n.t === "p" ? center(groupOf(n)) : [W0 / 2, H0 / 2];
         n.x = cx + (Math.random() - 0.5) * 60;
         n.y = cy + (Math.random() - 0.5) * 60;
       }
@@ -123,7 +157,7 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
       .style("stroke", (l) => {
         if (l.k !== "share") return null;
         const a = byId.get(l.s)!, b = byId.get(l.t)!;
-        return a.cat === b.cat ? colorOf(a.cat!) : "var(--ink3)";
+        return groupOf(a) && groupOf(a) === groupOf(b) ? colour(a) : "var(--ink3)";
       })
       .style("stroke-width", (l) => (l.k === "share" ? 0.6 + (l.w ?? 1) * 0.45 : null));
 
@@ -148,8 +182,8 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
         .distance((l) => (l.k === "share" ? 70 - Math.min(l.w ?? 1, 8) * 3 : l.k === "cite" ? 55 : l.k === "author" ? 45 : 60))
         .strength((l) => (l.k === "share" ? Math.min(0.04 * (l.w ?? 1), 0.35) : l.k === "inst" || l.k === "root" ? 0.07 : 0.3)))
       .force("charge", d3.forceManyBody<Node>().strength((n) => (n.t === "p" ? -150 : -50)))
-      .force("x", d3.forceX<Node>((n) => (n.t === "p" ? center(n.cat)[0] : stage.size().W / 2)).strength((n) => (n.t === "p" ? 0.08 : 0.01)))
-      .force("y", d3.forceY<Node>((n) => (n.t === "p" ? center(n.cat)[1] : stage.size().H / 2)).strength((n) => (n.t === "p" ? 0.08 : 0.01)))
+      .force("x", d3.forceX<Node>((n) => (n.t === "p" ? center(groupOf(n))[0] : stage.size().W / 2)).strength((n) => (n.t === "p" ? 0.08 : 0.01)))
+      .force("y", d3.forceY<Node>((n) => (n.t === "p" ? center(groupOf(n))[1] : stage.size().H / 2)).strength((n) => (n.t === "p" ? 0.08 : 0.01)))
       .force("collide", d3.forceCollide<Node>((n) => R(n) + 4));
 
     const tick = () => {
@@ -207,7 +241,7 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
 
     return () => stage.destroy();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, hidden, nodes, data, cats]);
+  }, [view, hidden, nodes, data, cats, colorBy, clustering]);
 
   const selRef = useRef(sel);
   const queryRef = useRef(query);
@@ -285,6 +319,12 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
           <p className="text-[0.8rem] font-semibold" style={{ color: "var(--ink2)" }}>
             <i className="mr-1.5 inline-block size-2.5 rounded-full" style={{ background: colorOf(p.category) }} />
             {catLabel(p.category)}・{p.status === "reviewed" ? "読了" : "採用"}
+            {clustering.of.has(p.id) ? (
+              <>
+                ・<i className="mx-1 inline-block size-2.5 rounded-full" style={{ background: clusterColor(p.id) }} />
+                まとまり {clustering.of.get(p.id)}
+              </>
+            ) : null}
           </p>
           <h2 className="mt-1 font-serif text-lg font-bold leading-snug">
             <a href={`/?id=${encodeURIComponent(p.id)}`} className="text-ink hover:text-accent">{p.title}</a>
@@ -345,7 +385,7 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
     return (
       <>
         <h2 className="font-serif text-lg font-bold">読み方</h2>
-        <p className="mt-2 text-[0.9rem]">点は論文で、色は分類です。塗りつぶしは読了、白抜きは採用（未読）。点をクリックすると、著者と所属、つながっている論文がここに出ます。</p>
+        <p className="mt-2 text-[0.9rem]">点は論文で、色は分類です（「色分け」を「まとまり」にすると、参考文献の重なりで分けた群の色になります）。塗りつぶしは読了、白抜きは採用（未読）。点をクリックすると、著者と所属、つながっている論文がここに出ます。</p>
         <p className="mt-2 text-[0.9rem]">「大学・機関」に切り替えると、論文と著者の所属先がつながります。「土台の文献」は、セットの3本以上が共通して引いているセット外の文献です。</p>
         <Group h="つながりの多い論文" items={starts.map((p) => <Item key={p.id} id={p.id} extra={`${counts.degree.get(p.id) ?? 0}本`} />)} />
       </>
@@ -369,6 +409,24 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
         ))}
       </div>
     );
+  };
+
+  const download = (kind: "graphml" | "vosviewer" | "nodes" | "edges") => {
+    const input = { papers: data.papers, links: paperLinks(data, new Set(data.papers.map((p) => p.id))), clusterOf: clustering.of, categoryLabel: catLabel };
+    const [body, ext, type] =
+      kind === "graphml"
+        ? [toGraphML(input), "graphml", "application/xml"]
+        : kind === "vosviewer"
+          ? [toVosviewer(input), "vosviewer.json", "application/json"]
+          : kind === "nodes"
+            ? [`\ufeff${toNodesCsv(input)}`, "papers.csv", "text/csv"]
+            : [`\ufeff${toEdgesCsv(input)}`, "links.csv", "text/csv"];
+    const name = collections.find((c) => c.id === collection)?.name;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([body], { type: `${type};charset=utf-8` }));
+    a.download = `network${name ? `-${name.replace(/[\\/:*?"<>|\s]+/g, "_")}` : ""}.${ext}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 
   const stat = (v: number, l: string) => (
@@ -396,6 +454,30 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
 
       <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2.5 border-t border-border pt-3.5">
         <Segmented label="表示" value={view} onValueChange={setView} options={VIEWS.map((x) => ({ value: x.v, label: x.label }))} />
+        <Segmented
+          label="色分け"
+          value={colorBy}
+          onValueChange={setColorBy}
+          options={[
+            { value: "cat", label: "分類" },
+            { value: "cluster", label: "まとまり" },
+          ]}
+        />
+        {collections.length ? (
+          <label className="inline-flex items-center gap-2 text-[0.84rem] font-semibold text-ink2">
+            コレクション
+            <select
+              value={collection}
+              onChange={(e) => { setCollection(e.target.value); setSel(null); }}
+              className="min-h-9 rounded-card-sm border border-border bg-surface px-2 text-[0.84rem] text-ink outline-none focus:border-accent"
+            >
+              <option value="">すべて（採用・読了）</option>
+              {collections.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <div className="flex flex-wrap gap-1.5" aria-label="分類で絞り込む">
           {cats.map((c) => {
             const on = !hidden.has(c);
@@ -407,7 +489,7 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
                 onClick={() => setHidden((h) => { const x = new Set(h); if (on) x.add(c); else x.delete(c); return x; })}
                 className={`inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border px-3 text-[0.84rem] font-semibold transition-colors ${on ? "border-border bg-surface text-ink2 hover:border-accent" : "border-dashed border-border text-ink3 line-through hover:text-ink2"}`}
               >
-                <i className="inline-block size-2.5 rounded-full" style={on ? { background: colorOf(c) } : { border: `2px solid ${colorOf(c)}` }} />
+                <i className="inline-block size-2.5 rounded-full" style={on ? { background: colorBy === "cat" ? colorOf(c) : "var(--ink3)" } : { border: `2px solid ${colorBy === "cat" ? colorOf(c) : "var(--ink3)"}` }} />
                 {catLabel(c)}
               </button>
             );
@@ -447,6 +529,31 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
         </aside>
       </div>
 
+      <section className="mt-8">
+        <h2 className="mb-1 font-serif text-xl font-bold">まとまり</h2>
+        <p className="mb-3 text-[0.84rem] text-ink2">
+          同じ文献を参考にしている・引用し合っている論文どうしを群に分けたもの（Louvain 法）。語は、その群の題名に多くほかの群に少ない語です。
+          {data.papers.length - clustering.of.size > 0 ? `どの群にも入らない論文が ${data.papers.length - clustering.of.size} 本あります。` : ""}
+        </p>
+        {clustering.clusters.length ? (
+          <ol className="grid gap-x-8 gap-y-4 md:grid-cols-2">
+            {clustering.clusters.map((c) => (
+              <li key={c.n} className="border-t border-border pt-2.5">
+                <p className="flex items-baseline gap-2 text-[0.92rem] font-bold">
+                  <i className="inline-block size-3 flex-none translate-y-0.5 rounded-full" style={{ background: c.n <= MAX_HUES ? `var(--c${c.n - 1})` : "var(--cx)" }} />
+                  まとまり {c.n}
+                  <span className="text-[0.8rem] font-normal text-ink2 tabular-nums">{c.ids.length}本</span>
+                  {c.terms.length ? <span className="min-w-0 truncate text-[0.82rem] font-normal text-ink2">{c.terms.join("・")}</span> : null}
+                </p>
+                <div className="mt-1 flex flex-col">{c.central.map((id) => <Item key={id} id={id} />)}</div>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-ink2">まだ群に分けられるほどのつながりがありません。</p>
+        )}
+      </section>
+
       <section className="mt-8 grid gap-x-12 gap-y-7 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div>
           <h2 className="mb-3 font-serif text-xl font-bold">2本以上に出てくる大学・研究機関</h2>
@@ -469,13 +576,14 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
         <summary className="cursor-pointer font-semibold">表で見る（{data.papers.length}本）</summary>
         <table className="mt-3 w-full text-left text-[0.86rem]">
           <thead className="text-ink2">
-            <tr><th className="py-1 pr-3">論文</th><th className="pr-3">分類</th><th className="pr-3 text-right">被引用</th><th className="text-right">つながり</th></tr>
+            <tr><th className="py-1 pr-3">論文</th><th className="pr-3">分類</th><th className="pr-3 text-right">まとまり</th><th className="pr-3 text-right">被引用</th><th className="text-right">つながり</th></tr>
           </thead>
           <tbody>
             {[...data.papers].sort((a, b) => (counts.degree.get(b.id) ?? 0) - (counts.degree.get(a.id) ?? 0)).map((p) => (
               <tr key={p.id} className="border-t border-border">
                 <td className="py-1 pr-3"><button type="button" onClick={() => goTo(p.id)} className="text-left hover:text-accent"><b>{p.label}</b> {p.title}</button></td>
                 <td className="pr-3 whitespace-nowrap">{catLabel(p.category)}</td>
+                <td className="pr-3 text-right tabular-nums">{clustering.of.get(p.id) ?? "—"}</td>
                 <td className="pr-3 text-right tabular-nums">{p.cited ?? "—"}</td>
                 <td className="text-right tabular-nums">{counts.degree.get(p.id) ?? 0}</td>
               </tr>
@@ -483,6 +591,27 @@ export function NetworkApp({ data }: { data: NetworkFile }) {
           </tbody>
         </table>
       </details>
+
+      <section className="mt-8 flex flex-wrap items-center gap-2">
+        <h2 className="mr-2 font-serif text-lg font-bold">書き出す</h2>
+        <Button onClick={() => download("graphml")} title="Gephi・Cytoscape などで開ける形">
+          <Download aria-hidden />
+          GraphML
+        </Button>
+        <Button onClick={() => download("vosviewer")} title="VOSviewer の JSON 形式">
+          <Download aria-hidden />
+          VOSviewer
+        </Button>
+        <Button onClick={() => download("nodes")} title="論文の表（まとまりの番号つき）">
+          <Download aria-hidden />
+          CSV（論文）
+        </Button>
+        <Button onClick={() => download("edges")} title="論文どうしの線の表">
+          <Download aria-hidden />
+          CSV（線）
+        </Button>
+        <span className="text-[0.8rem] text-ink2">今の絞り込み（コレクション）の論文と、論文どうしの線を書き出します。</span>
+      </section>
 
       <p className="mt-8 text-[0.8rem] text-ink2">
         {fmtDate(data.generatedAt)}に OpenAlex から作成（<code>bun run papers:network</code> で作り直す）。DOI、arXiv ID、題名の順で照合。OpenAlex に無い論文は著者名だけでつないでいます。所属は論文に書かれた時点のもの。

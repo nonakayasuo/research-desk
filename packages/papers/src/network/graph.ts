@@ -35,6 +35,8 @@ export type NetworkPaper = {
   authors: { name: string; institutions: string[] }[];
   /** OpenAlex で見つかったか。見つからない論文は参考文献のつながりがわからない */
   matched: boolean;
+  /** 参考文献の本数（まとまりの計算に使う。古い network.json には無い） */
+  refs?: number;
 };
 export type NetworkInstitution = { id: string; name: string; country: string | null; n: number };
 export type NetworkRoot = { id: string; label: string; title: string; year: number | null; institution: string | null; n: number };
@@ -95,6 +97,7 @@ export function buildGraph(
       url: p.url,
       authors,
       matched: Boolean(w),
+      refs: w ? w.refs.length : undefined,
     };
   });
 

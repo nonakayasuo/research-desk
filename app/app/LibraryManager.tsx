@@ -2,9 +2,10 @@
 
 import type { Collection } from "@research-desk/papers/store/collections";
 import { FolderCog, Trash2 } from "lucide-react";
-import { useState, useTransition } from "react";
+import type { Follow } from "@research-desk/papers/store/follows";
+import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { deleteCollectionAction, deleteTagAction, renameCollectionAction, renameTagAction } from "./actions";
+import { deleteCollectionAction, deleteTagAction, listFollowsAction, renameCollectionAction, renameTagAction, setFollowAction } from "./actions";
 import { Button } from "./ui/button";
 import { Modal } from "./ui/dialog";
 
@@ -22,6 +23,10 @@ export function LibraryManager({
 }) {
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
+  const [follows, setFollows] = useState<Follow[] | null>(null);
+  useEffect(() => {
+    if (open) void listFollowsAction().then(setFollows);
+  }, [open]);
   const run = (f: () => Promise<{ ok: true } | { ok: false; message: string }>, done: string) =>
     start(async () => {
       const r = await f();
@@ -39,7 +44,7 @@ export function LibraryManager({
         <FolderCog aria-hidden />
         整理
       </Button>
-      <Modal open={open} onOpenChange={setOpen} title="コレクションとタグを整理する" description="名前を変えるか、消します。消しても論文は消えず、入れた記録・付けた記録だけが外れます。">
+      <Modal open={open} onOpenChange={setOpen} title="コレクション・タグ・追いかけを整理する" description="名前を変えるか、消します。消しても論文は消えず、入れた記録・付けた記録だけが外れます。">
         <div className="mt-4 grid gap-5 overflow-y-auto">
           <section>
             <h3 className="mb-2 text-[0.84rem] font-bold text-ink2">コレクション</h3>
@@ -77,6 +82,41 @@ export function LibraryManager({
               </ul>
             ) : (
               <p className="text-[0.82rem] text-ink3">まだありません。論文の詳細の「タグ」で付けられます。</p>
+            )}
+          </section>
+          <section>
+            <h3 className="mb-2 text-[0.84rem] font-bold text-ink2">追いかけている著者・掲載誌</h3>
+            {follows?.length ? (
+              <ul className="grid gap-1.5">
+                {follows.map((f) => (
+                  <li key={f.id} className="flex flex-wrap items-center gap-2">
+                    <span className="min-w-0 flex-1 truncate text-[0.86rem] text-ink">
+                      {f.name}
+                      <span className="ml-2 text-[0.74rem] text-ink3">
+                        {f.kind === "author" ? "著者" : "掲載誌"}・{f.since} から
+                      </span>
+                    </span>
+                    <Button
+                      disabled={pending}
+                      onClick={() =>
+                        start(async () => {
+                          const r = await setFollowAction({ kind: f.kind, id: f.id, name: f.name, category: f.category }, false);
+                          if (!r.ok) {
+                            toast.error(r.message);
+                            return;
+                          }
+                          setFollows((xs) => xs?.filter((x) => x.id !== f.id) ?? null);
+                          toast.success(`「${f.name}」を追いかけるのをやめました`);
+                        })
+                      }
+                    >
+                      やめる
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-[0.82rem] text-ink3">{follows ? "まだありません。論文の詳細の「追いかける」で始められます。" : "読み込んでいます…"}</p>
             )}
           </section>
         </div>

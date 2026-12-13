@@ -11,6 +11,8 @@ import type { PaperStatus } from "@research-desk/papers/types";
 import { loadConfig } from "@research-desk/papers/config";
 import { describeImport, importToLibrary } from "@research-desk/papers/import/library";
 import { addSnowballPicks, snowball, type Direction, type SnowballResult } from "@research-desk/papers/discover/snowball";
+import { followTargets, type FollowTarget } from "@research-desk/papers/discover/follow";
+import { addFollow, loadFollows, removeFollow, type Follow, type FollowKind } from "@research-desk/papers/store/follows";
 import {
   createCollection,
   deleteCollection,
@@ -152,4 +154,29 @@ export async function snowballAction(paperId: string, direction: Direction, refr
 export async function addSnowballAction(paperId: string, direction: Direction, ids: string[]): Promise<ShelfResult<string>> {
   if (isDemo()) return { ok: false, message: "見本のデータを見ているあいだは入れません" };
   return shelfTry(() => describeImport(addSnowballPicks(String(paperId), direction, (ids ?? []).map(String))));
+}
+
+/* ───────── 追いかける（docs/library-design.md §4） ───────── */
+
+/** 論文の著者と掲載誌（追いかけているかの印つき） */
+export async function followTargetsAction(paperId: string): Promise<ShelfResult<{ notFound: boolean; targets: FollowTarget[] }>> {
+  if (isDemo()) return { ok: false, message: "見本のデータを見ているあいだは使えません（外に問い合わせないため）" };
+  try {
+    return { ok: true, value: await followTargets(String(paperId)) };
+  } catch (e) {
+    return { ok: false, message: `著者と掲載誌を取れませんでした（${(e as Error).message}）` };
+  }
+}
+
+/** 追いかける・やめる */
+export async function setFollowAction(t: { kind: FollowKind; id: string; name: string; category: string }, on: boolean): Promise<ShelfResult<null>> {
+  return shelfTry(() => {
+    if (on) addFollow({ kind: t.kind === "venue" ? "venue" : "author", id: String(t.id), name: String(t.name), category: String(t.category) });
+    else removeFollow(String(t.id));
+    return null;
+  });
+}
+
+export async function listFollowsAction(): Promise<Follow[]> {
+  return loadFollows();
 }

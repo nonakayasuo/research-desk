@@ -8,6 +8,7 @@ import { LibraryManager } from "./LibraryManager";
 import { ShelfEditor } from "./ShelfEditor";
 import { PdfEditor } from "./PdfEditor";
 import { SnowballButton } from "./SnowballButton";
+import { FollowButton } from "./FollowButton";
 import { ExportMenu, PAPER_EXPORTS, type ExportItem } from "./ui/export-menu";
 import type { Collection, Shelf } from "@research-desk/papers/store/collections";
 import { RotateCw, SlidersHorizontal } from "lucide-react";
@@ -601,7 +602,12 @@ export function PapersApp({
                     />
                   </>
                 }
-                tools={<SnowballButton paperId={selected.id} onAdded={reloadLibrary} />}
+                tools={
+                  <>
+                    <FollowButton paperId={selected.id} category={selected.category} />
+                    <SnowballButton paperId={selected.id} onAdded={reloadLibrary} />
+                  </>
+                }
                 error={error}
                 onAction={(a) => void runAction(selected, a)}
               />

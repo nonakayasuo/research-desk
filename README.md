@@ -7,7 +7,7 @@ A small research inbox for any field: collect papers (OpenAlex, arXiv, PubMed, C
 
 | いつでも使う（核） | 研究に合わせて足す（設定 → 機能） |
 | --- | --- |
-| 論文の収集（OpenAlex・arXiv、分野に合わせて PubMed・Crossref・Semantic Scholar）・受信箱・文献庫（読了・メモ・コレクション・タグ・PDF・カード画像）・つながりの図・書き出し（RIS・BibTeX・CSV） | **ニュース**（Google ニュース・媒体の RSS）／ **SNS**（Bluesky・X の投稿の収集と広がりの分析。計算社会科学向け） |
+| 論文の収集（OpenAlex・arXiv、分野に合わせて PubMed・Crossref・Semantic Scholar）・受信箱・文献庫（読了・メモ・コレクション・タグ・PDF・カード画像）・参考文献と被引用をたどる・つながりの図・書き出し（RIS・BibTeX・CSV） | **ニュース**（Google ニュース・媒体の RSS）／ **SNS**（Bluesky・X の投稿の収集と広がりの分析。計算社会科学向け） |
 
 新しく始めると論文だけで動き、ニュースと SNS は「設定 → 機能」で入れたときだけ出ます（今までのデータで使っている人は、全部入りのまま）。これからの計画（論文の取り込み・Zotero との行き来・引用をたどる発見・関係の分析）は [docs/library-design.md](./docs/library-design.md)。
 

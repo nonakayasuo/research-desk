@@ -73,6 +73,10 @@ research desk を、**どの分野の研究者でも使える「論文を集め�
   検索語は `queries.<ID>.<名前>` に書けばそれを、無ければ `openalex` の語を使う。ID は DOI があれば OpenAlex の収集と同じ `doi-…`（無ければ `pmid-…`・`s2-…`・`crossref-…`）。
   混んでいる（429・503）ときは `Retry-After` に従って何度かやり直し、だめならその検索語だけ失敗として残す（`sources/http.ts`）。鍵は「設定 → 鍵」に Semantic Scholar・PubMed（NCBI）を足した
 - **追いかける**：決めた著者・掲載誌の新着を候補にする
+- たどる（PR C-2）：`packages/papers/src/discover/snowball.ts`。起点の OpenAlex の記録は「つながり」の取り置き（`network-cache.json`）を使い、無ければ探して書き足す。
+  参考文献は `referenced_works` の先頭 200 本を ID で引き、被引用は `filter=cites:<ID>` を被引用数の多い順に 100 本。結果は `papers/snowball.json` に 7 日取り置く。
+  並びは「手元に無い → 起点の分類の判定に通る → 被引用の多い」順。選んだものは取り込みと同じ `addToLibrary`（手で足した論文として「採用」）で入れ、起点のコレクションに入れ、メモに「〜の参考文献からたどった」と書く。
+  画面は論文の詳細の「たどる」、コマンドは `bun run papers:snowball <ID> [--citations] [--add <ID…>|all]`
 
 ## 5. 段階 D：関係性の分析
 

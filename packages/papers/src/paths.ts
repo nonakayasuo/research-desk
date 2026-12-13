@@ -20,6 +20,8 @@ export let NETWORK_JSON = "";
 export let NETWORK_CACHE_JSON = "";
 /** コレクションとタグ（docs/library-design.md §3） */
 export let LIBRARY_JSON = "";
+/** 参考文献・被引用をたどった結果の取り置き（docs/library-design.md §4） */
+export let SNOWBALL_JSON = "";
 
 function resolvePaths(): void {
   PAPERS_DIR = dataPath("papers");
@@ -35,6 +37,7 @@ function resolvePaths(): void {
   NETWORK_JSON = path.join(PAPERS_DIR, "network.json");
   NETWORK_CACHE_JSON = path.join(PAPERS_DIR, "network-cache.json");
   LIBRARY_JSON = path.join(PAPERS_DIR, "library.json");
+  SNOWBALL_JSON = path.join(PAPERS_DIR, "snowball.json");
 }
 resolvePaths();
 onDataDirChange(resolvePaths);

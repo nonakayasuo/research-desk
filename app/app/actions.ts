@@ -9,7 +9,8 @@ import {
 } from "@research-desk/papers/store/inbox";
 import type { PaperStatus } from "@research-desk/papers/types";
 import { loadConfig } from "@research-desk/papers/config";
-import { importToLibrary } from "@research-desk/papers/import/library";
+import { describeImport, importToLibrary } from "@research-desk/papers/import/library";
+import { addSnowballPicks, snowball, type Direction, type SnowballResult } from "@research-desk/papers/discover/snowball";
 import {
   createCollection,
   deleteCollection,
@@ -132,4 +133,23 @@ export async function suggestPdfsAction(paperId: string): Promise<ShelfResult<{ 
     if (!p) throw new Error("その論文は手元にありません");
     return suggestPdfs(p);
   });
+}
+
+/* ───────── たどる（docs/library-design.md §4） ───────── */
+
+/** 起点の論文から、参考文献か被引用をたどる（OpenAlex。7 日取り置く） */
+export async function snowballAction(paperId: string, direction: Direction, refresh = false): Promise<ShelfResult<SnowballResult>> {
+  if (isDemo()) return { ok: false, message: "見本のデータを見ているあいだは、たどれません（外に問い合わせないため）。見本を閉じてから使ってください" };
+  if (direction !== "references" && direction !== "citations") return { ok: false, message: "たどる向きが違います" };
+  try {
+    return { ok: true, value: await snowball(String(paperId), direction, { refresh: !!refresh }) };
+  } catch (e) {
+    return { ok: false, message: `たどれませんでした（${(e as Error).message}）` };
+  }
+}
+
+/** たどった候補のうち選んだものを文献庫に入れる（起点と同じコレクションに入れる） */
+export async function addSnowballAction(paperId: string, direction: Direction, ids: string[]): Promise<ShelfResult<string>> {
+  if (isDemo()) return { ok: false, message: "見本のデータを見ているあいだは入れません" };
+  return shelfTry(() => describeImport(addSnowballPicks(String(paperId), direction, (ids ?? []).map(String))));
 }

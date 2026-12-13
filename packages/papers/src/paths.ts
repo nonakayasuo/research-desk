@@ -22,6 +22,8 @@ export let NETWORK_CACHE_JSON = "";
 export let LIBRARY_JSON = "";
 /** 参考文献・被引用をたどった結果の取り置き（docs/library-design.md §4） */
 export let SNOWBALL_JSON = "";
+/** 追いかけている著者・掲載誌（docs/library-design.md §4） */
+export let FOLLOWS_JSON = "";
 
 function resolvePaths(): void {
   PAPERS_DIR = dataPath("papers");
@@ -38,6 +40,7 @@ function resolvePaths(): void {
   NETWORK_CACHE_JSON = path.join(PAPERS_DIR, "network-cache.json");
   LIBRARY_JSON = path.join(PAPERS_DIR, "library.json");
   SNOWBALL_JSON = path.join(PAPERS_DIR, "snowball.json");
+  FOLLOWS_JSON = path.join(PAPERS_DIR, "follows.json");
 }
 resolvePaths();
 onDataDirChange(resolvePaths);

@@ -6,6 +6,7 @@ topic: ""
 #   label / label_en … 画面とカード画像に出す名前
 #   relevance        … 集めた論文を研究テーマに関係あるとみなす条件（省略すると検索語に当たったものを全部通す）
 #     groups:  各グループから 1 語でも当たれば 1 点。min_groups（省略時はすべて）以上で通す
+#     terms・rules:  題名にあるか・何回出るかまで決めたいときの書き方。例は examples/themes/climate-misinformation/papers.yaml
 # 例:
 #   oncology:
 #     label: がん

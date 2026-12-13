@@ -5,7 +5,7 @@ topic: how climate change information and misinformation spread and are received
 #   label / label_en … 画面とカード画像に出す名前
 #   relevance        … 集めた論文を研究テーマに関係あるとみなす条件（省略すると検索語に当たったものを全部通す）
 #     groups:  各グループから 1 語でも当たれば 1 点。min_groups（省略時はすべて）以上で通す
-#     preset:  作り込んだ判定を名前で使う（packages/papers/src/filter/presets.ts）。この雛形の 3 つは作者のテーマ用
+#     terms・rules:  語の一覧に名前を付け、題名にあるか・何回出るかを組み合わせて点数を決める（下の 2 つが例。書き方は packages/papers/src/filter/relevance.ts）
 # 自分のテーマに変えるときの例:
 #   oncology:
 #     label: がん
@@ -17,7 +17,26 @@ categories:
   climate-misinformation:
     label: 気候×偽情報
     label_en: Climate misinformation
-    relevance: { preset: climate-misinformation }
+    relevance:
+      # 気候の慣用句（political climate など）は気候変動と関係ないので先に消す
+      ignore: [political climate, economic climate, social climate, business climate, cultural climate, current climate, organizational climate, organisational climate, workplace climate, investment climate, regulatory climate, academic climate, media climate]
+      terms:
+        climate: [climate, 気候, global warming, greenhouse]
+        misinfo: [misinformation, disinformation, fake news, false information, misleading, infodemic, infoveillance, conspiracy, rumor, rumour, debunk, prebunk, fact-check, fact check, 偽情報, デマ, 陰謀論]
+        # 気候をめぐる言説の扱われ方（分極・合意・否定論・遅延論・コミュニケーション）。誤情報と名指さなくても同じ問題圏
+        discourse: [polarization, polarisation, echo chamber, consensus, denial, denialism, skeptic, sceptic, delay, communication, discourse, framing, narrative, public opinion, media coverage, 分極, 世論, 報道]
+        # 情報環境の構造そのもの
+        structure: [echo chamber, filter bubble, polarization, polarisation]
+        info_env: [social media, online, news, platform, twitter, facebook, reddit, youtube, internet, digital media]
+      # 上から順に見て、最初に当たった規則の点数。「気候の論文」は題名に気候があるか、題名と要旨で 2 回以上触れているもの
+      rules:
+        - { if: { all: [misinfo, { has: climate, in: title }] }, score: 3, pass: always }
+        - { if: { all: [misinfo, { has: climate, min_count: 2 }] }, score: 2, pass: always }
+        # 気候に触れていなくても、誤情報そのものを扱う研究は分野の中核
+        - { if: misinfo, score: 2 }
+        - { if: { all: [discourse, { has: climate, in: title }] }, score: 3, pass: always }
+        - { if: { all: [discourse, { has: climate, min_count: 2 }] }, score: 2, pass: always }
+        - { if: { all: [structure, info_env] }, score: 2 }
   css-misinformation:
     label: CSS×情報
     label_en: CSS & information
@@ -28,7 +47,20 @@ categories:
   climate-affect:
     label: 気候・感情
     label_en: Climate & affect
-    relevance: { preset: climate-affect }
+    relevance:
+      ignore: [political climate, economic climate, social climate, business climate, cultural climate, current climate, organizational climate, organisational climate, workplace climate, investment climate, regulatory climate, academic climate, media climate]
+      terms:
+        climate: [climate, 気候, global warming, greenhouse]
+        # 「事実が人を動かさない」側の文献（心理的麻痺・共感の減衰・ナラティブ）
+        affect: [empathy, compassion, emotion, affective, moral, narrative, storytelling, framing, risk perception, psychological distance, construal level, prosocial, donation, 共感, 感情, 物語]
+        # それ単体で分野が決まる語。気候に触れていなくても基礎文献として拾う
+        anchor: [psychic numbing, compassion fade, compassion collapse, identifiable victim, singularity effect, affect heuristic, finite pool of worry, scope insensitivity, scope neglect]
+      # 感情語は 1 回だけだと広すぎる（金融の「リスク認知」など）ので、題名にあるか 2 回以上出ることを求める
+      rules:
+        - { if: anchor, score: 3 }
+        - { if: { all: [{ any: [{ has: affect, in: title }, { has: affect, min_count: 2 }] }, { has: climate, in: title }] }, score: 3 }
+        - { if: { all: [{ any: [{ has: affect, in: title }, { has: affect, min_count: 2 }] }, { has: climate, min_count: 2 }] }, score: 2 }
+        - { if: affect, score: 1, pass: never }
   climate-media:
     label: 気候・メディア
     label_en: Climate & media

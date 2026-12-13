@@ -143,7 +143,7 @@ describe("研究テーマ", () => {
     const t = loadTheme();
     t.papers.topic = "how cancer screening information spreads";
     t.papers.categories = [
-      { id: "", label: "がん", labelEn: "Oncology", preset: null, groups: [["cancer", "tumor"], ["screening"]] },
+      { id: "", label: "がん", labelEn: "Oncology", advanced: false, groups: [["cancer", "tumor"], ["screening"]] },
       ...t.papers.categories.filter((c) => c.id === "main"),
     ];
     t.papers.queries = [{ id: "", category: "#0", openalex: ["cancer screening", " cancer screening ", ""], arxiv: [] }];

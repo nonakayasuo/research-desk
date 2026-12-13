@@ -14,8 +14,8 @@ export type CategoryForm = {
   id: string;
   label: string;
   labelEn: string;
-  /** 作り込んだ判定（preset）を使う分類は、画面では条件を直さない */
-  preset: string | null;
+  /** 細かい規則（relevance の terms・rules）を papers.yaml に書いた分類。画面では条件を直さない */
+  advanced: boolean;
   /** 各グループから 1 語でも当たれば 1 点。空なら検索語に当たったものを全部通す */
   groups: string[][];
 };
@@ -60,7 +60,7 @@ export function loadTheme(): ThemeForm {
           id,
           label: String(obj(v).label ?? ""),
           labelEn: String(obj(v).label_en ?? ""),
-          preset: typeof r.preset === "string" ? r.preset : null,
+          advanced: "rules" in r || "preset" in r,
           groups: Array.isArray(r.groups) ? r.groups.map(strs) : [],
         };
       }),
@@ -231,7 +231,7 @@ function applyPapers(doc: Document, f: ThemeForm["papers"]) {
     doc.setIn(["categories", c.id, "label"], c.label);
     if (c.labelEn) doc.setIn(["categories", c.id, "label_en"], c.labelEn);
     else doc.deleteIn(["categories", c.id, "label_en"]);
-    if (c.preset) continue;
+    if (c.advanced) continue;
     if (c.groups.length) {
       const node = doc.createNode({ groups: c.groups });
       const groups = node.get("groups", true);

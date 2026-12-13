@@ -66,6 +66,12 @@ research desk を、**どの分野の研究者でも使える「論文を集め�
 - **たどる（スノーボール）**：起点の論文から、参考文献（後ろ向き）と被引用（前向き）を OpenAlex でたどり、候補にする。
   今の「つながり」の図が持っている参考文献の取り置き（`network-cache.json`）を使い回す
 - **収集元を足す**：Semantic Scholar・PubMed・Crossref。収集元は設定で選ぶ（分野によって合う収集元が違う）
+
+**実装の記録**
+
+- 収集元（PR C-1）：`packages/papers/src/sources/{pubmed,crossref,semanticscholar}.ts`。`papers.yaml` の `sources.<名前>.enabled: true` で入れ、画面の「設定 → 研究テーマ → 論文の収集元」でも入り切りできる。
+  検索語は `queries.<ID>.<名前>` に書けばそれを、無ければ `openalex` の語を使う。ID は DOI があれば OpenAlex の収集と同じ `doi-…`（無ければ `pmid-…`・`s2-…`・`crossref-…`）。
+  混んでいる（429・503）ときは `Retry-After` に従って何度かやり直し、だめならその検索語だけ失敗として残す（`sources/http.ts`）。鍵は「設定 → 鍵」に Semantic Scholar・PubMed（NCBI）を足した
 - **追いかける**：決めた著者・掲載誌の新着を候補にする
 
 ## 5. 段階 D：関係性の分析

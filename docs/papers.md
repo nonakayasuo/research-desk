@@ -31,7 +31,7 @@ bun run papers:jev-compare -- --include-unlabeled  # 未処理の論文も Jev �
 `config/guardrails.yaml`で enrich 照合・スコア上限・blocklist を変更（SSOT）。
 
 - `contact_email`: OpenAlex polite pool 用（任意のメールアドレス）
-- `queries`: テーマごとの OpenAlex / arXiv 検索語
+- `queries`: テーマごとの OpenAlex / arXiv 検索語。`pubmed`・`crossref`・`semanticscholar` を書くと、その収集元だけ別の語で探す（書かなければ `openalex` の語で探す）
 - `limits.per_query`: 1クエリあたり最大件数（収集元ごとの指定が無いときの既定）
 - `limits.min_relevance_score`: 関連性スコア下限
 
@@ -97,6 +97,18 @@ OpenRouter の残高が少ないときは `in_flight_budget_exhausted`（同時�
 
 - `$RESEARCH_DESK_DATA/papers/papers.json` の `queued`／`reviewed`／`rejected`（人手の判断）
 - `$RESEARCH_DESK_DATA/papers/rejected-sample.json` と `jev-labels.yaml`（落とした側の人手ラベル）
+
+### 収集元（`sources`）
+
+| 収集元 | 向いている分野 | 入れ方 | 鍵 |
+| --- | --- | --- | --- |
+| OpenAlex | 分野を問わない（査読論文が中心） | いつも使う | 任意（`OPENALEX_API_KEY`） |
+| arXiv | 物理・数学・計算機科学などのプレプリント | 既定で使う（`arxiv.enabled: false` で止める） | 不要 |
+| PubMed | 医学・生命科学。MeSH・`[tiab]` などの PubMed の書き方も使える | `pubmed.enabled: true` | 任意（`NCBI_API_KEY`） |
+| Crossref | DOI のある論文全般。人文・社会科学に強いが要旨の無いものが多い（判定は題名だけで行うことになる） | `crossref.enabled: true`。本の章も探すなら `types` に `book-chapter` | 不要（`contact_email` を書くと優先される） |
+| Semantic Scholar | 分野を問わない。`fields_of_study` で絞れる | `semanticscholar.enabled: true` | 事実上必要（鍵が無いと共有の枠が混んでいて断られることが多い。断られた検索語は「取得できなかったクエリ」に出し、ほかは続ける） |
+
+どの収集元から来た論文も、同じ関連度の判定にかけ、OpenAlex で被引用数・掲載誌・オープンアクセスの場所を埋める（enrich）。同じ論文は DOI と題名でまとめる。Semantic Scholar で arXiv にしかない論文は、arXiv の論文として扱う。
 
 ### 査読論文の比率（`sources`）
 

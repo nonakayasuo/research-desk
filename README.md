@@ -3,16 +3,16 @@
 [![CI](https://github.com/nonakayasuo/research-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/nonakayasuo/research-desk/actions/workflows/ci.yml)
 
 研究テーマに合う論文を集め、候補を画面の受信箱（または Discord）に届け、選んだものだけを文献庫に溜めて、論文どうしのつながりを分析する道具。分野は問いません。
-A small research inbox for any field: collect papers (OpenAlex / arXiv), pick what to read, keep a library, and map how papers connect. News and social media analysis are optional modules.
+A small research inbox for any field: collect papers (OpenAlex, arXiv, PubMed, Crossref, Semantic Scholar), pick what to read, keep a library, and map how papers connect. News and social media analysis are optional modules.
 
 | いつでも使う（核） | 研究に合わせて足す（設定 → 機能） |
 | --- | --- |
-| 論文の収集（OpenAlex・arXiv）・受信箱・文献庫（読了・メモ・コレクション・タグ・PDF・カード画像）・つながりの図・書き出し（RIS・BibTeX・CSV） | **ニュース**（Google ニュース・媒体の RSS）／ **SNS**（Bluesky・X の投稿の収集と広がりの分析。計算社会科学向け） |
+| 論文の収集（OpenAlex・arXiv、分野に合わせて PubMed・Crossref・Semantic Scholar）・受信箱・文献庫（読了・メモ・コレクション・タグ・PDF・カード画像）・つながりの図・書き出し（RIS・BibTeX・CSV） | **ニュース**（Google ニュース・媒体の RSS）／ **SNS**（Bluesky・X の投稿の収集と広がりの分析。計算社会科学向け） |
 
 新しく始めると論文だけで動き、ニュースと SNS は「設定 → 機能」で入れたときだけ出ます（今までのデータで使っている人は、全部入りのまま）。これからの計画（論文の取り込み・Zotero との行き来・引用をたどる発見・関係の分析）は [docs/library-design.md](./docs/library-design.md)。
 
 ```
-収集（OpenAlex・arXiv。ニュースを入れていれば Google ニュース・RSS も）
+収集（OpenAlex・arXiv、入れていれば PubMed・Crossref・Semantic Scholar。ニュースを入れていれば Google ニュース・RSS も）
    ↓ 週 1 回
 画面の受信箱（論文／ニュースの「未処理」）に届く ─ または ─ Discord に 1 件 1 通で送る（日本語の紹介つき）
    ↓ 画面で「採用」を押す                                ↓ 読みたいものに 👍
@@ -53,7 +53,7 @@ A small research inbox for any field: collect papers (OpenAlex / arXiv), pick wh
 | 設定ファイル | 中身 |
 | --- | --- |
 | `modules.json` | 使う機能（`news`・`sns` の入り切り）。画面の「設定 → 機能」で変える。無いときは、`papers.yaml` があれば全部入り、無ければ論文だけ |
-| `papers.yaml` | 研究テーマ（`topic`）、分類の名前と関連度の条件（`categories`）、OpenAlex・arXiv の検索語と分野、取得上限、和訳のモデル |
+| `papers.yaml` | 研究テーマ（`topic`）、分類の名前と関連度の条件（`categories`）、OpenAlex・arXiv などの検索語と分野、使う収集元（`sources`）、取得上限、和訳のモデル |
 | `guardrails.yaml` | 照合の厳しさ、スコアの上限、除外する論文（blocklist）、「査読あり・上位」と表示する掲載先の名簿（自分の分野の上位誌を足す） |
 | `news.yaml` | ニュース（機能を入れたとき）：Google ニュースを使うか、検索語、媒体の RSS、並び順の重み |
 | `candidates.json` | 1 回に送る本数、取り込みに使う絵文字、取り込む期間、👍 を数える人（`adopt_user_ids`） |
@@ -130,7 +130,7 @@ $RESEARCH_DESK_DATA/
 
 | パス | 中身 |
 | --- | --- |
-| `packages/papers` | 論文の収集（OpenAlex・arXiv）、関連度の判定、照合、優先度、和訳、書き出し |
+| `packages/papers` | 論文の収集（OpenAlex・arXiv・PubMed・Crossref・Semantic Scholar）、関連度の判定、照合、優先度、和訳、書き出し |
 | `packages/news` | ニュースの収集（Google ニュースの RSS 検索・媒体の RSS）、重複のまとめ、並び順の点数 |
 | `packages/candidates` | Discord への送信と 👍 の取り込み |
 | `packages/sns` | SNS の投稿の収集（Bluesky・X）、ニュースの追跡、削除の確かめ・削除の依頼・保持の期限、旧形式からの移行、分析、分類（標本・ラベル・Jev・採点） |

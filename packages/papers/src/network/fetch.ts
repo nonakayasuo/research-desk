@@ -19,7 +19,7 @@ type OaWork = any;
 
 const SELECT = "id,title,display_name,publication_year,cited_by_count,primary_location,authorships,referenced_works";
 
-function shortId(url: string): string {
+export function shortId(url: string): string {
   return url.replace(/^https?:\/\/openalex\.org\//, "");
 }
 
@@ -42,7 +42,7 @@ export function toWork(w: OaWork): Work {
 }
 
 /** 見つからなければ null。通信の失敗・429・認証の失敗は投げる（「見つからない」として取り置かないため） */
-async function getJson(url: string): Promise<OaWork | null> {
+export async function getJson(url: string): Promise<OaWork | null> {
   let last = "";
   for (let i = 0; i < 3; i++) {
     try {
@@ -60,7 +60,7 @@ async function getJson(url: string): Promise<OaWork | null> {
 }
 
 let mailto: string | null | undefined;
-function q(params: Record<string, string>): string {
+export function q(params: Record<string, string>): string {
   if (mailto === undefined) mailto = loadConfig().contact_email || null;
   const mail = mailto;
   return new URLSearchParams({ ...params, ...(mail ? { mailto: mail } : {}) }).toString();
@@ -79,6 +79,18 @@ export async function lookupWork(p: Paper): Promise<Work | null> {
     return normalizeTitle(t) === normalizeTitle(p.title) || titleSimilarity(t, p.title) >= 0.85;
   });
   return hit ? toWork(hit) : null;
+}
+
+/** 論文に当たる OpenAlex の記録（つながりの図の取り置きにあればそれを使い、無ければ探して取り置く） */
+export async function cachedWork(p: Paper): Promise<Work | null> {
+  const cache = loadCache();
+  if (p.id in cache.works && cache.works[p.id]) return cache.works[p.id];
+  const w = await lookupWork(p);
+  if (w) {
+    cache.works[p.id] = w;
+    writeFileAtomic(NETWORK_CACHE_JSON, `${JSON.stringify(cache, null, 1)}\n`);
+  }
+  return w;
 }
 
 async function fetchRootMeta(ids: string[]): Promise<RootMeta[]> {

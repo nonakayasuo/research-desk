@@ -35,7 +35,8 @@ import { setPaperStatus } from "./store/status.js";
 import { validateAllPapers, writeValidateReport } from "./validate/run.js";
 import { keyStatusLine } from "./sources/openalex-auth.js";
 import { buildNetwork } from "./network/fetch.js";
-import { importToLibrary } from "./import/library.js";
+import { describeImport, importToLibrary } from "./import/library.js";
+import { addSnowballPicks, snowball } from "./discover/snowball.js";
 import { createCollection, loadLibrary } from "./store/collections.js";
 
 async function runCollect(): Promise<void> {
@@ -315,6 +316,28 @@ program
     for (const p of r.result.moved) console.log(`→ ${p.title}`);
     console.log(r.message);
     if (!r.ok) process.exitCode = 1;
+  });
+
+program
+  .command("snowball <id>")
+  .description("起点の論文（papers.json の ID）から、参考文献（既定）か被引用をたどって候補を並べる。--add で選んだものを文献庫に入れる")
+  .option("--citations", "被引用（起点を引用している論文）をたどる")
+  .option("--refresh", "取り置き（7 日）を使わずに問い合わせ直す")
+  .option("--add <ids...>", "並んだ候補の ID を文献庫に入れる（all で手元に無いテーマに合うもの全部）")
+  .action(async (id: string, opts: { citations?: boolean; refresh?: boolean; add?: string[] }) => {
+    const direction = opts.citations ? "citations" : "references";
+    const r = await snowball(id, direction, { refresh: opts.refresh });
+    if (r.notFound) throw new Error("起点の論文が OpenAlex で見つかりませんでした（DOI があると見つかりやすい）");
+    if (opts.add?.length) {
+      const ids = opts.add[0] === "all" ? r.candidates.filter((c) => !c.have && c.fits).map((c) => c.paper.id) : opts.add;
+      const res = addSnowballPicks(id, direction, ids);
+      for (const p of res.added) console.log(`+ ${p.title}`);
+      for (const p of res.moved) console.log(`→ ${p.title}`);
+      console.log(describeImport(res));
+      return;
+    }
+    console.log(`${direction === "references" ? "参考文献" : "被引用"} ${r.total} 本（ここに ${r.candidates.length} 本）。◎ テーマに合いそう・✓ 手元にある`);
+    for (const c of r.candidates) console.log(`${c.have ? "✓" : c.fits ? "◎" : " "} ${c.paper.id}  ${c.paper.year ?? "----"}  被引用 ${c.paper.citedByCount ?? "-"}  ${c.paper.title.slice(0, 90)}`);
   });
 
 program

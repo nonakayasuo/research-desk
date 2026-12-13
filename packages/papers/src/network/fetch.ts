@@ -17,7 +17,12 @@ type Cache = { works: Record<string, Work | null>; roots: Record<string, RootMet
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type OaWork = any;
 
-const SELECT = "id,title,display_name,publication_year,cited_by_count,primary_location,authorships,referenced_works";
+const SELECT = "id,title,display_name,publication_year,cited_by_count,primary_location,authorships,referenced_works,primary_topic";
+
+export function toTopic(t: OaWork): Work["topic"] {
+  if (!t?.id) return null;
+  return { id: shortId(t.id), name: t.display_name ?? "", subfield: t.subfield?.display_name ?? null, field: t.field?.display_name ?? null };
+}
 
 export function shortId(url: string): string {
   return url.replace(/^https?:\/\/openalex\.org\//, "");
@@ -38,6 +43,7 @@ export function toWork(w: OaWork): Work {
         .map((i: OaWork) => ({ id: shortId(i.id), name: i.display_name ?? "", country: i.country_code ?? null })),
     })),
     refs: (w.referenced_works ?? []).map(shortId),
+    topic: toTopic(w.primary_topic),
   };
 }
 
@@ -138,6 +144,21 @@ export async function buildNetwork(opts: { refresh?: boolean; graph?: GraphOptio
     }
     asked++;
     log(`${cache.works[p.id] ? "OK" : "--"} ${p.title.slice(0, 70)}`);
+  }
+
+  // 古い取り置きにはトピックが無い。ID がわかっているので、トピックだけを 50 本ずつまとめて引く
+  const noTopic = chosen.map((p) => cache.works[p.id]).filter((w): w is Work => !!w && w.topic === undefined);
+  for (let i = 0; i < noTopic.length; i += 50) {
+    const chunk = noTopic.slice(i, i + 50);
+    try {
+      const res = await getJson(`${OPENALEX_ROOT}/works?${q({ filter: `openalex_id:${chunk.map((w) => w.id).join("|")}`, "per-page": "50", select: "id,primary_topic" })}`);
+      const got = new Map<string, Work["topic"]>((res?.results ?? []).map((r: OaWork) => [shortId(r.id), toTopic(r.primary_topic)]));
+      for (const w of chunk) w.topic = got.get(w.id) ?? null;
+      log(`[network] トピックを引いた：${chunk.length} 本`);
+    } catch (e) {
+      failed++;
+      log(`!! トピックを取れませんでした: ${(e as Error).message}`);
+    }
   }
 
   const works = new Map(Object.entries(cache.works));

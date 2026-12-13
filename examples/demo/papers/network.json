@@ -16,23 +16,32 @@
      "name": "Robin Specimen",
      "institutions": [
       "Example University"
-     ]
+     ],
+     "id": "A900"
     },
     {
      "name": "Alex Demo",
      "institutions": [
       "Institute of Demo Studies"
-     ]
+     ],
+     "id": "A901"
     },
     {
      "name": "Alex Placeholder",
      "institutions": [
       "Fictional College"
-     ]
+     ],
+     "id": "A902"
     }
    ],
    "matched": true,
-   "refs": 3
+   "refs": 3,
+   "topic": {
+    "id": "T9901",
+    "name": "Misinformation and Its Correction",
+    "subfield": "Communication",
+    "field": "Social Sciences"
+   }
   },
   {
    "id": "demo-paper-4",
@@ -49,11 +58,18 @@
      "name": "Alex Fiction",
      "institutions": [
       "Institute of Demo Studies"
-     ]
+     ],
+     "id": "A910"
     }
    ],
    "matched": true,
-   "refs": 7
+   "refs": 7,
+   "topic": {
+    "id": "T9902",
+    "name": "Social Media and Political Talk",
+    "subfield": "Sociology and Political Science",
+    "field": "Social Sciences"
+   }
   },
   {
    "id": "demo-paper-5",
@@ -70,17 +86,25 @@
      "name": "Noa Fiction",
      "institutions": [
       "Fictional College"
-     ]
+     ],
+     "id": "A920"
     },
     {
      "name": "Noa Fiction",
      "institutions": [
       "Example University"
-     ]
+     ],
+     "id": "A921"
     }
    ],
    "matched": true,
-   "refs": 6
+   "refs": 6,
+   "topic": {
+    "id": "T9903",
+    "name": "Text Analysis Methods",
+    "subfield": "Artificial Intelligence",
+    "field": "Computer Science"
+   }
   },
   {
    "id": "demo-paper-7",
@@ -97,11 +121,18 @@
      "name": "Ren Specimen",
      "institutions": [
       "Example University"
-     ]
+     ],
+     "id": "A930"
     }
    ],
    "matched": true,
-   "refs": 6
+   "refs": 6,
+   "topic": {
+    "id": "T9901",
+    "name": "Misinformation and Its Correction",
+    "subfield": "Communication",
+    "field": "Social Sciences"
+   }
   },
   {
    "id": "demo-paper-8",
@@ -118,17 +149,25 @@
      "name": "Robin Placeholder",
      "institutions": [
       "Institute of Demo Studies"
-     ]
+     ],
+     "id": "A940"
     },
     {
      "name": "Alex Placeholder",
      "institutions": [
       "Fictional College"
-     ]
+     ],
+     "id": "A941"
     }
    ],
    "matched": true,
-   "refs": 6
+   "refs": 6,
+   "topic": {
+    "id": "T9902",
+    "name": "Social Media and Political Talk",
+    "subfield": "Sociology and Political Science",
+    "field": "Social Sciences"
+   }
   },
   {
    "id": "demo-paper-11",
@@ -145,17 +184,25 @@
      "name": "Ren Specimen",
      "institutions": [
       "Fictional College"
-     ]
+     ],
+     "id": "A950"
     },
     {
      "name": "Alex Placeholder",
      "institutions": [
       "Example University"
-     ]
+     ],
+     "id": "A951"
     }
    ],
    "matched": true,
-   "refs": 3
+   "refs": 3,
+   "topic": {
+    "id": "T9903",
+    "name": "Text Analysis Methods",
+    "subfield": "Artificial Intelligence",
+    "field": "Computer Science"
+   }
   },
   {
    "id": "demo-paper-12",
@@ -172,23 +219,32 @@
      "name": "Yu Specimen",
      "institutions": [
       "Example University"
-     ]
+     ],
+     "id": "A960"
     },
     {
      "name": "Kei Example",
      "institutions": [
       "Institute of Demo Studies"
-     ]
+     ],
+     "id": "A961"
     },
     {
      "name": "Sam Specimen",
      "institutions": [
       "Fictional College"
-     ]
+     ],
+     "id": "A962"
     }
    ],
    "matched": true,
-   "refs": 5
+   "refs": 5,
+   "topic": {
+    "id": "T9901",
+    "name": "Misinformation and Its Correction",
+    "subfield": "Communication",
+    "field": "Social Sciences"
+   }
   },
   {
    "id": "demo-paper-15",
@@ -205,23 +261,32 @@
      "name": "Robin Placeholder",
      "institutions": [
       "Institute of Demo Studies"
-     ]
+     ],
+     "id": "A970"
     },
     {
      "name": "Sam Specimen",
      "institutions": [
       "Fictional College"
-     ]
+     ],
+     "id": "A971"
     },
     {
      "name": "Sam Specimen",
      "institutions": [
       "Example University"
-     ]
+     ],
+     "id": "A972"
     }
    ],
    "matched": true,
-   "refs": 6
+   "refs": 6,
+   "topic": {
+    "id": "T9902",
+    "name": "Social Media and Political Talk",
+    "subfield": "Sociology and Political Science",
+    "field": "Social Sciences"
+   }
   },
   {
    "id": "demo-paper-16",
@@ -238,11 +303,18 @@
      "name": "Alex Example",
      "institutions": [
       "Fictional College"
-     ]
+     ],
+     "id": "A980"
     }
    ],
    "matched": true,
-   "refs": 6
+   "refs": 6,
+   "topic": {
+    "id": "T9903",
+    "name": "Text Analysis Methods",
+    "subfield": "Artificial Intelligence",
+    "field": "Computer Science"
+   }
   },
   {
    "id": "demo-paper-17",
@@ -259,17 +331,25 @@
      "name": "Alex Sample",
      "institutions": [
       "Example University"
-     ]
+     ],
+     "id": "A990"
     },
     {
      "name": "Alex Placeholder",
      "institutions": [
       "Institute of Demo Studies"
-     ]
+     ],
+     "id": "A991"
     }
    ],
    "matched": true,
-   "refs": 5
+   "refs": 5,
+   "topic": {
+    "id": "T9901",
+    "name": "Misinformation and Its Correction",
+    "subfield": "Communication",
+    "field": "Social Sciences"
+   }
   },
   {
    "id": "demo-paper-19",
@@ -286,11 +366,18 @@
      "name": "Yu Sample",
      "institutions": [
       "Institute of Demo Studies"
-     ]
+     ],
+     "id": "A9100"
     }
    ],
    "matched": true,
-   "refs": 7
+   "refs": 7,
+   "topic": {
+    "id": "T9902",
+    "name": "Social Media and Political Talk",
+    "subfield": "Sociology and Political Science",
+    "field": "Social Sciences"
+   }
   },
   {
    "id": "demo-paper-20",
@@ -307,17 +394,25 @@
      "name": "Ren Placeholder",
      "institutions": [
       "Fictional College"
-     ]
+     ],
+     "id": "A9110"
     },
     {
      "name": "Robin Specimen",
      "institutions": [
       "Example University"
-     ]
+     ],
+     "id": "A9111"
     }
    ],
    "matched": true,
-   "refs": 3
+   "refs": 3,
+   "topic": {
+    "id": "T9903",
+    "name": "Text Analysis Methods",
+    "subfield": "Artificial Intelligence",
+    "field": "Computer Science"
+   }
   },
   {
    "id": "demo-paper-23",
@@ -334,17 +429,25 @@
      "name": "Ren Sample",
      "institutions": [
       "Example University"
-     ]
+     ],
+     "id": "A9120"
     },
     {
      "name": "Kei Mock",
      "institutions": [
       "Institute of Demo Studies"
-     ]
+     ],
+     "id": "A9121"
     }
    ],
    "matched": true,
-   "refs": 8
+   "refs": 8,
+   "topic": {
+    "id": "T9901",
+    "name": "Misinformation and Its Correction",
+    "subfield": "Communication",
+    "field": "Social Sciences"
+   }
   },
   {
    "id": "demo-paper-24",
@@ -361,23 +464,32 @@
      "name": "Noa Demo",
      "institutions": [
       "Institute of Demo Studies"
-     ]
+     ],
+     "id": "A9130"
     },
     {
      "name": "Kei Mock",
      "institutions": [
       "Fictional College"
-     ]
+     ],
+     "id": "A9131"
     },
     {
      "name": "Yu Specimen",
      "institutions": [
       "Example University"
-     ]
+     ],
+     "id": "A9132"
     }
    ],
    "matched": true,
-   "refs": 7
+   "refs": 7,
+   "topic": {
+    "id": "T9902",
+    "name": "Social Media and Political Talk",
+    "subfield": "Sociology and Political Science",
+    "field": "Social Sciences"
+   }
   }
  ],
  "institutions": [

@@ -151,6 +151,12 @@ chosen.forEach((p, i) => {
     citedBy: p.citedByCount,
     authors: p.authorsList.map((name, k) => ({ id: `A9${i}${k}`, name, institutions: [INSTS[(i + k) % INSTS.length]] })),
     refs,
+    // 架空のトピック（OpenAlex の分類の形だけ借りる）
+    topic: [
+      { id: "T9901", name: "Misinformation and Its Correction", subfield: "Communication", field: "Social Sciences" },
+      { id: "T9902", name: "Social Media and Political Talk", subfield: "Sociology and Political Science", field: "Social Sciences" },
+      { id: "T9903", name: "Text Analysis Methods", subfield: "Artificial Intelligence", field: "Computer Science" },
+    ][i % 3],
   });
 });
 const rootMeta = new Map(

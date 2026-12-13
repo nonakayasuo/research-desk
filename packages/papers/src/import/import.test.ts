@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import fs from "node:fs";
-import { toBibtex, toRis } from "../export/citations.js";
+import os from "node:os";
+import path from "node:path";
+import { bibFile, toBibtex, toRis } from "../export/citations.js";
+import { expandPath } from "../store/pdf.js";
 import { LIBRARY_JSON, PAPERS_JSON, PAPERS_MANUAL_JSON } from "../paths.js";
 import { createCollection, loadLibrary, shelfOf } from "../store/collections.js";
 import { loadPapersFile, savePapersFile } from "../store/merge.js";
 import { normalizePaper, type Paper } from "../types.js";
 import { addToLibrary, importToLibrary, recordToPaper } from "./library.js";
-import { cleanArxivId, cleanDoi, displayName, latexToText, parseBibtex, parseIdentifiers, parseRis } from "./parse.js";
+import { bibFilePdf, cleanArxivId, cleanDoi, displayName, latexToText, parseBibtex, parseIdentifiers, parseRis } from "./parse.js";
 
 describe("DOI・arXiv ID を読む", () => {
   test("URL・前置き・版の番号・末尾の句読点を外す", () => {
@@ -136,7 +139,7 @@ describe("文献庫に入れる", () => {
   });
 
   test("新しいものは手で足した論文として「採用」に、手元の未処理・却下は「採用」に移し、採用済みはそのまま", () => {
-    const rec = (title: string, doi: string | null = null) => recordToPaper({ title, authors: ["A B", "C D", "E F", "G H"], moreAuthors: false, year: 2024, doi, arxivId: null, url: null, abstract: null, venue: null, note: null, keywords: [] }, "main", now);
+    const rec = (title: string, doi: string | null = null) => recordToPaper({ title, authors: ["A B", "C D", "E F", "G H"], moreAuthors: false, year: 2024, doi, arxivId: null, url: null, abstract: null, venue: null, note: null, keywords: [], pdf: null }, "main", now);
     const r = addToLibrary([rec("Brand New"), rec("other title", "10.1/A"), rec("already queued"), rec("Was Rejected")], now);
     expect(r.added.map((p) => p.title)).toEqual(["Brand New"]);
     expect(r.moved.map((p) => p.id)).toEqual(["a", "c"]);
@@ -186,5 +189,39 @@ describe("書き出しのタグ", () => {
     const tags = () => ["networks", "a, b"];
     expect(parseRis(toRis([p], () => "メイン", tags))[0].keywords).toEqual(["メイン", "networks", "a, b"]);
     expect(parseBibtex(toBibtex([p], () => "メイン", tags))[0].keywords).toEqual(["メイン", "networks", "a b"]);
+  });
+});
+
+describe("手元の PDF の場所", () => {
+  test("RIS の L1 の手元のファイルは PDF に、web の場所だけをリンクにする", () => {
+    const [r] = parseRis("TY  - JOUR\nTI  - With File\nUR  - https://example.org/a\nL1  - file:///Users/me/Zotero/storage/AB/a.pdf\nER  - \n");
+    expect(r.url).toBe("https://example.org/a");
+    expect(r.pdf).toBe("file:///Users/me/Zotero/storage/AB/a.pdf");
+    const [s] = parseRis("TY  - JOUR\nTI  - Only File\nL1  - /Users/me/b.pdf\nL2  - internal-pdf://123/c.pdf\nER  - \n");
+    expect(s.url).toBeNull();
+    expect(s.pdf).toBe("/Users/me/b.pdf");
+  });
+
+  test("BibTeX の file（Zotero・Better BibTeX の Windows の書き方・JabRef）", () => {
+    expect(bibFilePdf("Snapshot:/Users/me/s.html:text/html;Full Text PDF:/Users/me/Zotero/storage/AB/a b.pdf:application/pdf")).toBe("/Users/me/Zotero/storage/AB/a b.pdf");
+    expect(bibFilePdf("Full Text:C\\:\\\\Users\\\\me\\\\a.pdf:application/pdf")).toBe("C:\\Users\\me\\a.pdf");
+    expect(bibFilePdf("Full Text:C:\\Users\\me\\a.pdf:application/pdf")).toBe("C:\\Users\\me\\a.pdf");
+    expect(bibFilePdf(":/home/me/x.pdf:PDF")).toBe("/home/me/x.pdf");
+    expect(bibFilePdf("Snapshot:/Users/me/s.html:text/html")).toBeNull();
+    const [r] = parseBibtex("@article{k, title={T}, file={Full Text PDF:/Users/me/t.pdf:application/pdf}}");
+    expect(r.pdf).toBe("/Users/me/t.pdf");
+  });
+});
+
+describe("PDF の書き出しと読み戻し", () => {
+  test("RIS の L1（file://）・BibTeX の file に書き、読み戻すと同じ場所になる", () => {
+    const pdf = path.join(os.tmpdir(), "dir; x", "a b:c.pdf");
+    const p = normalizePaper({ id: "p1", category: "main", title: "With PDF", url: "https://example.org/p1", source: "manual" });
+    const [ris] = parseRis(toRis([p], undefined, undefined, () => pdf));
+    expect(path.resolve(expandPath(ris.pdf!))).toBe(path.resolve(pdf));
+    const [bib] = parseBibtex(toBibtex([p], undefined, undefined, () => pdf));
+    expect(bib.pdf).toBe(pdf);
+    expect(bibFile("/x/{bad}.pdf")).toBeNull();
+    expect(toRis([p])).not.toContain("L1  -");
   });
 });

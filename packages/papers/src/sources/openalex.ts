@@ -25,6 +25,7 @@ type OpenAlexWork = {
     source?: OpenAlexSource | null;
   };
   open_access?: { oa_url?: string | null };
+  best_oa_location?: { pdf_url?: string | null; landing_page_url?: string | null } | null;
 };
 
 type OpenAlexResponse = { results?: OpenAlexWork[] };
@@ -73,6 +74,11 @@ function pickUrl(work: OpenAlexWork): string {
   );
 }
 
+/** オープンアクセスで読める版の場所。PDF そのものを優先し、無ければ OA の版のページ */
+export function pickOaUrl(work: Pick<OpenAlexWork, "open_access" | "best_oa_location">): string | null {
+  return work.best_oa_location?.pdf_url || work.open_access?.oa_url || null;
+}
+
 export function mapOpenAlexWork(work: OpenAlexWork, category: string, collectedAt: string): Paper {
   const title = work.display_name ?? "Untitled";
   const doi = work.doi ? doiKey(work.doi) : null;
@@ -97,6 +103,7 @@ export function mapOpenAlexWork(work: OpenAlexWork, category: string, collectedA
     citedByCount: work.cited_by_count ?? null,
     fwci: work.fwci ?? null,
     journalCitedness: source?.summary_stats?.["2yr_mean_citedness"] ?? null,
+    oaUrl: pickOaUrl(work),
   });
 }
 

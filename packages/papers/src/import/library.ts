@@ -12,6 +12,7 @@ import { fetchArxivByIds } from "../sources/arxiv.js";
 import { fetchOpenAlexByDoi } from "../sources/openalex.js";
 import { loadPapersFile, paperKey, savePapersFile } from "../store/merge.js";
 import { addToShelves } from "../store/collections.js";
+import { linkPdfs } from "../store/pdf.js";
 import { normalizePaper, type Paper } from "../types.js";
 import { parseBibtex, parseIdentifiers, parseRis, type Identifier, type ImportRecord } from "./parse.js";
 
@@ -185,6 +186,7 @@ export async function importToLibrary(input: ImportInput): Promise<{ ok: boolean
   const papers: Paper[] = [];
   const problems: string[] = [];
   const keywords = new Map<string, string[]>();
+  const pdfs = new Map<string, string>();
   const skip = new Set((input.skipTags ?? []).map((k) => k.trim().toLowerCase()));
   for (const f of input.files ?? []) {
     const kind = fileKind(f.name, f.text);
@@ -200,6 +202,8 @@ export async function importToLibrary(input: ImportInput): Promise<{ ok: boolean
       // RIS の KW・BibTeX の keywords はタグにする（Zotero のタグはここに書き出される）
       const kw = r.keywords.filter((k) => !skip.has(k.trim().toLowerCase()));
       if (kw.length) keywords.set(p.id, kw);
+      // Zotero などが書いた手元の PDF の場所（ファイルがあるものだけ、あとで結び付ける）
+      if (r.pdf) pdfs.set(p.id, r.pdf);
     }
   }
   const { ids, unknown } = parseIdentifiers(input.ids ?? "");
@@ -208,7 +212,12 @@ export async function importToLibrary(input: ImportInput): Promise<{ ok: boolean
   const result = addToLibrary(papers, now);
   // 手元にあった論文は手元の ID で、コレクションに入れ、タグを付ける
   addToShelves(papers.map((p, i) => ({ paperId: result.ids[i], collections: input.collection ? [input.collection] : [], tags: keywords.get(p.id) ?? [] })));
-  const message = [describeImport(result, { notFound: looked.notFound.length, failed: looked.failed.length, unknown: unknown.length }), ...problems].join("。");
+  const linked = linkPdfs(papers.map((p, i) => ({ paperId: result.ids[i], pdf: pdfs.get(p.id) ?? null })));
+  const message = [
+    describeImport(result, { notFound: looked.notFound.length, failed: looked.failed.length, unknown: unknown.length }),
+    ...(linked ? [`手元の PDF を ${linked} 本結び付けました`] : []),
+    ...problems,
+  ].join("。");
   const ok = result.added.length + result.moved.length + result.already.length > 0;
   return { ok, message, result };
 }

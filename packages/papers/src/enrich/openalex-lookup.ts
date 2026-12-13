@@ -4,6 +4,7 @@ import { arxivYearMatches, parseArxivId } from "../validate/arxiv-id.js";
 import { titlesMatch } from "../validate/title-similarity.js";
 import type { Paper, QualityFlag } from "../types.js";
 import { OPENALEX_ROOT, openAlexFetch } from "../sources/openalex-auth.js";
+import { pickOaUrl } from "../sources/openalex.js";
 
 /** 連絡先（OpenAlex の polite pool 用）。設定が空なら付けない */
 function mailtoQuery(mailto: string): string {
@@ -26,6 +27,8 @@ type OpenAlexWork = {
   fwci?: number | null;
   publication_year?: number | null;
   primary_location?: { source?: OpenAlexSource | null };
+  open_access?: { oa_url?: string | null };
+  best_oa_location?: { pdf_url?: string | null } | null;
 };
 
 export type EnrichPatch = Partial<Paper> & {
@@ -87,6 +90,7 @@ function workToPatch(
       year: work.publication_year ?? null,
       venue: work.primary_location?.source?.display_name ?? null,
       journalCitedness,
+      oaUrl: pickOaUrl(work),
       matchedTitle: work.title ?? undefined,
     };
   })();
@@ -128,6 +132,7 @@ function applyWorkMetrics(p: Paper, patch: EnrichPatch): Paper {
     fwci: patch.fwci ?? p.fwci,
     venue: patch.venue ?? p.venue,
     journalCitedness: patch.journalCitedness ?? p.journalCitedness,
+    oaUrl: patch.oaUrl ?? p.oaUrl,
   };
 }
 

@@ -8,11 +8,17 @@ import { LIBRARY_JSON } from "../paths.js";
 
 export type Collection = { id: string; name: string };
 export type Shelf = { collections: string[]; tags: string[] };
+export type LibraryItem = Partial<Shelf> & {
+  /** 結び付けた手元の PDF の絶対パス（ファイルはコピーしない。store/pdf.ts） */
+  pdf?: string;
+};
 export type LibraryFile = {
   schemaVersion: 1;
   collections: Collection[];
-  /** 論文の ID → 入れたコレクションと付けたタグ */
-  items: Record<string, Partial<Shelf>>;
+  /** 論文の ID → 入れたコレクション・付けたタグ・結び付けた PDF */
+  items: Record<string, LibraryItem>;
+  /** 手元の PDF を探すフォルダ（論文の題名から候補を出す。store/pdf.ts） */
+  pdfFolder?: string;
 };
 
 const EMPTY: LibraryFile = { schemaVersion: 1, collections: [], items: {} };
@@ -22,7 +28,12 @@ const TAG_MAX = 40;
 export function loadLibrary(file = LIBRARY_JSON): LibraryFile {
   try {
     const j = JSON.parse(fs.readFileSync(file, "utf8")) as Partial<LibraryFile>;
-    return { schemaVersion: 1, collections: Array.isArray(j.collections) ? j.collections : [], items: j.items && typeof j.items === "object" ? j.items : {} };
+    return {
+      schemaVersion: 1,
+      collections: Array.isArray(j.collections) ? j.collections : [],
+      items: j.items && typeof j.items === "object" ? j.items : {},
+      ...(typeof j.pdfFolder === "string" && j.pdfFolder ? { pdfFolder: j.pdfFolder } : {}),
+    };
   } catch {
     return structuredClone(EMPTY);
   }
@@ -30,7 +41,7 @@ export function loadLibrary(file = LIBRARY_JSON): LibraryFile {
 
 export function saveLibrary(lib: LibraryFile, file = LIBRARY_JSON): void {
   // 空になった論文の記録は外す
-  const items = Object.fromEntries(Object.entries(lib.items).filter(([, s]) => s.collections?.length || s.tags?.length));
+  const items = Object.fromEntries(Object.entries(lib.items).filter(([, s]) => s.collections?.length || s.tags?.length || s.pdf));
   writeFileAtomic(file, `${JSON.stringify({ ...lib, items }, null, 2)}\n`);
 }
 
@@ -101,7 +112,7 @@ export function setShelf(paperId: string, change: Partial<Shelf>, file = LIBRARY
     collections: change.collections ? [...new Set(change.collections)].filter((c) => known.has(c)) : cur.collections,
     tags: change.tags ? cleanTags(change.tags) : cur.tags,
   };
-  lib.items[paperId] = next;
+  lib.items[paperId] = { ...lib.items[paperId], ...next };
   saveLibrary(lib, file);
   return next;
 }
@@ -114,6 +125,7 @@ export function addToShelves(entries: { paperId: string; collections?: string[];
   for (const e of entries) {
     const cur = shelfOf(lib, e.paperId);
     lib.items[e.paperId] = {
+      ...lib.items[e.paperId],
       collections: [...new Set([...cur.collections, ...(e.collections ?? []).filter((c) => known.has(c))])],
       tags: cleanTags([...cur.tags, ...(e.tags ?? [])]),
     };

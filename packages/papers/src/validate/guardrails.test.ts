@@ -43,6 +43,7 @@ function makePaper(overrides: Partial<Paper>): Paper {
     relevanceScore: 2,
     qualityFlags: [],
     countries: null,
+    oaUrl: null,
     ...overrides,
   };
 }

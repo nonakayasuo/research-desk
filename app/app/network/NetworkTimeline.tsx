@@ -7,7 +7,7 @@ export type TimelineGroup = { key: string; label: string; color: string; /** 帯
 type Paper = { id: string; year: number | null; label: string; title: string };
 type Tip = { x: number; y: number; lines: string[] } | null;
 
-const PAD_L = 132;
+const PAD_L = 184;
 const PAD_R = 64;
 const COL_H = 180;
 const TOP = 24;
@@ -155,7 +155,7 @@ export function NetworkTimeline({
               <text x={20} y={cy + 4} className="fill-ink text-[12px]">
                 {(() => {
                   const t = byKey.get(s.key)?.short ?? label(s.key);
-                  return t.length > 12 ? `${t.slice(0, 11)}…` : t;
+                  return t.length > 20 ? `${t.slice(0, 19)}…` : t;
                 })()}
                 <tspan className="fill-ink3 tabular-nums">　{s.n}本</tspan>
               </text>

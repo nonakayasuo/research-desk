@@ -20,6 +20,9 @@ import {
   type Collection,
   type Shelf,
 } from "@research-desk/papers/store/collections";
+import { setPdf, setPdfFolder, suggestPdfs, type PdfCandidate } from "@research-desk/papers/store/pdf";
+import { loadPapersFile } from "@research-desk/papers/store/merge";
+import { PAPERS_JSON } from "@research-desk/papers/paths";
 import { isDemo } from "@research-desk/shared";
 
 const STATUSES: PaperStatus[] = ["new", "queued", "reviewed", "rejected"];
@@ -105,4 +108,28 @@ export async function renameTagAction(from: string, to: string): Promise<ShelfRe
 
 export async function deleteTagAction(tag: string): Promise<ShelfResult<number>> {
   return shelfTry(() => deleteTag(String(tag)));
+}
+
+/* ───────── PDF（docs/library-design.md §3） ───────── */
+
+/** 手元の PDF を結び付ける（path が空なら外す）。ファイルはコピーせず、場所だけ覚える */
+export async function setPdfAction(paperId: string, input: string | null): Promise<ShelfResult<{ pdf: string | null; pdfFound: boolean }>> {
+  return shelfTry(() => {
+    const pdf = setPdf(String(paperId), input == null ? null : String(input));
+    return { pdf, pdfFound: !!pdf };
+  });
+}
+
+/** 手元の PDF を探すフォルダを決める（空なら外す） */
+export async function setPdfFolderAction(input: string | null): Promise<ShelfResult<string | null>> {
+  return shelfTry(() => setPdfFolder(input == null ? null : String(input)));
+}
+
+/** 決めたフォルダから、論文に合いそうな PDF を探す */
+export async function suggestPdfsAction(paperId: string): Promise<ShelfResult<{ folder: string | null; candidates: PdfCandidate[] }>> {
+  return shelfTry(() => {
+    const p = loadPapersFile(PAPERS_JSON).papers.find((x) => x.id === String(paperId));
+    if (!p) throw new Error("その論文は手元にありません");
+    return suggestPdfs(p);
+  });
 }

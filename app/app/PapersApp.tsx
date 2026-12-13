@@ -6,6 +6,7 @@ import { Popover } from "radix-ui";
 import { ImportButton } from "./ImportButton";
 import { LibraryManager } from "./LibraryManager";
 import { ShelfEditor } from "./ShelfEditor";
+import { PdfEditor } from "./PdfEditor";
 import { ExportMenu, PAPER_EXPORTS, type ExportItem } from "./ui/export-menu";
 import type { Collection, Shelf } from "@research-desk/papers/store/collections";
 import { RotateCw, SlidersHorizontal } from "lucide-react";
@@ -15,7 +16,7 @@ import type {
   PaperView,
   PapersState,
 } from "@research-desk/papers/store/inbox";
-import { getPapersStateAction, restorePaperAction, setShelfAction, updatePaperAction } from "./actions";
+import { getPapersStateAction, restorePaperAction, setPdfAction, setShelfAction, updatePaperAction } from "./actions";
 import { PaperDetail, actionsFor, type PaperAction } from "./PaperDetail";
 import { SettingsPanel } from "./PapersOverlays";
 import { useCategoryLabel } from "./CategoryLabels";
@@ -85,6 +86,7 @@ export function PapersApp({
   const [category, setCategory] = useState(initialCategory);
   const [collections, setCollections] = useState<Collection[]>(initialState.collections);
   const [collection, setCollection] = useState(initialCollection);
+  const [pdfFolder, setPdfFolder] = useState<string | null>(initialState.pdfFolder);
   const [tagFilter, setTagFilter] = useState(initialTag);
   const [sort, setSort] = useState<SortKey>("priority");
   const [selectedId, setSelectedId] = useState<string | null>(initialId);
@@ -221,11 +223,23 @@ export function PapersApp({
     setPapers((ps) => ps.map((p) => (p.id === id ? { ...p, ...r.value } : p)));
   }
 
+  /** 手元の PDF を結び付ける・外す */
+  async function changePdf(id: string, input: string | null): Promise<boolean> {
+    const r = await setPdfAction(id, input);
+    if (!r.ok) {
+      toast.error(r.message);
+      return false;
+    }
+    setPapers((ps) => ps.map((p) => (p.id === id ? { ...p, ...r.value } : p)));
+    return true;
+  }
+
   /** 取り込み・整理のあとに取り直す */
   async function reloadLibrary() {
     const st = await getPapersStateAction();
     setPapers(st.papers);
     setCollections(st.collections);
+    setPdfFolder(st.pdfFolder);
     // 消したコレクション・タグで絞っていたら外す
     if (collection !== "all" && collection !== "none" && !st.collections.some((c) => c.id === collection)) setCollection("all");
     if (tagFilter !== "all" && !st.papers.some((p) => p.tags.includes(tagFilter))) setTagFilter("all");
@@ -566,13 +580,25 @@ export function PapersApp({
                 draft={draft}
                 onDraft={setDraft}
                 shelf={
-                  <ShelfEditor
-                    shelf={{ collections: selected.collections, tags: selected.tags }}
-                    collections={collections}
-                    allTags={allTagCounts.map(([t]) => t)}
-                    onChange={(next) => void changeShelf(selected.id, next)}
-                    onCollectionCreated={(c) => setCollections((cs) => [...cs, c])}
-                  />
+                  <>
+                    <ShelfEditor
+                      shelf={{ collections: selected.collections, tags: selected.tags }}
+                      collections={collections}
+                      allTags={allTagCounts.map(([t]) => t)}
+                      onChange={(next) => void changeShelf(selected.id, next)}
+                      onCollectionCreated={(c) => setCollections((cs) => [...cs, c])}
+                    />
+                    <PdfEditor
+                      key={selected.id}
+                      paperId={selected.id}
+                      pdf={selected.pdf}
+                      pdfFound={selected.pdfFound}
+                      openPdf={selected.openPdf}
+                      pdfFolder={pdfFolder}
+                      onLink={(path) => changePdf(selected.id, path)}
+                      onFolderChange={setPdfFolder}
+                    />
+                  </>
                 }
                 error={error}
                 onAction={(a) => void runAction(selected, a)}

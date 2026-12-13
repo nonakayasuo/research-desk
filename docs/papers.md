@@ -56,9 +56,18 @@ OPENALEX_API_KEY=your-key-here
 
 OpenRouter の残高が少ないときは `in_flight_budget_exhausted`（同時実行中のぶんを引くと足りない）が出る。これは待てば通るので再試行の対象にしてあるが、それでも通らないときは `--concurrency 1` を付けると同時実行を 1 本に絞れる。残高そのものが足りない場合は打ち切り、訳せたぶんまでを保存して中断する。
 
+### 関連度判定の書き方
+
+判定は `papers.yaml` の `categories.<id>.relevance` に書き、コードには分野ごとの判定を持たない。書き方は 2 つ。
+
+- **語の組**（`groups`）：各グループから 1 語でも当たれば 1 点。画面の「設定 → 研究テーマ → 分類」でも直せる
+- **規則**（`terms`・`rules`）：語の一覧に名前を付け、「題名にある」「題名と要旨で n 回以上出る」を `all`・`any`・`not` で組み合わせ、上から順に最初に当たった規則の点数にする。先に消す言い回し（`ignore`、例：political climate）も書ける。書き方は [`src/filter/relevance.ts`](../packages/papers/src/filter/relevance.ts) の冒頭、例は [examples/themes/climate-misinformation/papers.yaml](../examples/themes/climate-misinformation/papers.yaml)
+
+以前は作者のテーマの判定を `preset`（`filter/presets.ts`）としてコードに持っていた。2026-12 に規則に書き直して消した（手元の論文と合成した文あわせて約 3 万件で、点数・通過とも以前と同じになることを確かめた）。`preset` を書いた設定は、書き換え方を言って止まる。
+
 ### 関連度判定の方針：収集は広く、絞り込みは Discord で
 
-`src/filter/relevance.ts` は収集時にどの論文を残すかを決める。ここは**広く取る**設計にしてある。
+以下は作者のテーマ（気候×偽情報）の規則を決めたときの記録。収集時の判定は**広く取る**設計にしてある。
 
 きっかけは 2026-09-27 の実測である。キーワード判定が落とした論文 155 件を標本として保存し、上位 32 件を人手で確かめたところ、**29 件（91%）が「本来読むべきだった」**という判定になった。落とされていたものには以下が含まれる。
 

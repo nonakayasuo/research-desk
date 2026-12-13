@@ -23,6 +23,7 @@
     "papers:mark-read": "bun run --cwd packages/papers mark-read",
     "papers:import": "bun packages/papers/src/cli.ts import",
     "papers:snowball": "bun packages/papers/src/cli.ts snowball",
+    "papers:follow": "bun packages/papers/src/cli.ts follow",
     "news:collect": "bun run --cwd packages/news collect",
     "news:rank": "bun run --cwd packages/news rank",
     "sns:check": "bun packages/sns/src/cli.ts check",

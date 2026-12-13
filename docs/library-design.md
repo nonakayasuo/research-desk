@@ -77,6 +77,9 @@ research desk を、**どの分野の研究者でも使える「論文を集め�
   参考文献は `referenced_works` の先頭 200 本を ID で引き、被引用は `filter=cites:<ID>` を被引用数の多い順に 100 本。結果は `papers/snowball.json` に 7 日取り置く。
   並びは「手元に無い → 起点の分類の判定に通る → 被引用の多い」順。選んだものは取り込みと同じ `addToLibrary`（手で足した論文として「採用」）で入れ、起点のコレクションに入れ、メモに「〜の参考文献からたどった」と書く。
   画面は論文の詳細の「たどる」、コマンドは `bun run papers:snowball <ID> [--citations] [--add <ID…>|all]`
+- 追いかける（PR C-3）：`papers/follows.json`（`store/follows.ts`）に OpenAlex の著者（A…）・掲載誌（S…）の ID と分類を置く。論文の詳細の「追いかける」で、その論文の著者と掲載誌（リポジトリは除く）から選ぶ（`discover/follow.ts`）。
+  収集（`papers:collect`）の最後に、`author.id`・`primary_location.source.id` で `from_publication_date` を追いかけ始めた日の 90 日前にして新しい順に引く。著者の論文は判定で落とさず、掲載誌の論文はほかと同じ判定にかける。
+  届いた論文には `extra` に「追いかけ：（名前）」のリンクを付ける。手元にある・dismissed の論文は今まで通り入れ直さない。やめるのは「整理」か `bun run papers:follow --remove <ID>`
 
 ## 5. 段階 D：関係性の分析
 

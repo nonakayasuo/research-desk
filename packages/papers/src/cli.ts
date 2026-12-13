@@ -37,6 +37,8 @@ import { keyStatusLine } from "./sources/openalex-auth.js";
 import { buildNetwork } from "./network/fetch.js";
 import { describeImport, importToLibrary } from "./import/library.js";
 import { addSnowballPicks, snowball } from "./discover/snowball.js";
+import { fetchFollowed } from "./discover/follow.js";
+import { loadFollows, removeFollow } from "./store/follows.js";
 import { createCollection, loadLibrary } from "./store/collections.js";
 
 async function runCollect(): Promise<void> {
@@ -69,10 +71,10 @@ async function runCollect(): Promise<void> {
   const rejectedNow: RejectedPaper[] = [];
 
   /** 取れた論文を判定にかけ、通ったものを候補に、落としたものを標本にする */
-  const take = (batch: Paper[], category: string, query: string) => {
+  const take = (batch: Paper[], category: string, query: string, opts: { keepAll?: boolean } = {}) => {
     for (const p of batch) {
       const rel = scoreRelevance(category, p.title, p.abstract, config.limits.min_relevance_score, config.categories?.[category]?.relevance);
-      if (!rel.passed) {
+      if (!rel.passed && !opts.keepAll) {
         // 判定の当否を後から検証できるよう、落としたものも標本として控える
         rejectedNow.push(toRejected(p, rel.score, query));
         continue;
@@ -183,6 +185,22 @@ async function runCollect(): Promise<void> {
         await sleep(src.wait);
       }
     }
+  }
+
+  // 追いかけている著者・掲載誌の新しい論文（papers/follows.json）。
+  // 著者は自分で選んだ人なので判定で落とさない。掲載誌は幅が広いので、ほかの収集と同じ判定にかける
+  const categoryIds = Object.keys(config.categories ?? {});
+  for (const f of loadFollows()) {
+    attempts++;
+    const category = categoryIds.includes(f.category) ? f.category : (categoryIds[0] ?? f.category);
+    console.log(`[collect] 追いかけ（${f.kind === "author" ? "著者" : "掲載誌"}）: ${f.name}`);
+    try {
+      take(await fetchFollowed({ ...f, category }, config.limits.per_query), category, `follow:${f.id}`, { keepAll: f.kind === "author" });
+    } catch (e) {
+      console.warn(`[collect] skip 追いかけ ${f.name}: ${(e as Error).message}`);
+      failures.push(`追いかけ: ${f.name}`);
+    }
+    await sleep(1200);
   }
 
   // 落とした論文の標本を残す。収集本体とは別ファイルで、papers.json には混ぜない
@@ -338,6 +356,21 @@ program
     }
     console.log(`${direction === "references" ? "参考文献" : "被引用"} ${r.total} 本（ここに ${r.candidates.length} 本）。◎ テーマに合いそう・✓ 手元にある`);
     for (const c of r.candidates) console.log(`${c.have ? "✓" : c.fits ? "◎" : " "} ${c.paper.id}  ${c.paper.year ?? "----"}  被引用 ${c.paper.citedByCount ?? "-"}  ${c.paper.title.slice(0, 90)}`);
+  });
+
+program
+  .command("follow")
+  .description("追いかけている著者・掲載誌を並べる（追いかけ始めるのは画面の論文の詳細から）。--remove で外す")
+  .option("--remove <id>", "外す（OpenAlex の ID。A… か S…）")
+  .action((opts: { remove?: string }) => {
+    if (opts.remove) {
+      removeFollow(opts.remove.toUpperCase());
+      console.log(`${opts.remove} を外しました`);
+      return;
+    }
+    const fs = loadFollows();
+    if (!fs.length) console.log("まだ何も追いかけていません。画面の論文の詳細の「追いかける」から始められます");
+    for (const f of fs) console.log(`${f.kind === "author" ? "著者  " : "掲載誌"} ${f.id}  ${f.name}（${f.category}、${f.since} から）`);
   });
 
 program

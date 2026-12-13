@@ -47,6 +47,8 @@ export type Paper = {
   countries: string[] | null;
   /** 品質フラグ（enrich 検証・blocklist 等） */
   qualityFlags: QualityFlag[];
+  /** オープンアクセスで読める版の場所（OpenAlex の best_oa_location.pdf_url、無ければ open_access.oa_url）。無い・未確認は null */
+  oaUrl: string | null;
 };
 
 export type GuardrailsConfig = {
@@ -164,6 +166,7 @@ export function defaultPaperFields(): Pick<
   | "relevanceScore"
   | "qualityFlags"
   | "countries"
+  | "oaUrl"
 > {
   return {
     venue: null,
@@ -176,6 +179,7 @@ export function defaultPaperFields(): Pick<
     relevanceScore: null,
     qualityFlags: [],
     countries: null,
+    oaUrl: null,
   };
 }
 

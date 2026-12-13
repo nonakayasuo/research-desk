@@ -19,6 +19,8 @@ export type ImportRecord = {
   venue: string | null;
   note: string | null;
   keywords: string[];
+  /** 手元の PDF の場所（RIS の L1・L2、BibTeX の file）。無ければ null */
+  pdf: string | null;
 };
 
 const DOI_RE = /\b(10\.\d{4,9}\/[^\s"<>]+)/i;
@@ -83,7 +85,42 @@ const yearOf = (s: string | undefined | null): number | null => {
   return m ? Number(m[1]) : null;
 };
 
-const empty = (title: string): ImportRecord => ({ title, authors: [], moreAuthors: false, year: null, doi: null, arxivId: null, url: null, abstract: null, venue: null, note: null, keywords: [] });
+const empty = (title: string): ImportRecord => ({ title, authors: [], moreAuthors: false, year: null, doi: null, arxivId: null, url: null, abstract: null, venue: null, note: null, keywords: [], pdf: null });
+
+/** 手元のファイルを指す書き方か（file://・/・~・C:\。EndNote の internal-pdf:// は手元で開けないので含める） */
+export const isLocalPath = (s: string) => /^(file:\/\/|internal-pdf:\/\/|\/|~[\/]|[a-zA-Z]:[\\/]|\\\\)/i.test(s.trim());
+const isPdfPath = (s: string) => /\.pdf$/i.test(s.trim()) && !/^internal-pdf:/i.test(s.trim());
+
+/**
+ * BibTeX の file 欄（Zotero・Better BibTeX・JabRef）から、最初の PDF の場所を取り出す。
+ * 「説明:場所:種類」を ; でつなぐ。場所の中の : と \ は \ で逃がしてあることがある（C\:\\Users\\…）
+ */
+export function bibFilePdf(field: string): string | null {
+  const split = (s: string, sep: string) => {
+    const out: string[] = [];
+    let cur = "";
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] === "\\" && i + 1 < s.length) {
+        cur += s[i] + s[i + 1];
+        i++;
+      } else if (s[i] === sep) {
+        out.push(cur);
+        cur = "";
+      } else cur += s[i];
+    }
+    out.push(cur);
+    return out;
+  };
+  const unescape = (s: string) => s.replace(/\\([:;\\{}])/g, "$1");
+  for (const entry of split(field, ";")) {
+    const parts = split(entry, ":");
+    // 説明:場所:種類。逃がしていない C: で割れたときは、真ん中をつなぎ直す
+    const raw = parts.length >= 3 ? parts.slice(1, -1).join(":") : parts.length === 2 ? parts[1] : parts[0];
+    const p = unescape(raw.trim());
+    if (isPdfPath(p) || (parts.length >= 3 && /pdf/i.test(parts.at(-1) ?? "") && p)) return p;
+  }
+  return null;
+}
 
 /* ───────── RIS ───────── */
 
@@ -135,7 +172,9 @@ function risRecord(tags: [string, string][]): ImportRecord | null {
   const doi = one("DO");
   r.doi = doi ? cleanDoi(doi) : null;
   const urls = all("UR", "L1", "L2");
-  r.url = urls[0] ?? null;
+  // L1・L2 には手元のファイルの場所が入ることがある（Zotero・EndNote）。リンクには使わず、PDF なら結び付ける
+  r.url = urls.find((u) => !isLocalPath(u)) ?? null;
+  r.pdf = urls.find((u) => isLocalPath(u) && isPdfPath(u)) ?? null;
   r.arxivId = urls.map(cleanArxivId).find(Boolean) ?? (r.doi?.startsWith("10.48550/arxiv.") ? cleanArxivId(r.doi.slice("10.48550/arxiv.".length)) : null);
   r.abstract = one("AB", "N2");
   r.venue = one("JO", "JF", "T2", "J2", "JA");
@@ -182,6 +221,7 @@ export function parseBibtex(text: string): ImportRecord[] {
     const venue = fields.journal ?? fields.journaltitle ?? fields.booktitle;
     r.venue = venue ? latexToText(venue) : null;
     r.note = fields.note ? latexToText(fields.note) : null;
+    r.pdf = fields.file ? bibFilePdf(fields.file) : null;
     r.keywords = (fields.keywords ? latexToText(fields.keywords) : "")
       .split(/[,;]/)
       .map((k) => k.trim())

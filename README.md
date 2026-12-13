@@ -7,7 +7,7 @@ A small research inbox for any field: collect papers (OpenAlex / arXiv), pick wh
 
 | いつでも使う（核） | 研究に合わせて足す（設定 → 機能） |
 | --- | --- |
-| 論文の収集（OpenAlex・arXiv）・受信箱・文献庫（読了・メモ・カード画像）・つながりの図・書き出し（RIS・BibTeX・CSV） | **ニュース**（Google ニュース・媒体の RSS）／ **SNS**（Bluesky・X の投稿の収集と広がりの分析。計算社会科学向け） |
+| 論文の収集（OpenAlex・arXiv）・受信箱・文献庫（読了・メモ・コレクション・タグ・PDF・カード画像）・つながりの図・書き出し（RIS・BibTeX・CSV） | **ニュース**（Google ニュース・媒体の RSS）／ **SNS**（Bluesky・X の投稿の収集と広がりの分析。計算社会科学向け） |
 
 新しく始めると論文だけで動き、ニュースと SNS は「設定 → 機能」で入れたときだけ出ます（今までのデータで使っている人は、全部入りのまま）。これからの計画（論文の取り込み・Zotero との行き来・引用をたどる発見・関係の分析）は [docs/library-design.md](./docs/library-design.md)。
 
@@ -80,7 +80,7 @@ RESEARCH_DESK_ENV_FILE=~/my-notes/.env   # 鍵を別の .env にまとめてい�
 
 ```
 $RESEARCH_DESK_DATA/
-  papers/      papers.json（本体）・papers.manual.json（手で足す論文）・library.json（コレクションとタグ）・dismissed.json・bibliography.md・network.json（つながりの図）など
+  papers/      papers.json（本体）・papers.manual.json（手で足す論文）・library.json（コレクション・タグ・結び付けた PDF の場所）・dismissed.json・bibliography.md・network.json（つながりの図）など
   news/        articles.json・dismissed.json
   candidates/  posted.json（Discord に送った候補の記録）
   sns/         集めた SNS の投稿（data/）・消した投稿の記録（tombstones.jsonl）・分類の作業データ（coding/）

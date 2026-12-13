@@ -11,6 +11,7 @@ import yaml from "js-yaml";
 import { CONFIG_YAML, PAPERS_JSON } from "../paths.js";
 import { loadPapersFile } from "./merge.js";
 import { loadLibrary, shelfOf, type Collection } from "./collections.js";
+import { openAccessPdf, pdfOf } from "./pdf.js";
 import { classifyVenue } from "../validate/venue-tier.js";
 import { isBlocklisted } from "../validate/preprint.js";
 import { loadGuardrails } from "../config.js";
@@ -26,6 +27,12 @@ export type PaperView = Paper & {
   collections: string[];
   /** 付けたタグ */
   tags: string[];
+  /** 結び付けた手元の PDF（絶対パス）。無ければ null */
+  pdf: string | null;
+  /** 結び付けた PDF がいまその場所にあるか（動かした・消したら false） */
+  pdfFound: boolean;
+  /** オープンアクセスで読める版（oaUrl、arXiv の論文は arXiv の PDF） */
+  openPdf: string | null;
 };
 
 export type CollectorSettings = {
@@ -39,6 +46,8 @@ export type PapersState = {
   settings: CollectorSettings;
   /** コレクション（作った順） */
   collections: Collection[];
+  /** 手元の PDF を探すフォルダ（papers/library.json）。無ければ null */
+  pdfFolder: string | null;
 };
 
 function loadConfig(): CollectorConfig {
@@ -58,9 +67,18 @@ export function buildPapersState(): PapersState {
   const lib = loadLibrary();
   const papers = loadPapersFile(PAPERS_JSON).papers.map((raw): PaperView => {
     const p = normalizePaper(raw);
-    return { ...p, venueVerdict: classifyVenue(p, guardrails), blocked: isBlocklisted(p, guardrails), ...shelfOf(lib, p.id) };
+    const pdf = pdfOf(lib, p.id);
+    return {
+      ...p,
+      venueVerdict: classifyVenue(p, guardrails),
+      blocked: isBlocklisted(p, guardrails),
+      ...shelfOf(lib, p.id),
+      pdf,
+      pdfFound: pdf ? fs.existsSync(pdf) : false,
+      openPdf: openAccessPdf(p),
+    };
   });
-  return { papers, settings: settingsOf(loadConfig()), collections: lib.collections };
+  return { papers, settings: settingsOf(loadConfig()), collections: lib.collections, pdfFolder: lib.pdfFolder ?? null };
 }
 
 /** 推薦の優先度下限を変えたとき何件残るか（設定パネルのプレビュー用） */

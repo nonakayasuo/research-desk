@@ -1,5 +1,6 @@
 // 論文を文献管理ソフト（Zotero・EndNote・Mendeley・BibTeX）に取り込める形で書き出す（docs/gui-design.md §2.6）。
 
+import { pathToFileURL } from "node:url";
 import type { Paper } from "../types.js";
 
 export type CitationFormat = "ris" | "bibtex";
@@ -42,8 +43,11 @@ const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 /** 論文に付けたタグ（papers/library.json）。書き出しのキーワードに分類の名前と並べて入れる（Zotero ではタグになる） */
 type TagsOf = (paperId: string) => string[];
 const noTags: TagsOf = () => [];
+/** 論文に結び付けた手元の PDF（papers/library.json）。Zotero に読み込むと、リンクしたファイルとして付く */
+type PdfOf = (paperId: string) => string | null;
+const noPdf: PdfOf = () => null;
 
-export function toRis(papers: Paper[], categoryLabel: (id: string) => string = (id) => id, tagsOf: TagsOf = noTags): string {
+export function toRis(papers: Paper[], categoryLabel: (id: string) => string = (id) => id, tagsOf: TagsOf = noTags, pdfOf: PdfOf = noPdf): string {
   const out: string[] = [];
   for (const p of papers) {
     const kind = kindOf(p);
@@ -59,6 +63,8 @@ export function toRis(papers: Paper[], categoryLabel: (id: string) => string = (
     else tag("JO", p.venue);
     tag("DO", p.doi);
     tag("UR", p.url);
+    const pdf = pdfOf(p.id);
+    if (pdf) tag("L1", pathToFileURL(pdf).href);
     tag("AB", p.abstract);
     tag("KW", categoryLabel(p.category));
     for (const t of tagsOf(p.id)) tag("KW", t);
@@ -105,7 +111,13 @@ export function citeKey(p: Paper): string {
   return `${clean(surname) || "anon"}${p.year ?? ""}${clean(word)}` || "paper";
 }
 
-export function toBibtex(papers: Paper[], categoryLabel: (id: string) => string = (id) => id, tagsOf: TagsOf = noTags): string {
+/** BibTeX の file 欄（Zotero・Better BibTeX の「説明:場所:種類」）。場所の \\ : ; は \\ で逃がす。括弧を含む場所は書かない */
+export function bibFile(pdf: string | null): string | null {
+  if (!pdf || /[{}]/.test(pdf)) return null;
+  return `Full Text PDF:${oneLine(pdf).replace(/[\\:;]/g, (c) => `\\${c}`)}:application/pdf`;
+}
+
+export function toBibtex(papers: Paper[], categoryLabel: (id: string) => string = (id) => id, tagsOf: TagsOf = noTags, pdfOf: PdfOf = noPdf): string {
   const used = new Map<string, number>();
   const entries: string[] = [];
   for (const p of papers) {
@@ -128,12 +140,13 @@ export function toBibtex(papers: Paper[], categoryLabel: (id: string) => string 
       // keywords はカンマで区切るので、名前の中のカンマは外す
       ["keywords", [categoryLabel(p.category), ...tagsOf(p.id)].map((k) => k.replace(/,/g, " ")).join(", ")],
       ["note", p.memo],
+      ["file", bibFile(pdfOf(p.id))],
     ];
     const body = fields
       .filter(([, v]) => v != null && v !== "")
       .map(([k, v]) => {
         // author は名前ごとに逃がし済み。doi・url は逃がさない（biblatex は生のまま読む）
-        const val = k === "author" ? v! : k === "doi" || k === "url" ? oneLine(v!) : bibEscape(v!);
+        const val = k === "author" || k === "file" ? v! : k === "doi" || k === "url" ? oneLine(v!) : bibEscape(v!);
         // 題名は大文字小文字を文献スタイルに崩されないよう、もう一重の括弧で包む
         return `  ${k} = {${k === "title" ? `{${val}}` : val}}`;
       })

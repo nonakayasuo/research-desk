@@ -27,6 +27,7 @@ function paper(over: Partial<Paper> = {}): Paper {
     recommended: false,
     relevanceScore: null,
     countries: null,
+    oaUrl: null,
     qualityFlags: [],
     ...over,
   };

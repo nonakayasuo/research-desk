@@ -41,7 +41,7 @@ research desk を、**どの分野の研究者でも使える「論文を集め�
 - **取り込み**：DOI・arXiv ID を貼って 1 本足す（OpenAlex で書誌を埋める）。RIS・BibTeX のファイルを読み込む（Zotero・EndNote・Mendeley から持ってくる）。
   重複は今の照合（DOI・arXiv ID・題名）でまとめる
 - **コレクションとタグ**：論文を複数のコレクション（フォルダ）に入れられる。タグは自由に付ける。一覧をコレクション・タグで絞れる
-- **PDF**：オープンアクセスの PDF の場所（OpenAlex の `oa_url`）を出す。手元の PDF のファイルを論文に結び付けて開ける（ファイルはコピーしない）
+- **PDF**：オープンアクセスの PDF の場所（OpenAlex の `best_oa_location`）を出す。手元の PDF のファイルを論文に結び付けて開ける（ファイルはコピーしない）
 - **状態**：いまの「未処理・採用・読了・却下」は候補を選ぶための流れとして残す。取り込んだ論文は最初から文献庫（採用）に入れる
 - **Zotero と同期**（後で）：Zotero の Web API で、ライブラリ・コレクションを読み込む。書き戻しはその後に決める
 
@@ -55,6 +55,10 @@ research desk を、**どの分野の研究者でも使える「論文を集め�
   論文が手元から外れても記録は残す（同じ論文をまた入れたら戻る）。コレクションの ID は作った時刻から作り、名前は大小無視で重複を断る。タグは前後の空白をそろえ、大小無視で 1 つにまとめる。
   書き出しでは、タグを分類の名前のあとに RIS の KW・BibTeX の keywords に並べる。取り込みでは、キーワードをタグにする（分類の名前は除く。このアプリの書き出しを読み戻したときに分類がタグにならないように）。
   コレクションで絞っているときの書き出しは `?collection=<ID>&scope=all`（却下以外）
+- PDF（PR B-3）：オープンアクセスの版は `Paper.oaUrl`（OpenAlex の `best_oa_location.pdf_url`、無ければ `open_access.oa_url`）。収集と enrich が埋め、arXiv の論文は arXiv の PDF を出す（`store/pdf.ts` の `openAccessPdf`）。
+  手元の PDF は `papers/library.json` の論文ごとの `pdf` に絶対パスを書くだけで、コピーしない。開くのは `/pdf?id=<論文の ID>`（`app/app/pdf/route.ts`）で、結び付けたファイルしか返さない。
+  探すフォルダ（`library.json` の `pdfFolder`）を決めると、ファイル名と題名の語の重なり（4 割以上）・筆頭著者の姓・年で候補を並べる（Zotero の保存名「著者 - 年 - 題名.pdf」に合う）。
+  取り込みでは RIS の L1・L2、BibTeX の file（Zotero・Better BibTeX・JabRef の書き方）の手元のファイルを、あるものだけ結び付ける。書き出しでは RIS の L1（file://）・BibTeX の file に書く
 
 ## 4. 段階 C：集め方を広げる
 

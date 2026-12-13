@@ -10,6 +10,8 @@ import type { Paper } from "../types.js";
 
 export type WorkInstitution = { id: string; name: string; country: string | null };
 export type WorkAuthor = { id: string | null; name: string; institutions: WorkInstitution[] };
+/** OpenAlex の論文の主なトピック（topic → subfield → field の 3 段の分類） */
+export type WorkTopic = { id: string; name: string; subfield: string | null; field: string | null };
 export type Work = {
   id: string;
   title: string;
@@ -19,6 +21,8 @@ export type Work = {
   authors: WorkAuthor[];
   /** 参考文献の OpenAlex ID */
   refs: string[];
+  /** 主なトピック。null は「無い」、undefined は「まだ引いていない」（古い取り置き） */
+  topic?: WorkTopic | null;
 };
 export type RootMeta = { id: string; title: string; year: number | null; firstAuthor: string; institution: string | null };
 
@@ -32,11 +36,13 @@ export type NetworkPaper = {
   status: Paper["status"];
   category: string;
   url: string;
-  authors: { name: string; institutions: string[] }[];
+  authors: { name: string; institutions: string[]; /** OpenAlex の著者 ID（OpenAlex に無い論文は無い） */ id?: string | null }[];
   /** OpenAlex で見つかったか。見つからない論文は参考文献のつながりがわからない */
   matched: boolean;
   /** 参考文献の本数（まとまりの計算に使う。古い network.json には無い） */
   refs?: number;
+  /** OpenAlex の主なトピック（古い network.json には無い） */
+  topic?: WorkTopic | null;
 };
 export type NetworkInstitution = { id: string; name: string; country: string | null; n: number };
 export type NetworkRoot = { id: string; label: string; title: string; year: number | null; institution: string | null; n: number };
@@ -65,7 +71,7 @@ export function surname(name: string): string {
 }
 
 function paperAuthors(p: Paper, w: Work | null): NetworkPaper["authors"] {
-  if (w) return w.authors.map((a) => ({ name: a.name, institutions: a.institutions.map((i) => i.name) }));
+  if (w) return w.authors.map((a) => ({ name: a.name, institutions: a.institutions.map((i) => i.name), id: a.id }));
   return (p.authors ?? "")
     .split(/,|、/)
     .map((s) => s.trim())
@@ -98,6 +104,7 @@ export function buildGraph(
       authors,
       matched: Boolean(w),
       refs: w ? w.refs.length : undefined,
+      topic: w?.topic ?? null,
     };
   });
 

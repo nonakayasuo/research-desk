@@ -367,8 +367,8 @@ function ThemePanel({ initial, modules }: { initial: ThemeForm; modules: Modules
                 <input id={`cat-${i}-en`} value={c.labelEn} onChange={(e) => setCat(i, { labelEn: e.target.value })} className={inputCls} />
               </Field>
             </div>
-            {c.preset ? (
-              <p className="text-[0.82rem] text-ink3">条件：作り込んだ判定（{c.preset}）を使っています。変えるときは papers.yaml で。</p>
+            {c.advanced ? (
+              <p className="text-[0.82rem] text-ink3">条件：papers.yaml に細かい規則（terms・rules）を書いています。変えるときは papers.yaml で。</p>
             ) : (
               <Field label="関係ありとみなす条件" htmlFor={`cat-${i}-groups`} hint="1 行が 1 グループ。語は「,」か「、」で区切ります。各行から 1 語でも当たれば関係ありとみなします。">
                 <ListArea id={`cat-${i}-groups`} value={c.groups} parse={groupsFromText} format={groupsToText as never} onChange={(v: string[][]) => setCat(i, { groups: v })} placeholder={"cancer, tumor, oncology\nscreening, early detection"} />
@@ -377,7 +377,7 @@ function ThemePanel({ initial, modules }: { initial: ThemeForm; modules: Modules
           </Row>
         ))}
         <div>
-          <Button onClick={() => set((d) => ({ ...d, papers: { ...d.papers, categories: [...d.papers.categories, { id: "", label: "", labelEn: "", preset: null, groups: [] }] } }))}>
+          <Button onClick={() => set((d) => ({ ...d, papers: { ...d.papers, categories: [...d.papers.categories, { id: "", label: "", labelEn: "", advanced: false, groups: [] }] } }))}>
             <Plus aria-hidden />
             分類を足す
           </Button>

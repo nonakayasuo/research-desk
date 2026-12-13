@@ -37,6 +37,14 @@ import { createCollection, loadLibrary } from "./store/collections.js";
 
 async function runCollect(): Promise<void> {
   const config = loadConfig();
+  // 判定の書き間違いは、問い合わせる前に分かるように止める
+  for (const [id, c] of Object.entries(config.categories ?? {})) {
+    try {
+      scoreRelevance(id, "", null, config.limits.min_relevance_score, c.relevance);
+    } catch (e) {
+      throw new Error(`papers.yaml の categories.${id}.relevance：${(e as Error).message}`);
+    }
+  }
   const manualFile = loadPapersFile(PAPERS_MANUAL_JSON);
   const existingFile = loadPapersFile(PAPERS_JSON);
   const snapshot = existingFile.papers.map((p) => normalizePaper(p));

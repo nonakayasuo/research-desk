@@ -6,6 +6,7 @@ import { loadPapersFile, savePapersKeepingEdits } from "../store/merge.js";
 import type { Paper } from "../types.js";
 import { normalizePaper } from "../types.js";
 import { loadRootEnv } from "../env.js";
+import { chatEndpoint, missingKeysMessage } from "@research-desk/shared/llm";
 import { DEFAULT_MODEL, OutOfCreditsError, translateAbstract } from "./client.js";
 
 export type TranslateOptions = {
@@ -58,10 +59,9 @@ export async function runTranslate(opts: TranslateOptions = {}): Promise<void> {
   }
 
   loadRootEnv();
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) {
-    throw new Error("OPENROUTER_API_KEY がありません。リポジトリ直下の .env か環境変数に設定してください（https://openrouter.ai/keys）");
-  }
+  const missing = missingKeysMessage(model);
+  if (missing) throw new Error(missing);
+  const endpoint = chatEndpoint(model);
 
   let done = 0;
   let translated = 0;
@@ -72,7 +72,7 @@ export async function runTranslate(opts: TranslateOptions = {}): Promise<void> {
     // 残高切れと分かった時点で、残りを投げるのはやめる（どれも同じ理由で失敗する）
     if (outOfCredits) return;
     try {
-      const r = await translateAbstract(p.abstract as string, { apiKey, model, title: p.title });
+      const r = await translateAbstract(p.abstract as string, { model, title: p.title, endpoint });
       p.abstractJa = r.text;
       translated++;
       cost += r.cost ?? 0;
@@ -99,7 +99,8 @@ export async function runTranslate(opts: TranslateOptions = {}): Promise<void> {
   savePapersKeepingEdits(PAPERS_JSON, papers, papers);
   for (const f of failures.slice(0, 5)) console.warn(`[translate] 失敗 ${f}`);
   if (failures.length > 5) console.warn(`[translate] 失敗 ほか ${failures.length - 5} 件`);
-  console.log(`[translate] ${translated} 件を保存 · 費用 $${cost.toFixed(4)}`);
+  // Workers AI は応答に費用を載せない（Cloudflare の請求でまとめて見る）
+  console.log(`[translate] ${translated} 件を保存${endpoint.provider === "openrouter" ? ` · 費用 $${cost.toFixed(4)}` : ""}`);
   if (outOfCredits) {
     const left = todo.length - translated - failures.length;
     console.log(

@@ -43,9 +43,20 @@ export const SERVICES: Service[] = [
     fields: [{ name: "NCBI_API_KEY", label: "API キー", secret: true }],
   },
   {
+    id: "workers-ai",
+    label: "Cloudflare Workers AI",
+    purpose: "要旨の和訳と、候補の日本語の紹介（既定のモデル @cf/… を使うとき）。無ければ和訳と紹介をしません",
+    optional: true,
+    howto: "https://developers.cloudflare.com/workers-ai/get-started/rest-api/",
+    fields: [
+      { name: "CLOUDFLARE_ACCOUNT_ID", label: "アカウント ID", secret: false },
+      { name: "CLOUDFLARE_API_TOKEN", label: "API トークン（Workers AI の権限）", secret: true },
+    ],
+  },
+  {
     id: "openrouter",
     label: "OpenRouter",
-    purpose: "要旨の和訳と、候補の日本語の紹介。無ければ和訳と紹介をしません",
+    purpose: "Jev（関連度判定の検証・SNS の分類）と、OpenRouter のモデル名（anthropic/… など）で和訳・紹介をするとき",
     optional: true,
     howto: "https://openrouter.ai/keys",
     fields: [{ name: "OPENROUTER_API_KEY", label: "API キー", secret: true, placeholder: "sk-or-…" }],
@@ -134,6 +145,16 @@ export async function testService(id: string, values: Record<string, string | un
         return verdict(await call(fetchFn, "https://api.semanticscholar.org/graph/v1/paper/search?query=test&limit=1&fields=title", { headers: { "x-api-key": v("SEMANTIC_SCHOLAR_API_KEY") } }), "使えます");
       case "ncbi":
         return verdict(await call(fetchFn, `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/einfo.fcgi?db=pubmed&retmode=json&api_key=${encodeURIComponent(v("NCBI_API_KEY"))}`), "使えます");
+      case "workers-ai": {
+        // モデルの一覧を 1 件だけ引く。推論はしないのでお金はかからない
+        const account = encodeURIComponent(v("CLOUDFLARE_ACCOUNT_ID"));
+        return verdict(
+          await call(fetchFn, `https://api.cloudflare.com/client/v4/accounts/${account}/ai/models/search?per_page=1`, {
+            headers: { Authorization: `Bearer ${v("CLOUDFLARE_API_TOKEN")}` },
+          }),
+          "使えます",
+        );
+      }
       case "openrouter":
         return verdict(await call(fetchFn, "https://openrouter.ai/api/v1/key", { headers: { Authorization: `Bearer ${v("OPENROUTER_API_KEY")}` } }), "使えます");
       case "discord-webhook": {

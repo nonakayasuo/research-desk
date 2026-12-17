@@ -52,7 +52,9 @@ OPENALEX_API_KEY=your-key-here
 
 ### 要旨の日本語訳（`translate`）
 
-`bun run papers:translate` で要旨の和訳を作り、`papers.json` の `abstractJa` に入れる。訳済みは訳し直さないので、収集のたびに走らせても新しく入ったぶんだけ課金される。モデルは `papers.yaml` の `translate.model`。
+`bun run papers:translate` で要旨の和訳を作り、`papers.json` の `abstractJa` に入れる。訳済みは訳し直さないので、収集のたびに走らせても新しく入ったぶんだけ課金される。モデルは `papers.yaml` の `translate.model`。`@cf/…`（既定 `@cf/openai/gpt-oss-120b`）は Cloudflare Workers AI（`CLOUDFLARE_ACCOUNT_ID`・`CLOUDFLARE_API_TOKEN`）、それ以外（`anthropic/claude-haiku-4.5` など）は OpenRouter に送る。
+
+以下の残高の話は OpenRouter のモデルを使うときだけ。
 
 OpenRouter の残高が少ないときは `in_flight_budget_exhausted`（同時実行中のぶんを引くと足りない）が出る。これは待てば通るので再試行の対象にしてあるが、それでも通らないときは `--concurrency 1` を付けると同時実行を 1 本に絞れる。残高そのものが足りない場合は打ち切り、訳せたぶんまでを保存して中断する。
 

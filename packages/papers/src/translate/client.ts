@@ -1,11 +1,14 @@
-// 要旨の日本語訳を OpenRouter 経由で Claude に作らせる。
-// jev/client.ts が判断専用モデルの Decisions API を叩くのに対し、こちらは通常の
-// chat completions を使う。鍵は同じ OPENROUTER_API_KEY を共有する。
+// 要旨の日本語訳を作らせる。送り先はモデル名で決まる（@research-desk/shared/llm）:
+// `@cf/…` は Cloudflare Workers AI、それ以外（anthropic/… など）は OpenRouter。
+// jev/client.ts が判断専用モデルの Decisions API を叩くのに対し、こちらは通常の chat completions を使う。
 
-export const CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
+import { chatEndpoint, DEFAULT_CHAT_MODEL, type ChatEndpoint } from "@research-desk/shared/llm";
 
-/** 要旨の翻訳は定型作業なので、速くて安いモデルを既定にする。config.yaml で変更できる */
-export const DEFAULT_MODEL = "anthropic/claude-haiku-4.5";
+/**
+ * 要旨の翻訳は定型作業なので、速くて安いモデルを既定にする。config.yaml の translate.model で変更できる。
+ * 2026-12 に Workers AI の gpt-oss-120b へ切り替えた（Claude Haiku 4.5 と比べて訳の質は同程度、要旨 1 本 ~7 秒）
+ */
+export const DEFAULT_MODEL = DEFAULT_CHAT_MODEL;
 
 /** 要旨 1 本ぶんの出力上限。ABSTRACT_MAX_CHARS 相当の要旨でも収まる */
 export const MAX_TOKENS = 4000;
@@ -79,13 +82,16 @@ export function backoffMs(attempt: number, rand = Math.random): number {
 /** 1 件の要旨を訳す。429 と 5xx だけは間を空けて 3 回まで繰り返す */
 export async function translateAbstract(
   abstract: string,
-  opts: { apiKey: string; model?: string; title?: string },
+  opts: { model?: string; title?: string; endpoint?: ChatEndpoint },
 ): Promise<TranslateResult> {
+  const model = opts.model ?? DEFAULT_MODEL;
+  const endpoint = opts.endpoint ?? chatEndpoint(model);
   const user = opts.title
     ? `Context - the paper's title (do not translate or echo this line):\n${opts.title}\n\nTranslate this abstract:\n${abstract}`
     : `Translate this abstract:\n${abstract}`;
   const body = JSON.stringify({
-    model: opts.model ?? DEFAULT_MODEL,
+    ...endpoint.extraBody,
+    model,
     // 要旨 1 本の和訳に上限を切る。指定しないと OpenRouter が既定の 64000 を要求し、
     // 残高が少ないアカウントでは 402 で弾かれる。2500 字の要旨でも 4000 で足りる。
     max_tokens: MAX_TOKENS,
@@ -99,9 +105,9 @@ export async function translateAbstract(
     const t0 = performance.now();
     let res: Response;
     try {
-      res = await fetch(CHAT_URL, {
+      res = await fetch(endpoint.url, {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${opts.apiKey}` },
+        headers: endpoint.headers,
         body,
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });

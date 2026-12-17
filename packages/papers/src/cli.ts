@@ -423,8 +423,8 @@ program
 
 program
   .command("translate")
-  .description("要旨の日本語訳を付ける（OpenRouter 経由。翻訳済みは訳し直さない）")
-  .option("--model <id>", "OpenRouter のモデル名（既定: config.yaml の translate.model）")
+  .description("要旨の日本語訳を付ける（既定は Workers AI。翻訳済みは訳し直さない）")
+  .option("--model <id>", "モデル名。@cf/… は Workers AI、それ以外は OpenRouter（既定: config.yaml の translate.model）")
   .option("--limit <n>", "先頭 n 件だけ（試し打ち・費用抑制用）", (v) => Number.parseInt(v, 10))
   .option("--concurrency <n>", "同時に投げる数", (v) => Number.parseInt(v, 10), 4)
   .option("--dry-run", "API を呼ばず、件数と送信内容だけ表示する")

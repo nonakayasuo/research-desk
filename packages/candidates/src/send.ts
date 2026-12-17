@@ -18,6 +18,7 @@
 
 import fs from "node:fs";
 import { configPath, dataPath, loadEnv, loadModules, REPO_ROOT, writeFileAtomic } from "@research-desk/shared";
+import { chatEndpoint, missingKeys } from "@research-desk/shared/llm";
 import { hasPaperQueries, loadGuardrails, loadConfig as loadPapersConfig } from "@research-desk/papers/config";
 import { byPriority } from "@research-desk/papers/order";
 import { addDismissed as dismissPapers } from "@research-desk/papers/store/dismissed";
@@ -201,17 +202,22 @@ function run(script: string): boolean {
 
 // ---------- 3. 送信 ----------
 
-/** 日本語の短い紹介を作る。鍵が無いか失敗したら null（呼び出し側で原文の抜粋を使う） */
+/**
+ * 日本語の短い紹介を作る。鍵が無いか失敗したら null（呼び出し側で原文の抜粋を使う）。
+ * 送り先はモデル名で決まる（@cf/… は Workers AI、それ以外は OpenRouter。@research-desk/shared/llm）
+ */
 async function summarize(title: string, body: string, model: string): Promise<string | null> {
-  const key = process.env.OPENROUTER_API_KEY;
   // 試運転では課金のある API を呼ばない
-  if (!key || dryRun) return null;
-  const res = await fetchRetry("https://openrouter.ai/api/v1/chat/completions", {
+  if (missingKeys(model).length || dryRun) return null;
+  const endpoint = chatEndpoint(model);
+  const res = await fetchRetry(endpoint.url, {
     method: "POST",
-    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+    headers: endpoint.headers,
     body: JSON.stringify({
+      ...endpoint.extraBody,
       model,
-      max_tokens: 400,
+      // 推論するモデル（gpt-oss など）は推論にも枠を使うので、紹介 2〜3 行でも余裕を持たせる
+      max_tokens: endpoint.provider === "workers-ai" ? 2000 : 400,
       messages: [
         {
           role: "system",

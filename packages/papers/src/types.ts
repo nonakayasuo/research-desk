@@ -149,7 +149,7 @@ export type CollectorConfig = {
     semanticscholar?: { enabled?: boolean; per_query?: number; fields_of_study?: string[] };
   };
   translate?: {
-    /** OpenRouter のモデル名（省略時は anthropic/claude-haiku-4.5） */
+    /** モデル名。`@cf/…` は Workers AI、それ以外は OpenRouter（省略時は @cf/openai/gpt-oss-120b） */
     model?: string;
   };
   recommendation?: {

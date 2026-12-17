@@ -94,7 +94,8 @@ $RESEARCH_DESK_DATA/
 | 変数 | 用途 | 無いとき |
 | --- | --- | --- |
 | `OPENALEX_API_KEY` | OpenAlex の専用枠 | 共有の無料枠で動く（使い切ると止まる） |
-| `OPENROUTER_API_KEY` | 要旨の和訳、Discord に送る候補の日本語紹介 | 原文の抜粋を送る |
+| `CLOUDFLARE_ACCOUNT_ID`・`CLOUDFLARE_API_TOKEN` | 要旨の和訳、候補の日本語紹介（既定のモデル `@cf/openai/gpt-oss-120b` は Cloudflare Workers AI で動く。トークンは「Workers AI」の権限で作る） | 和訳しない・原文の抜粋を送る |
+| `OPENROUTER_API_KEY` | Jev（関連度判定の検証・SNS の分類）。和訳・紹介のモデルを OpenRouter のもの（`anthropic/…` など）にしたとき | Jev を使わない |
 | `RESEARCH_CANDIDATES_WEBHOOK_URL` | 候補の送り先（Discord の Webhook） | 送信できない |
 | `DISCORD_BOT_TOKEN` | 👍 を読む。Bot を送り先のチャンネルに入れ、「チャンネルを見る」「メッセージ履歴を読む」を許可する | 送信だけ行い、取り込みは飛ばす |
 | `BLUESKY_HANDLE`・`BLUESKY_APP_PASSWORD` | Bluesky の投稿の検索を深く取る（[アプリパスワード](https://bsky.app/settings/app-passwords)を使い、本人のパスワードは入れない） | 認証なしの検索で 1 回 100 件まで |
@@ -148,7 +149,8 @@ $RESEARCH_DESK_DATA/
 - **媒体の RSS**：見出し・リンク・媒体・日時・短い抜粋だけを保存し、本文は取得も保存もしない。各媒体の利用条件に従う
 - **OpenAlex**：論文のメタデータは [CC0](https://openalex.org/about)。鍵（`OPENALEX_API_KEY`）が無いと共有の無料枠になる
 - **arXiv**：Thank you to arXiv for use of its open access interoperability.（[arXiv API の案内](https://info.arxiv.org/help/api/index.html)）
-- **OpenRouter**：要旨の和訳と Discord の紹介文で、題名と要旨を送る。SNS の分類（`sns:classify run`）では、`classify.external_send` に入ったサービス（既定は Bluesky だけ）の投稿の本文を Jev に送り、送った日時・送り先・件数を `sns/coding/<コードブック>/sends.jsonl` に残す（投稿の ID は残さない）。鍵が無ければ使わない
+- **Cloudflare Workers AI**：要旨の和訳と候補の紹介文で、題名と要旨を送る（既定のモデルのとき）。鍵が無ければ使わない
+- **OpenRouter**：和訳・紹介のモデルを OpenRouter のものにしたときは、題名と要旨を送る。SNS の分類（`sns:classify run`）では、`classify.external_send` に入ったサービス（既定は Bluesky だけ）の投稿の本文を Jev に送り、送った日時・送り先・件数を `sns/coding/<コードブック>/sends.jsonl` に残す（投稿の ID は残さない）。鍵が無ければ使わない
 - **Bluesky**：公開の投稿を検索・展開し、ID で確かめる。消された投稿・非公開になった投稿・停止したアカウントは、すべての写し（投稿・反応・分析・分類の作業データ）から消し、墓標（platform・ID・理由・日時だけ）を残して二度と取り込まない。投稿と反応は `retention_days`（既定 365 日）を過ぎたら消す。削除の依頼は `sns:forget` でいつでも処理できる。集めた投稿は自分の PC の中だけで使い、本文・ハンドル・個人単位の図を外に出さない。[Bluesky の Developer Guidelines](https://docs.bsky.app/docs/support/developer-guidelines) に従う
 - **X**：既定で無効（有料）。有効にすると、公開の投稿を検索（投稿の日時が直近 7 日のものだけ）・展開し、ID で確かめる。消された投稿・非公開になった投稿は、毎日の `sns:maintain` で毎回確かめてすべての写しから消し、削除の依頼（`sns:forget`）にも 24 時間以内に対応できるようにする。保存は `retention_days`（既定 30 日）まで。本文を Jev などの外部に送らない（`classify.external_send` に入れられない）。[X Developer Agreement](https://docs.x.com/developer-terms/agreement)・[Developer Policy](https://docs.x.com/developer-terms/policy) に従う
 - **YouTube**：この版ではまだ使えない（設定は既定で無効）。保存の期限と独自の指標づくりの条件の確認が済んでから移す

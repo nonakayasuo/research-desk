@@ -55,8 +55,8 @@ describe("翻訳の指示", () => {
     expect(SYSTEM_PROMPT).toContain("題目");
   });
 
-  test("既定モデルは OpenRouter 上の Claude", () => {
-    expect(DEFAULT_MODEL).toStartWith("anthropic/claude-");
+  test("既定モデルは Workers AI（@cf/…）", () => {
+    expect(DEFAULT_MODEL).toStartWith("@cf/");
   });
 });
 

@@ -75,7 +75,8 @@
 | 鍵 | できること |
 | --- | --- |
 | OpenAlex | 論文の検索を、共有の無料枠ではなく自分の枠で行う |
-| OpenRouter | 英語の要旨を日本語に訳す |
+| Cloudflare Workers AI | 英語の要旨を日本語に訳す・候補に日本語の紹介を付ける |
+| OpenRouter | Jev で関連度の判定を確かめる・SNS の投稿を分類する |
 | Discord（Webhook・Bot） | 候補を Discord に届け、👍 で選ぶ |
 | Bluesky | SNS の投稿を深く集める（SNS の機能を入れたときだけ出ます） |
 
